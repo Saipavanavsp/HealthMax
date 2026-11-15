@@ -34,6 +34,8 @@ mlartifacts/
 
 # Uploaded documents / local object storage
 storage/
+# ...but not the storage source package (backend/app/storage/ is code, not data)
+!backend/app/storage/
 
 # OS / editor
 .DS_Store
