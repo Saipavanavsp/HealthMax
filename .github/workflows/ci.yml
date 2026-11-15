@@ -138,6 +138,8 @@ jobs:
           # No local LLM in CI: answers are quote-only (extractive), which the e2e tests accept.
           sed -i "s|^LLM_PROVIDER=.*|LLM_PROVIDER=none|" .env
           sed -i "s|^REDIS_PASSWORD=.*|REDIS_PASSWORD=$(openssl rand -hex 24)|" .env
+          # GitHub-hosted runners have 2 CPUs; the backend's local limit is 4 (docker-compose.yml).
+          echo "BACKEND_CPUS=2" >> .env
       - name: Build and start stack
         run: docker compose up -d --build --wait --wait-timeout 300
       # Supply chain (Phase 7 Stage 9; docs/supply-chain.md). Trivy 0.69.3 is pinned on purpose (later 0.69.x builds

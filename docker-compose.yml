@@ -140,7 +140,8 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "4"
+          # 4 CPUs locally; CI runners have 2 (Docker rejects a limit above the host's CPU count).
+          cpus: "${BACKEND_CPUS:-4}"
           memory: 4g
     restart: unless-stopped
     env_file: .env
