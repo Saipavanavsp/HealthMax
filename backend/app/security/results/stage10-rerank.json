@@ -1,0 +1,62 @@
+﻿cleanup: delete synthetic account -> 200
+{
+  "document": "completed",
+  "default": {
+    "status": 200,
+    "method": "hybrid",
+    "latency_ms": 207,
+    "results": 10,
+    "top_keys": [
+      "category",
+      "document_id",
+      "document_title",
+      "extraction_method",
+      "kind",
+      "page",
+      "relevance",
+      "relevant",
+      "section_heading",
+      "snippet",
+      "source_id",
+      "viewer_url"
+    ],
+    "top_scores": {},
+    "answer": {
+      "status": 200,
+      "mode": "generated",
+      "retrieval_method": "hybrid",
+      "facts": 1,
+      "sources": 1
+    }
+  },
+  "rerank_backend_ready_s": 2.2,
+  "rerank": {
+    "status": 200,
+    "method": "hybrid+rerank",
+    "latency_ms": 5143,
+    "results": 10,
+    "top_keys": [
+      "category",
+      "document_id",
+      "document_title",
+      "extraction_method",
+      "kind",
+      "page",
+      "relevance",
+      "relevant",
+      "section_heading",
+      "snippet",
+      "source_id",
+      "viewer_url"
+    ],
+    "top_scores": {},
+    "answer": {
+      "status": 200,
+      "mode": "generated",
+      "retrieval_method": "hybrid+rerank",
+      "facts": 1,
+      "sources": 1
+    }
+  },
+  "restored_ready_s": 2.2
+}

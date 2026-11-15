@@ -1,0 +1,5 @@
+[extend]
+useDefault = true
+[allowlist]
+description = "third-party code, build output and caches (not project source)"
+paths = ['''(^|/)node_modules/''', '''(^|/)\.venv/''', '''(^|/)\.next/''', '''(^|/)ml/models/embedding-cache/''', '''(^|/)ml/datasets/''', '''(^|/)mlruns/''', '''(^|/)\.mypy_cache/''', '''(^|/)\.ruff_cache/''', '''(^|/)__pycache__/''', '''(^|/)security-reports/''']

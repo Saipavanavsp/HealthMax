@@ -1,0 +1,21 @@
+﻿
+Running 8 tests using 1 worker
+
+
+node.exe : (node:55156) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ((node:55156) Wa... env being set.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+(Use `node --trace-warnings ...` to show where the warning was created)
+[1/8] [chromium] › tests\e2e\agents.spec.ts:6:1 › AI assistant, execution trace, reports with bound approval, performance and history
+[2/8] [chromium] › tests\e2e\auth-flow.spec.ts:5:1 › register, edit profile, sign out, sign back in
+[3/8] [chromium] › tests\e2e\documents.spec.ts:8:1 › upload several PDFs, OCR, cited answers that open the page, follow-ups, search, honest refusals, deletion
+[4/8] [chromium] › tests\e2e\ml.spec.ts:5:1 › ML features: consent gate, activity recognition, fall-like event review, unusual changes
+[5/8] [chromium] › tests\e2e\monitoring.spec.ts:17:1 › patient records, imports and simulates data; caregiver sees it read-only
+[6/8] [chromium] › tests\e2e\phase6.spec.ts:34:1 › live notifications, caregiver centre updates without reload, notification centre
+[7/8] [chromium] › tests\e2e\phase6.spec.ts:90:1 › main pages fit a phone screen
+[8/8] [chromium] › tests\e2e\regression.spec.ts:20:1 › professional dashboard, polling fallback without the live stream, printable report, access revocation
+  8 passed (1.5m)

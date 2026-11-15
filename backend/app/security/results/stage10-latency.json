@@ -1,0 +1,37 @@
+{
+  "document question with LLM (qwen3:8b)": {
+    "n": 5,
+    "ok": 5,
+    "p50_ms": 1639,
+    "min_ms": 178,
+    "max_ms": 4652
+  },
+  "document search (embedding + hybrid retrieval)": {
+    "n": 5,
+    "ok": 5,
+    "p50_ms": 290,
+    "min_ms": 196,
+    "max_ms": 302
+  },
+  "activity recognition inference (ONNX CNN), 3000 samples": {
+    "n": 5,
+    "ok": 5,
+    "p50_ms": 315,
+    "min_ms": 188,
+    "max_ms": 2086
+  },
+  "fall-like event detection inference, 300 samples": {
+    "n": 5,
+    "ok": 5,
+    "p50_ms": 20,
+    "min_ms": 19,
+    "max_ms": 1826
+  },
+  "anomaly analysis (z-score + Isolation Forest + autoencoder)": {
+    "n": 3,
+    "ok": 3,
+    "p50_ms": 161,
+    "min_ms": 160,
+    "max_ms": 171
+  }
+}

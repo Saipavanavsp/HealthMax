@@ -1,0 +1,25 @@
+﻿
+ RUN  v5.1.0 C:/Users/Saipa/HeathMax/frontend
+
+ ✓ tests/unit/api-client.test.ts (6 tests) 13ms
+ ✓ tests/unit/encoding.test.ts (1 test) 44ms
+ ✓ tests/unit/validation.test.ts (9 tests) 8ms
+ ✓ tests/unit/agents.test.tsx (5 tests) 174ms
+ ✓ tests/unit/phase6.test.tsx (6 tests) 180ms
+ ✓ tests/unit/ml.test.tsx (6 tests) 130ms
+ ✓ tests/unit/rag.test.tsx (8 tests) 225ms
+ ✓ tests/unit/monitoring.test.tsx (8 tests) 356ms
+ ✓ tests/unit/auth-forms.test.tsx (5 tests) 2343ms
+   ✓ LoginForm (3)
+     ✓ signs in and goes to the dashboard 379ms
+     ✓ shows the server's error message on failure 316ms
+   ✓ RegisterForm (2)
+     ✓ requires matching passwords and the safety acknowledgement 627ms
+     ✓ registers with the chosen role 872ms
+
+ Test Files  9 passed (9)
+      Tests  54 passed (54)
+   Start at  12:39:12
+   Duration  9.73s (environment 47%, setup 21%, tests 15%, import 15%, transform 2%)
+
+JUNIT report written to C:/Users/Saipa/HeathMax/security-reports/stage11/frontend-unit-junit.xml

@@ -1,0 +1,12 @@
+﻿# Test-data clean-up after the Stage 11 evidence run
+erased 10 synthetic accounts: {'e2e-1794726669479': 1, 'mon-p': 1, 'reg-p': 1, 'ml': 1, 'p6-p': 1, 'mon': 1, 'agents': 1, 'docs': 1, 'p': 1, 'reg-pro': 1}
+left untouched (password not a known test password): 0 []
+active accounts: admin@example.org
+measurements: 0
+document_chunks: 0
+agent_runs: 0
+agent_reports: 0
+notifications: 0
+checkpoints: 0
+documents not deleted: 0
+objects in bucket: 0

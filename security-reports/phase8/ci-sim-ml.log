@@ -1,0 +1,12 @@
+﻿[notice] A new release of pip is available: 24.0 -> 26.3
+[notice] To update, run: pip install --upgrade pip
+torch installed: False
+All checks passed!
+38 files already formatted
+Success: no issues found in 24 source files
+..............................                                           [100%]
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_nn_training.py:14: PyTorch is only installed in the training image
+30 passed, 1 skipped in 1.57s
+har 20261113T1231Z ok: confusion_cnn.png, confusion_cnn_lstm.png, confusion_feature_model.png, confusion_random_forest.png, demo_recordings.json, har_cnn.onnx, har_cnn_lstm.onnx, har_features.joblib
+fall 20261113T1301Z ok: demo_recordings.json, fall_cnn.onnx, fall_hgb.joblib

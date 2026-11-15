@@ -1,0 +1,106 @@
+{
+  "name": "anomaly",
+  "task": "personal_baseline_anomaly_detection",
+  "dataset": {
+    "name": "HealthMax simulator via the Phase 2 measurement service",
+    "synthetic": true,
+    "warning": "Simulated data only; not evidence of clinical or real-world performance."
+  },
+  "protocol": {
+    "seeds": "1001-1030 (evaluation only; development uses 1-10)",
+    "days": 60,
+    "analysis_days": 14,
+    "baseline_days": 42,
+    "today_excluded": true,
+    "episode": "documented by measurement_service.simulate: 3 days of raised heart rate, temperature and respiratory rate",
+    "thresholds": "fixed in code; not tuned on these results"
+  },
+  "results": {
+    "robust_z": {
+      "tp": 90,
+      "fn": 0,
+      "fp": 11,
+      "tn": 319,
+      "episodes_detected": 30,
+      "analysed_days": 420,
+      "day_precision": 0.8911,
+      "day_recall": 1.0,
+      "day_f1": 0.9424,
+      "false_alarm_rate_per_normal_day": 0.0333,
+      "false_alarms_per_30_normal_days": 1.0,
+      "episode_detection_rate": 1.0
+    },
+    "isolation_forest": {
+      "tp": 71,
+      "fn": 19,
+      "fp": 31,
+      "tn": 299,
+      "episodes_detected": 27,
+      "analysed_days": 420,
+      "day_precision": 0.6961,
+      "day_recall": 0.7889,
+      "day_f1": 0.7396,
+      "false_alarm_rate_per_normal_day": 0.0939,
+      "false_alarms_per_30_normal_days": 2.82,
+      "episode_detection_rate": 0.9
+    },
+    "autoencoder": {
+      "tp": 90,
+      "fn": 0,
+      "fp": 46,
+      "tn": 284,
+      "episodes_detected": 30,
+      "analysed_days": 420,
+      "day_precision": 0.6618,
+      "day_recall": 1.0,
+      "day_f1": 0.7965,
+      "false_alarm_rate_per_normal_day": 0.1394,
+      "false_alarms_per_30_normal_days": 4.18,
+      "episode_detection_rate": 1.0
+    },
+    "ensemble": {
+      "tp": 90,
+      "fn": 0,
+      "fp": 21,
+      "tn": 309,
+      "episodes_detected": 30,
+      "analysed_days": 420,
+      "day_precision": 0.8108,
+      "day_recall": 1.0,
+      "day_f1": 0.8955,
+      "false_alarm_rate_per_normal_day": 0.0636,
+      "false_alarms_per_30_normal_days": 1.91,
+      "episode_detection_rate": 1.0
+    }
+  },
+  "contributing_measurements_on_detected_episode_days": {
+    "heart_rate_mean": 0.267,
+    "heart_rate_night": 0.267,
+    "body_temperature_mean": 0.19,
+    "sleep_duration_total": 0.059,
+    "respiratory_rate_mean": 0.05,
+    "systolic_bp_mean": 0.047,
+    "diastolic_bp_mean": 0.045,
+    "active_minutes_total": 0.027,
+    "steps_total": 0.024,
+    "weight_mean": 0.018,
+    "blood_glucose_mean": 0.006
+  },
+  "share_of_contributions_from_planted_measurements": 0.774,
+  "generated_at": "2026-11-13T12:39:07.707377+00:00",
+  "methods": {
+    "robust_z": "rolling median/MAD over the trailing 42 days, |z| >= 3.5",
+    "isolation_forest": "per patient; threshold = max score on held-out later baseline days",
+    "autoencoder": "per-patient MLP; threshold = max reconstruction error on held-out days"
+  },
+  "limitations": [
+    "Evaluated on simulated data with a simple, documented episode type.",
+    "Expect occasional false alarms on normal days (see results); a flag is a prompt to look, not a diagnosis.",
+    "Needs at least 14 baseline days; measurements with sparse history are skipped and reported."
+  ],
+  "version": "20261113T1239Z",
+  "files": {
+    "evaluation.json": "9b59a54204790ebc80b06273eb560c83c9d070a6d53af4c9de56e250076d5ce2",
+    "report.md": "638217e67342dc5065a7034a431104bedc467cbe0065628cbc68f9bfd93296e6"
+  }
+}

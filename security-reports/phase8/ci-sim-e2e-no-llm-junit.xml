@@ -1,0 +1,32 @@
+<testsuites id="" name="" tests="8" failures="0" skipped="0" errors="0" time="76.632983">
+<testsuite name="agents.spec.ts" timestamp="2026-11-15T07:33:36.567Z" hostname="chromium" tests="1" failures="0" skipped="0" time="12.271" errors="0">
+<testcase name="AI assistant, execution trace, reports with bound approval, performance and history" classname="agents.spec.ts" time="12.271">
+</testcase>
+</testsuite>
+<testsuite name="auth-flow.spec.ts" timestamp="2026-11-15T07:33:36.567Z" hostname="chromium" tests="1" failures="0" skipped="0" time="4.097" errors="0">
+<testcase name="register, edit profile, sign out, sign back in" classname="auth-flow.spec.ts" time="4.097">
+</testcase>
+</testsuite>
+<testsuite name="documents.spec.ts" timestamp="2026-11-15T07:33:36.567Z" hostname="chromium" tests="1" failures="0" skipped="0" time="17.929" errors="0">
+<testcase name="upload several PDFs, OCR, cited answers that open the page, follow-ups, search, honest refusals, deletion" classname="documents.spec.ts" time="17.929">
+</testcase>
+</testsuite>
+<testsuite name="ml.spec.ts" timestamp="2026-11-15T07:33:36.567Z" hostname="chromium" tests="1" failures="0" skipped="0" time="9.529" errors="0">
+<testcase name="ML features: consent gate, activity recognition, fall-like event review, unusual changes" classname="ml.spec.ts" time="9.529">
+</testcase>
+</testsuite>
+<testsuite name="monitoring.spec.ts" timestamp="2026-11-15T07:33:36.567Z" hostname="chromium" tests="1" failures="0" skipped="0" time="7.588" errors="0">
+<testcase name="patient records, imports and simulates data; caregiver sees it read-only" classname="monitoring.spec.ts" time="7.588">
+</testcase>
+</testsuite>
+<testsuite name="phase6.spec.ts" timestamp="2026-11-15T07:33:36.567Z" hostname="chromium" tests="2" failures="0" skipped="0" time="11.381" errors="0">
+<testcase name="live notifications, caregiver centre updates without reload, notification centre" classname="phase6.spec.ts" time="7.835">
+</testcase>
+<testcase name="main pages fit a phone screen" classname="phase6.spec.ts" time="3.546">
+</testcase>
+</testsuite>
+<testsuite name="regression.spec.ts" timestamp="2026-11-15T07:33:36.567Z" hostname="chromium" tests="1" failures="0" skipped="0" time="11.22" errors="0">
+<testcase name="professional dashboard, polling fallback without the live stream, printable report, access revocation" classname="regression.spec.ts" time="11.22">
+</testcase>
+</testsuite>
+</testsuites>

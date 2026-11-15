@@ -1,0 +1,36 @@
+# Runtime dependencies for the HealthMax AI API.
+# The shared ML package (ml/) is installed separately (see backend.Dockerfile / requirements-dev.txt).
+fastapi>=0.115,<1.0
+uvicorn[standard]>=0.30
+pydantic>=2.7,<3
+pydantic-settings>=2.3
+email-validator>=2.1
+sqlalchemy>=2.0.30,<2.1
+alembic>=1.13
+psycopg[binary]>=3.2
+argon2-cffi>=23.1
+pyjwt>=2.8
+redis>=5.0
+structlog>=24.1
+python-multipart>=0.0.9
+
+# Phase 4 - document intelligence / RAG
+pdfplumber>=0.11          # PDF text + table extraction (pdfminer.six); page rendering via pypdfium2 (Apache/BSD)
+pytesseract>=0.3.13       # OCR fallback for pages without a text layer (needs the tesseract binary, see Dockerfile)
+pgvector>=0.3             # SQLAlchemy Vector type
+fastembed>=0.5            # Hugging Face embedding models via ONNX Runtime (no PyTorch in the API)
+boto3>=1.35               # S3-compatible object storage (MinIO locally)
+langchain-core>=0.3
+langchain-text-splitters>=0.3
+langchain-ollama>=0.3     # local LLMs (default for development)
+langchain-anthropic>=0.3  # optional cloud provider
+langchain-openai>=0.3     # optional OpenAI-compatible provider
+
+# Phase 5 - multi-agent orchestration
+langgraph>=1.2,<2
+langgraph-checkpoint-postgres>=3.2   # durable checkpoints (PostgreSQL); in-memory saver for SQLite/dev
+psycopg-pool>=3.2
+opentelemetry-api>=1.27
+opentelemetry-sdk>=1.27
+opentelemetry-exporter-otlp-proto-http>=1.27   # used only when OTEL_EXPORTER=otlp (a collector you run)
+httpx>=0.27               # optional external research provider (off by default)

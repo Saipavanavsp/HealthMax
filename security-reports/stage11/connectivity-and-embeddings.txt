@@ -1,0 +1,7 @@
+﻿# Connectivity and embedding providers (Stage 11 re-run)
+ollama at http://host.docker.internal:11434: reachable in 55 ms; models: ['llama3.1:latest', 'nomic-embed-text:latest', 'qwen3:4b', 'qwen3:8b']
+configured: qwen3:8b | alternatives: llama3.1:latest
+object storage put/get/delete: ok; presigned URL host: localhost:8333
+ollama/nomic-embed-text: dims 768/768, relevant>irrelevant (0.903 vs 0.475), model id nomic-embed-text
+fastembed/BAAI/bge-small-en-v1.5: dims 384/384, relevant>irrelevant (0.823 vs 0.640), model id BAAI/bge-small-en-v1.5
+dimension guard: rejects a wrong configured dimension (EmbeddingError)

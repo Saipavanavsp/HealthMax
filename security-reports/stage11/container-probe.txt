@@ -1,0 +1,28 @@
+﻿# Container restriction probe (Stage 11 re-run, 2026-11-15 12:44:29Z)
+== backend (uid 999, user app)
+CapEff: 0000000000000000
+CapBnd: 0000000000000000
+NoNewPrivs: 1
+write /: denied
+write /app: denied
+write /app/app: denied
+write /opt: denied
+write /usr: denied
+write /tmp: ALLOWED
+tool present: apt-get
+== frontend (uid 100, user app)
+CapEff: 0000000000000000
+CapBnd: 0000000000000000
+NoNewPrivs: 1
+write /: denied
+write /app: denied
+write /app/app: denied
+write /opt: denied
+write /usr: denied
+write /tmp: ALLOWED
+tool present: apk
+backend ro=true capdrop=[ALL] sec=[no-new-privileges:true] mem=4294967296 cpus=4000000000 restart=unless-stopped health=healthy
+frontend ro=true capdrop=[ALL] sec=[no-new-privileges:true] mem=1073741824 cpus=1000000000 restart=unless-stopped health=healthy
+db ro=false capdrop=<no value> sec=[no-new-privileges:true] mem=2147483648 cpus=2000000000 restart=unless-stopped health=healthy
+redis ro=false capdrop=<no value> sec=[no-new-privileges:true] mem=268435456 cpus=500000000 restart=unless-stopped health=healthy
+objectstore ro=false capdrop=<no value> sec=[no-new-privileges:true] mem=1073741824 cpus=1000000000 restart=unless-stopped health=healthy

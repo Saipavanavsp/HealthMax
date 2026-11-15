@@ -1,0 +1,221 @@
+{
+  "started": "2026-11-15T04:07:05Z",
+  "postgres": {
+    "requests": 7,
+    "responses": {
+      "200": 6,
+      "503 service_unavailable": 1
+    },
+    "stack_traces_returned": 0,
+    "client_visible_outage_s": 4.5,
+    "ready_after_s": 2.8,
+    "login_after": 200,
+    "data_intact": true,
+    "scenario_seconds": 7.4
+  },
+  "redis": {
+    "requests": 6,
+    "responses": {
+      "200": 6
+    },
+    "stack_traces_returned": 0,
+    "client_visible_outage_s": 0.0,
+    "ready_after_s": 0.7,
+    "login_during_or_after": 200,
+    "live_stream_connects": 1,
+    "live_stream_drops": 0,
+    "live_events_after_restart": "3/3",
+    "scenario_seconds": 12.3
+  },
+  "backend": {
+    "ready_after_kill_s": 8.5,
+    "document_at_kill": {
+      "status": "processing",
+      "job": "running",
+      "stage": "embedding",
+      "pages_processed": 60
+    },
+    "document_after": {
+      "status": "completed",
+      "attempts": 2,
+      "pages_processed": 60,
+      "page_count": 60,
+      "error": null
+    },
+    "workflow_at_kill": "running",
+    "workflow_after": "awaiting_approval",
+    "workflow_attempts": 2,
+    "resumed_from_checkpoint": 1,
+    "rows_for_run": {
+      "reports": 1,
+      "approvals": 1,
+      "approved_or_recorded": 0
+    },
+    "live_stream_reconnected_after_s": 7.0,
+    "live_event_after_reconnect": true,
+    "scenario_seconds": 29.0
+  },
+  "frontend": {
+    "through_web_proxy": {
+      "requests": 9,
+      "responses": {
+        "200": 9
+      },
+      "stack_traces_returned": 0,
+      "client_visible_outage_s": 0.0
+    },
+    "api_direct_unaffected": {
+      "requests": 14,
+      "responses": {
+        "200": 14
+      },
+      "stack_traces_returned": 0,
+      "client_visible_outage_s": 0.0
+    },
+    "scenario_seconds": 7.2
+  },
+  "llm_down": {
+    "ready_s": 2.3,
+    "document_question": {
+      "status": 200,
+      "mode": "extractive",
+      "latency_ms": 2742,
+      "explanation_note": ""
+    },
+    "report_workflow": {
+      "status": "awaiting_approval",
+      "seconds": 3.8,
+      "overview_included": false,
+      "sections": [
+        "monitoring",
+        "ml"
+      ],
+      "unavailable": [],
+      "warnings": [],
+      "rows": {
+        "reports": 1,
+        "approvals": 1,
+        "approved_or_recorded": 0
+      }
+    },
+    "readyz": [
+      200,
+      {
+        "status": "ok",
+        "checks": {
+          "database": "ok",
+          "redis": "ok",
+          "models": "ok",
+          "agent_checkpoints": "ok"
+        }
+      }
+    ],
+    "scenario_seconds": 13.4
+  },
+  "llm_timeout": {
+    "ready_s": 2.2,
+    "document_question": {
+      "status": 200,
+      "mode": "extractive",
+      "latency_ms": 8377,
+      "explanation_note": ""
+    },
+    "report_workflow": {
+      "status": "awaiting_approval",
+      "seconds": 18.4,
+      "overview_included": false,
+      "sections": [
+        "monitoring",
+        "ml"
+      ],
+      "unavailable": [],
+      "warnings": [],
+      "rows": {
+        "reports": 1,
+        "approvals": 1,
+        "approved_or_recorded": 0
+      }
+    },
+    "readyz": [
+      200,
+      {
+        "status": "ok",
+        "checks": {
+          "database": "ok",
+          "redis": "ok",
+          "models": "ok",
+          "agent_checkpoints": "ok"
+        }
+      }
+    ],
+    "scenario_seconds": 33.1
+  },
+  "models_missing": {
+    "ready_s": 2.1,
+    "readyz": [
+      503,
+      {
+        "status": "degraded",
+        "checks": {
+          "database": "ok",
+          "redis": "ok",
+          "models": "error: ArtifactError: No trained 'har' model found in /nonexistent-models",
+          "agent_checkpoints": "ok"
+        }
+      }
+    ],
+    "activity_prediction": {
+      "samples_status": 503,
+      "body": "{\"error\":{\"code\":\"model_unavailable\",\"message\":\"Demo recordings are not available until the model is trained.\",\"request_id\":\"53139ab4da034cd5bf673c8ef68fc9c3\",\"details\":null}}",
+      "trace": false
+    },
+    "health_summary_workflow": {
+      "status": "completed",
+      "unavailable": [],
+      "error_code": null
+    },
+    "scenario_seconds": 11.9
+  },
+  "storage_down": {
+    "during_outage": {
+      "upload": {
+        "status": 503,
+        "body": "{\"error\":{\"code\":\"storage_unavailable\",\"message\":\"Document storage is temporarily unavailable. Please try again shortly.\",\"request_id\":\"96223782d94d436f90995a3932682be7\",\"details\":null}}",
+        "latency_ms": 11947,
+        "trace": false
+      },
+      "download_link": 200,
+      "download_fetch": "ConnectError",
+      "search_indexed_text": 200,
+      "readyz": [
+        200,
+        {
+          "status": "ok",
+          "checks": {
+            "database": "ok",
+            "redis": "ok",
+            "models": "ok",
+            "agent_checkpoints": "ok"
+          }
+        }
+      ]
+    },
+    "upload_after_restore": 201,
+    "processed_after_restore": "completed",
+    "scenario_seconds": 61.6
+  },
+  "expired_approval": {
+    "approve_response": {
+      "status": 409,
+      "body": "{\"error\":{\"code\":\"conflict\",\"message\":\"This approval request has expired. Start the workflow again if it is still needed.\",\"request_id\":\"3e2cfdc5e8304b70861a69b22c77ad1d\",\"details\":null}}"
+    },
+    "run_after": "expired",
+    "result_released": false,
+    "rows": {
+      "reports": 1,
+      "approvals": 1,
+      "approved_or_recorded": 0
+    },
+    "scenario_seconds": 7.3
+  }
+}

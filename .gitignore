@@ -1,0 +1,55 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# Node
+node_modules/
+.next/
+out/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+next-env.d.ts
+
+# Datasets (licensed / large; fetched via scripts). Trained model artifacts (~3 MB) ARE versioned.
+ml/datasets/raw/
+ml/datasets/processed/
+mlruns/
+ml/models/embedding-cache/
+mlartifacts/
+
+# Uploaded documents / local object storage
+storage/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+
+# Phase 7 load testing: short-lived access tokens for synthetic accounts
+backend/app/security/results/load-tokens.json
+
+# Raw scanner output: archived outside git (docs/git-evidence-policy.md); READMEs, logs, JUnit XML and
+# security-reports/MANIFEST.sha256 are committed.
+security-reports/**/trivy-*.json
+security-reports/**/*pip-audit*.json
+security-reports/**/npm-audit.json
+security-reports/**/*bandit.json
+security-reports/**/gitleaks-*.json
+security-reports/**/*.cdx.json
+# Generated input of the recovery drill (recreated on each run)
+backend/app/security/results/recovery-drill.pdf

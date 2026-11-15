@@ -1,0 +1,6 @@
+﻿# Open findings re-check
+P7-07 database role: healthmax rolsuper=true
+P7-16 fall dataset_version: null (still open)
+P7-13 encryption at rest: local Docker volumes, S3_SERVER_SIDE_ENCRYPTION= (empty = not set)
+P7-03 REQUIRE_VERIFIED_PROFESSIONALS (local): false
+P7-06 /docs in this (development) stack: HTTP 200

@@ -1,0 +1,19 @@
+PASS  har artifacts verified: version 20261113T1231Z, 8 files
+PASS  fall artifacts verified: version 20261113T1301Z, 3 files
+PASS  anomaly evaluation metadata: version 20261113T1239Z
+PASS  tampered artifact refused: Checksum mismatch for har/20261113T1231Z/har_cnn.onnx; refusing to load
+PASS  HAR dataset provenance recorded: {"dataset": "UCI HAR (Anguita et al., 2013), CC BY 4.0", "source": "https://archive.ics.uci.edu/static/public/240/human+
+PASS  fall model labelled as trained on synthetic data: {"name": "healthmax synthetic fall/adl signals", "synthetic": true, "warning": "synthetic demonstration data. metrics de
+PASS  fall limitations state real-world validation is outstanding: detects fall-like movement patterns; every event requires human review. trained on healthmax synthetic fall/adl signals; see the dataset not
+      HAR models: ['feature_model', 'cnn', 'cnn_lstm']; primary: cnn
+PASS  HAR feature_model inference on 2 demo recordings: 90 windows, labels {'walking': 17, 'standing': 17, 'walking_downstairs': 16, 'walking_upstairs': 15}
+PASS  HAR cnn inference on 2 demo recordings: 90 windows, labels {'standing': 17, 'walking': 16, 'walking_downstairs': 16, 'walking_upstairs': 14}
+PASS  HAR cnn_lstm inference on 2 demo recordings: 90 windows, labels {'standing': 23, 'walking_upstairs': 17, 'walking_downstairs': 15, 'walking': 14}
+PASS  HAR random_forest is evaluation-only (no served artifact): test macro-F1 {'n': 2947, 'accuracy': 0.9237, 'macro_precision': 0.9249, 'macro_recall': 0.9214, 'ma
+PASS  fall classifier loaded: served: hgb, version 20261113T1301Z
+PASS  fall-like detection matches every demo label: 10/10
+PASS  missing fall model falls back to rules only
+PASS  ONNX Runtime CPU provider: AzureExecutionProvider, CPUExecutionProvider
+INFO  CUDA not visible in this container (CPU-only run)
+
+ALL PASSED

@@ -1,0 +1,15 @@
+﻿upgrade steps: 8
+No new upgrade operations detected.
+INFO  [alembic.runtime.migration] Running downgrade 0004 -> 0003, documents chunks rag queries
+INFO  [alembic.runtime.migration] Running downgrade 0003 -> 0002, ml predictions fall events anomaly runs
+INFO  [alembic.runtime.migration] Running downgrade 0002 -> 0001, health measurements imports thresholds
+INFO  [alembic.runtime.migration] Running downgrade 0001 -> , initial auth users audit
+current after base: INFO  [alembic.runtime.migration] Will assume transactional DDL.
+tables left: ['alembic_version']
+INFO  [alembic.runtime.migration] Running upgrade 0002 -> 0003, ml predictions fall events anomaly runs
+INFO  [alembic.runtime.migration] Running upgrade 0003 -> 0004, documents chunks rag queries
+INFO  [alembic.runtime.migration] Running upgrade 0004 -> 0005, agent runs steps approvals memory
+INFO  [alembic.runtime.migration] Running upgrade 0005 -> 0006, document intelligence: lifecycle states, page provenance, chunk metadata, per-model embeddings, hybrid search
+INFO  [alembic.runtime.migration] Running upgrade 0006 -> 0007, agent orchestration v2: run events and tool executions, bound approvals, reports, shares, evaluations
+INFO  [alembic.runtime.migration] Running upgrade 0007 -> 0008, notifications and notification preferences
+No new upgrade operations detected.

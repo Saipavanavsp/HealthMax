@@ -1,0 +1,227 @@
+# HealthMax AI - local / demo stack.
+#   cp .env.example .env   (fill in JWT_SECRET_KEY and POSTGRES_PASSWORD)
+#   docker compose up --build
+# Frontend: http://localhost:3000   API docs: http://localhost:8000/docs
+
+name: healthmax
+
+services:
+  db:
+    # Images pinned by digest (Phase 7 Stage 9); update deliberately: pull, re-pin, test, re-scan (docs/supply-chain.md).
+    image: pgvector/pgvector:pg16@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 2g
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-healthmax}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-healthmax}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infrastructure/docker/postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256m
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}
+    # Password required (Phase 7: Redis answered unauthenticated commands on 127.0.0.1:6379).
+    command: ["sh", "-c", "exec redis-server --save '' --appendonly no --requirepass \"$$REDIS_PASSWORD\""]
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Private S3-compatible object storage for uploaded documents (SeaweedFS; the MinIO community image is no
+  # longer published). Credentials come from .env; the S3 port is bound to localhost only.
+  objectstore:
+    image: chrislusf/seaweedfs:4.53@sha256:ccad23e18639c8b98cee17e7100b95830a06077b56d8e5b006d6dcf8ec5e94a0
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          cpus: "1"
+          memory: 1g
+    restart: unless-stopped
+    environment:
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?set S3_ACCESS_KEY_ID in .env}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?set S3_SECRET_ACCESS_KEY in .env}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        printf '{"identities":[{"name":"healthmax","credentials":[{"accessKey":"%s","secretKey":"%s"}],"actions":["Admin","Read","Write","List","Tagging"]}]}'
+        "$$S3_ACCESS_KEY_ID" "$$S3_SECRET_ACCESS_KEY" > /tmp/s3.json &&
+        exec weed server -dir=/data -s3 -s3.port=8333 -s3.config=/tmp/s3.json -master.volumeSizeLimitMB=512
+    volumes:
+      - objectdata:/data
+    ports:
+      - "127.0.0.1:8333:8333"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:9333/cluster/status || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  # ML training / evaluation (not started by default). CPU by default; add the GPU override:
+  #   docker compose -f docker-compose.yml -f docker-compose.gpu.yml --profile ml run --rm ml \
+  #     python -m healthmax_ml.training.train_har
+  ml:
+    profiles: ["ml"]
+    build:
+      context: ./ml
+      dockerfile: ../infrastructure/docker/ml.Dockerfile
+    image: healthmax-ml:dev
+    deploy:
+      resources:
+        limits:
+          cpus: "8"
+          memory: 12g
+    working_dir: /ml
+    volumes:
+      - ./ml:/ml
+    ports:
+      - "127.0.0.1:5000:5000" # MLflow UI when started with `mlflow ui --host 0.0.0.0`
+
+  # Test/lint runner (not started by default):
+  #   docker compose --profile test run --rm backend-test pytest
+  backend-test:
+    profiles: ["test"]
+    build:
+      context: .
+      dockerfile: infrastructure/docker/backend.Dockerfile
+      target: dev
+    image: healthmax-backend:dev
+    environment:
+      TEST_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-healthmax}:${POSTGRES_PASSWORD}@db:5432/healthmax_test
+    volumes:
+      - ./backend:/app
+      - ./ml:/ml
+    depends_on:
+      db:
+        condition: service_healthy
+
+  backend:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/backend.Dockerfile
+      target: runtime
+    image: healthmax-backend:local
+    # Non-root, no Linux capabilities, read-only root filesystem (writable /tmp only); Phase 7 Stage 9.
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp:size=512m
+    deploy:
+      resources:
+        limits:
+          cpus: "4"
+          memory: 4g
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-healthmax}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-healthmax}
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+      # The Next.js proxy forwards the browser's own X-Forwarded-For unchanged, so it cannot be trusted here.
+      # Behind a real reverse proxy that appends the client address, set TRUST_PROXY_HEADERS=true and
+      # TRUSTED_PROXY_HOPS to the number of proxies (docs/deployment.md).
+      TRUST_PROXY_HEADERS: ${TRUST_PROXY_HEADERS:-false}
+      REQUIRE_VERIFIED_PROFESSIONALS: ${REQUIRE_VERIFIED_PROFESSIONALS:-false}
+      STORAGE_BACKEND: s3
+      S3_ENDPOINT_URL: http://objectstore:8333
+      S3_PUBLIC_ENDPOINT_URL: http://localhost:8333
+      # Local LLM: Ollama running on the host (see docs/rag-architecture.md). Override LLM_* in .env.
+      LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
+      LLM_MODEL: ${LLM_MODEL:-qwen3:8b}
+      LLM_BASE_URL: ${LLM_BASE_URL:-http://host.docker.internal:11434}
+      # Other local answer models a user may choose per question (must be pulled in Ollama).
+      LLM_ALTERNATIVE_MODELS: ${LLM_ALTERNATIVE_MODELS:-llama3.1:latest}
+      # Documents: hybrid retrieval by default; see docs/embedding-models.md before changing the embedding model.
+      RAG_RETRIEVAL_MODE: ${RAG_RETRIEVAL_MODE:-hybrid}
+      RAG_RERANK: ${RAG_RERANK:-false}
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-fastembed}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-BAAI/bge-small-en-v1.5}
+      EMBEDDING_DIM: ${EMBEDDING_DIM:-384}
+      # Agents (docs/agentic-architecture.md). One 8 GB GPU: at most 3 workflows and 3 parallel agents, but a single
+      # LLM call at a time across all workflows; the embedding and ML models share the same GPU.
+      AGENT_EXECUTION: ${AGENT_EXECUTION:-background}
+      AGENT_MAX_CONCURRENT_RUNS: ${AGENT_MAX_CONCURRENT_RUNS:-3}
+      AGENT_MAX_PARALLEL_AGENTS: ${AGENT_MAX_PARALLEL_AGENTS:-3}
+      AGENT_MAX_CONCURRENT_LLM_CALLS: ${AGENT_MAX_CONCURRENT_LLM_CALLS:-1}
+      AGENT_RUN_TIMEOUT_SECONDS: ${AGENT_RUN_TIMEOUT_SECONDS:-300}
+      AGENT_TIMEOUT_SECONDS: ${AGENT_TIMEOUT_SECONDS:-180}
+      # Traces stay local: spans are created but not exported unless OTEL_EXPORTER=otlp points at your collector.
+      OTEL_EXPORTER: ${OTEL_EXPORTER:-none}
+      LANGSMITH_TRACING_APPROVED: ${LANGSMITH_TRACING_APPROVED:-false}
+      AGENT_EXTERNAL_RESEARCH_PROVIDER: ${AGENT_EXTERNAL_RESEARCH_PROVIDER:-none}
+      AGENT_EXTERNAL_RESEARCH_APPROVED: ${AGENT_EXTERNAL_RESEARCH_APPROVED:-false}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      objectstore:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:8000"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: ../infrastructure/docker/frontend.Dockerfile
+      args:
+        BACKEND_INTERNAL_URL: http://backend:8000
+    image: healthmax-frontend:local
+    # Non-root, no Linux capabilities, read-only root filesystem (writable /tmp only); Phase 7 Stage 9.
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+      - /app/.next/cache:size=256m,mode=1777
+    deploy:
+      resources:
+        limits:
+          cpus: "1"
+          memory: 1g
+    restart: unless-stopped
+    environment:
+      BACKEND_INTERNAL_URL: http://backend:8000
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3000:3000"
+
+volumes:
+  pgdata:
+  objectdata:

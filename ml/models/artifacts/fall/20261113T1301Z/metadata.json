@@ -1,0 +1,241 @@
+{
+  "task": "fall_like_event_detection",
+  "dataset": {
+    "name": "HealthMax synthetic fall/ADL signals",
+    "synthetic": true,
+    "warning": "SYNTHETIC DEMONSTRATION DATA. Metrics describe generated signals only.",
+    "dataset_version": null
+  },
+  "served_classifier": "hgb",
+  "selection": "classifier with the higher validation F1 at the fixed 0.5 threshold",
+  "window_seconds": 6.0,
+  "sample_rate_hz": 50,
+  "feature_names": [
+    "peak_svm_g",
+    "min_pre_impact_svm_g",
+    "free_fall_duration_s",
+    "post_impact_std_g",
+    "orientation_change_deg",
+    "pre_activity_std_g",
+    "svm_mean_g",
+    "svm_std_g",
+    "svm_range_g",
+    "peak_gyro_rad_s"
+  ],
+  "rule_thresholds": {
+    "impact_g": 2.5,
+    "free_fall_g": 0.6,
+    "min_free_fall_s": 0.06,
+    "stillness_std_g": 0.25,
+    "orientation_change_deg": 45.0
+  },
+  "threshold": 0.5,
+  "split": {
+    "type": "subject-disjoint (asserted)",
+    "train_subjects": [
+      2,
+      3,
+      6,
+      8,
+      9,
+      11,
+      13,
+      14,
+      17,
+      18,
+      20,
+      22,
+      23,
+      24,
+      27,
+      29,
+      30,
+      31,
+      33,
+      35,
+      38,
+      40,
+      41,
+      42,
+      43,
+      45,
+      48,
+      49,
+      50,
+      51,
+      52,
+      55,
+      56,
+      58,
+      59
+    ],
+    "validation_subjects": [
+      1,
+      5,
+      7,
+      15,
+      21,
+      25,
+      34,
+      39,
+      44,
+      46
+    ],
+    "test_subjects": [
+      0,
+      4,
+      10,
+      12,
+      16,
+      19,
+      26,
+      28,
+      32,
+      36,
+      37,
+      47,
+      53,
+      54,
+      57
+    ],
+    "n_train": 1610,
+    "n_validation": 460,
+    "n_test": 690,
+    "test_recordings": 0
+  },
+  "models": {
+    "rules": {
+      "kind": "rules",
+      "file": null,
+      "algorithm": "Threshold rules: impact + 2 of free fall/stillness/posture",
+      "validation_f1": 0.8496,
+      "train_seconds": 0.0,
+      "test": {
+        "n": 690,
+        "tp": 266,
+        "tn": 320,
+        "fp": 100,
+        "fn": 4,
+        "precision": 0.7268,
+        "recall_sensitivity": 0.9852,
+        "specificity": 0.7619,
+        "f1": 0.8365,
+        "accuracy": 0.8493,
+        "alarm_rate_by_activity": {
+          "fall_backward": 0.989,
+          "fall_forward": 0.989,
+          "fall_sideways": 0.978,
+          "jump": 0.667,
+          "lie_down_slowly": 0.0,
+          "phone_drop": 1.0,
+          "sit_down_hard": 0.0,
+          "standing": 0.0,
+          "stumble_recover": 0.0,
+          "walking": 0.0
+        }
+      }
+    },
+    "hgb": {
+      "kind": "scikit-learn",
+      "file": "fall_hgb.joblib",
+      "algorithm": "HistGradientBoosting on 10 phase features",
+      "hyperparameters": {
+        "learning_rate": 0.05,
+        "max_leaf_nodes": 15
+      },
+      "validation_f1": 0.9972,
+      "train_seconds": 0.6,
+      "test": {
+        "n": 690,
+        "tp": 269,
+        "tn": 420,
+        "fp": 0,
+        "fn": 1,
+        "precision": 1.0,
+        "recall_sensitivity": 0.9963,
+        "specificity": 1.0,
+        "f1": 0.9981,
+        "accuracy": 0.9986,
+        "alarm_rate_by_activity": {
+          "fall_backward": 1.0,
+          "fall_forward": 0.989,
+          "fall_sideways": 1.0,
+          "jump": 0.0,
+          "lie_down_slowly": 0.0,
+          "phone_drop": 0.0,
+          "sit_down_hard": 0.0,
+          "standing": 0.0,
+          "stumble_recover": 0.0,
+          "walking": 0.0
+        }
+      }
+    },
+    "cnn": {
+      "kind": "onnx",
+      "file": "fall_cnn.onnx",
+      "algorithm": "Lightweight 1-D CNN on the raw 6 s window",
+      "validation_f1": 0.8877,
+      "train_seconds": 23.3,
+      "onnx_parity_max_abs_diff": 2.086162567138672e-06,
+      "training": {
+        "device": "cuda",
+        "gpu": "NVIDIA GeForce RTX 5050 Laptop GPU",
+        "bf16": true,
+        "torch": "2.11.0+cu128",
+        "mixed_precision": "bf16",
+        "epochs": 40,
+        "best_epoch": 14,
+        "val_macro_f1": 0.9054,
+        "train_seconds": 23.3,
+        "parameters": 28402
+      },
+      "test": {
+        "n": 690,
+        "tp": 236,
+        "tn": 369,
+        "fp": 51,
+        "fn": 34,
+        "precision": 0.8223,
+        "recall_sensitivity": 0.8741,
+        "specificity": 0.8786,
+        "f1": 0.8474,
+        "accuracy": 0.8768,
+        "alarm_rate_by_activity": {
+          "fall_backward": 0.9,
+          "fall_forward": 0.911,
+          "fall_sideways": 0.811,
+          "jump": 0.4,
+          "lie_down_slowly": 0.0,
+          "phone_drop": 0.45,
+          "sit_down_hard": 0.0,
+          "standing": 0.0,
+          "stumble_recover": 0.0,
+          "walking": 0.0
+        }
+      }
+    }
+  },
+  "environment": {
+    "python": "3.11.18",
+    "scikit_learn": "1.7.2",
+    "device": "cuda",
+    "gpu": "NVIDIA GeForce RTX 5050 Laptop GPU",
+    "bf16": true,
+    "torch": "2.11.0+cu128"
+  },
+  "mlflow_run_id": "be5f6de98c2e429ab3ad4d56d9fe4b49",
+  "limitations": [
+    "Detects fall-LIKE movement patterns; every event requires human review.",
+    "Trained on HealthMax synthetic fall/ADL signals; see the dataset notes for its population and conditions.",
+    "Only a waist/belt-worn sensor was used; other wear positions (wrist, pocket) are not supported.",
+    "Falls without a hard impact (slow collapse, sliding from a chair) are unlikely to be detected.",
+    "Not validated in real-world or clinical settings; must not be relied on for safety."
+  ],
+  "name": "fall",
+  "version": "20261113T1301Z",
+  "files": {
+    "demo_recordings.json": "d9f22e64c77b1026e5aa93550df3b7154f613682895a93fd039ddc3db7a0beb5",
+    "fall_cnn.onnx": "5928698e4ce08ecadbc64c3b6c086a44cca6e759bd839c5b139034a6ad51021f",
+    "fall_hgb.joblib": "c935cba22012097b8fa729982287dac4e018967c3ab07c09762e34cb65cb4004"
+  }
+}

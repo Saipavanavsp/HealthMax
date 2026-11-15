@@ -1,0 +1,12 @@
+{
+  "streams": 50,
+  "seconds": 90,
+  "connected": 50,
+  "refused": 0,
+  "dropped": 0,
+  "clean_close": 50,
+  "events_expected": 74,
+  "events_received": 74,
+  "delivery_latency_ms_p50": 18,
+  "delivery_latency_ms_max": 23
+}

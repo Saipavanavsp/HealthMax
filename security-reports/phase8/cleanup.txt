@@ -1,0 +1,7 @@
+﻿# clean-up after the local CI simulation
+erased 10 synthetic accounts: {'e2e-1794728032292': 1, 'p': 1, 'reg-p': 1, 'ml': 1, 'p6-p': 1, 'agents': 1, 'docs': 1, 'mon': 1, 'mon-p': 1, 'reg-pro': 1}
+left untouched (password not a known test password): 0 []
+active accounts: admin@example.org
+live documents: 0
+agent runs: 0
+objects in bucket: 0

@@ -1,0 +1,20 @@
+﻿# Docker state at Stage 11 (2026-11-15 12:42:53Z)
+backend | Up 28 minutes (healthy) | 127.0.0.1:8000->8000/tcp
+db | Up 3 hours (healthy) | 127.0.0.1:5432->5432/tcp
+frontend | Up 40 minutes (healthy) | 127.0.0.1:3000->3000/tcp
+objectstore | Up 27 minutes (healthy) | 127.0.0.1:8333->8333/tcp
+redis | Up 3 hours (healthy) | 127.0.0.1:6379->6379/tcp
+readyz: {"status":"ok","checks":{"database":"ok","redis":"ok","models":"ok","agent_checkpoints":"ok"}}
+# image IDs
+healthmax-backend:local  sha256:38e4bfd0aa4e64c2101c76c44318259490d7cfd9a4ebecd5abfdd245f6475b59  created 2026-11-15T06:38:23.877702292Z
+healthmax-frontend:local  sha256:619a2f68cb61d87ebc0e335456733d81197b7651e711d1166229d224e7b1fdeb  created 2026-11-15T06:32:24.502140045Z
+healthmax-backend:dev  sha256:b7a93d9baeef19ad3ac9268e1505e26a7755180a924fdbc0ff155621fa67506c  created 2026-11-15T03:48:04.0134841Z
+healthmax-ml:dev  sha256:ce76b2f6e18fe9960d7271b4179be23a41d08dc70c755da1fd594b3771c94081  created 2026-11-15T03:13:28.069930098Z
+# pinned third-party images (from docker-compose.yml)
+image: pgvector/pgvector:pg16@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f
+image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+image: chrislusf/seaweedfs:4.53@sha256:ccad23e18639c8b98cee17e7100b95830a06077b56d8e5b006d6dcf8ec5e94a0
+# pinned base images (Dockerfiles)
+backend.Dockerfile: ARG PYTHON_IMAGE=python:3.11-slim@sha256:07d4824036af339fa1b6ef769cc99d9c10a141769538b52b3b597c84f7a7b535
+frontend.Dockerfile: ARG NODE_IMAGE=node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5
+ml.Dockerfile: FROM python:3.11-slim@sha256:07d4824036af339fa1b6ef769cc99d9c10a141769538b52b3b597c84f7a7b535

@@ -1,0 +1,4696 @@
+{
+  "name": "anomaly",
+  "task": "personal_baseline_anomaly_detection",
+  "dataset": {
+    "name": "HealthMax simulator via the Phase 2 measurement service",
+    "synthetic": true,
+    "warning": "Simulated data only; not evidence of clinical or real-world performance."
+  },
+  "protocol": {
+    "seeds": "2001-2030 (evaluation only; development uses 1-10)",
+    "days": 60,
+    "analysis_days": 14,
+    "baseline_days": 42,
+    "today_excluded": true,
+    "episode": "documented by measurement_service.simulate: 3 days of raised heart rate, temperature and respiratory rate",
+    "thresholds": "fixed in code; not tuned on these results"
+  },
+  "results": {
+    "robust_z": {
+      "tp": 90,
+      "fn": 0,
+      "fp": 8,
+      "tn": 322,
+      "episodes_detected": 30,
+      "analysed_days": 420,
+      "day_precision": 0.9184,
+      "day_recall": 1.0,
+      "day_f1": 0.9574,
+      "false_alarm_rate_per_normal_day": 0.0242,
+      "false_alarms_per_30_normal_days": 0.73,
+      "episode_detection_rate": 1.0
+    },
+    "isolation_forest": {
+      "tp": 71,
+      "fn": 19,
+      "fp": 43,
+      "tn": 287,
+      "episodes_detected": 27,
+      "analysed_days": 420,
+      "day_precision": 0.6228,
+      "day_recall": 0.7889,
+      "day_f1": 0.6961,
+      "false_alarm_rate_per_normal_day": 0.1303,
+      "false_alarms_per_30_normal_days": 3.91,
+      "episode_detection_rate": 0.9
+    },
+    "autoencoder": {
+      "tp": 90,
+      "fn": 0,
+      "fp": 72,
+      "tn": 258,
+      "episodes_detected": 30,
+      "analysed_days": 420,
+      "day_precision": 0.5556,
+      "day_recall": 1.0,
+      "day_f1": 0.7143,
+      "false_alarm_rate_per_normal_day": 0.2182,
+      "false_alarms_per_30_normal_days": 6.55,
+      "episode_detection_rate": 1.0
+    },
+    "ensemble": {
+      "tp": 90,
+      "fn": 0,
+      "fp": 32,
+      "tn": 298,
+      "episodes_detected": 30,
+      "analysed_days": 420,
+      "day_precision": 0.7377,
+      "day_recall": 1.0,
+      "day_f1": 0.8491,
+      "false_alarm_rate_per_normal_day": 0.097,
+      "false_alarms_per_30_normal_days": 2.91,
+      "episode_detection_rate": 1.0
+    }
+  },
+  "contributing_measurements_on_detected_episode_days": {
+    "heart_rate_night": 0.269,
+    "heart_rate_mean": 0.269,
+    "body_temperature_mean": 0.198,
+    "systolic_bp_mean": 0.072,
+    "sleep_duration_total": 0.051,
+    "respiratory_rate_mean": 0.051,
+    "weight_mean": 0.03,
+    "diastolic_bp_mean": 0.024,
+    "blood_glucose_mean": 0.018,
+    "steps_total": 0.012,
+    "active_minutes_total": 0.006
+  },
+  "share_of_contributions_from_planted_measurements": 0.787,
+  "per_seed": [
+    {
+      "seed": 2001,
+      "episode": [
+        "2026-11-06",
+        "2026-11-07",
+        "2026-11-08"
+      ],
+      "configs": {
+        "robust_z": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ],
+        "isolation_forest": [
+          "2026-11-06",
+          "2026-11-07"
+        ],
+        "autoencoder": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08",
+          "2026-11-14"
+        ],
+        "ensemble": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ]
+      },
+      "daily_scores": [
+        {
+          "date": "2026-11-01",
+          "flagged": false,
+          "robust_z_max": 1.77,
+          "isolation_forest": 0.4764,
+          "autoencoder": 0.1187,
+          "episode": false
+        },
+        {
+          "date": "2026-11-02",
+          "flagged": false,
+          "robust_z_max": 1.18,
+          "isolation_forest": 0.4585,
+          "autoencoder": 0.096,
+          "episode": false
+        },
+        {
+          "date": "2026-11-03",
+          "flagged": false,
+          "robust_z_max": 2.02,
+          "isolation_forest": 0.472,
+          "autoencoder": 0.3285,
+          "episode": false
+        },
+        {
+          "date": "2026-11-04",
+          "flagged": false,
+          "robust_z_max": 0.92,
+          "isolation_forest": 0.4652,
+          "autoencoder": 0.3619,
+          "episode": false
+        },
+        {
+          "date": "2026-11-05",
+          "flagged": false,
+          "robust_z_max": 1.6,
+          "isolation_forest": 0.4613,
+          "autoencoder": 0.0815,
+          "episode": false
+        },
+        {
+          "date": "2026-11-06",
+          "flagged": true,
+          "robust_z_max": 6.98,
+          "isolation_forest": 0.5637,
+          "autoencoder": 7.3734,
+          "episode": true
+        },
+        {
+          "date": "2026-11-07",
+          "flagged": true,
+          "robust_z_max": 6.36,
+          "isolation_forest": 0.5669,
+          "autoencoder": 7.4763,
+          "episode": true
+        },
+        {
+          "date": "2026-11-08",
+          "flagged": true,
+          "robust_z_max": 7.48,
+          "isolation_forest": 0.5336,
+          "autoencoder": 7.5246,
+          "episode": true
+        },
+        {
+          "date": "2026-11-09",
+          "flagged": false,
+          "robust_z_max": 2.31,
+          "isolation_forest": 0.5365,
+          "autoencoder": 0.5214,
+          "episode": false
+        },
+        {
+          "date": "2026-11-10",
+          "flagged": false,
+          "robust_z_max": 1.8,
+          "isolation_forest": 0.5128,
+          "autoencoder": 0.4273,
+          "episode": false
+        },
+        {
+          "date": "2026-11-11",
+          "flagged": false,
+          "robust_z_max": 1.53,
+          "isolation_forest": 0.5393,
+          "autoencoder": 0.6774,
+          "episode": false
+        },
+        {
+          "date": "2026-11-12",
+          "flagged": false,
+          "robust_z_max": 1.35,
+          "isolation_forest": 0.523,
+          "autoencoder": 0.4783,
+          "episode": false
+        },
+        {
+          "date": "2026-11-13",
+          "flagged": false,
+          "robust_z_max": 1.42,
+          "isolation_forest": 0.4836,
+          "autoencoder": 0.5134,
+          "episode": false
+        },
+        {
+          "date": "2026-11-14",
+          "flagged": false,
+          "robust_z_max": 1.83,
+          "isolation_forest": 0.4836,
+          "autoencoder": 0.783,
+          "episode": false
+        }
+      ],
+      "methods_run": [
+        "robust_z",
+        "isolation_forest",
+        "autoencoder"
+      ]
+    },
+    {
+      "seed": 2002,
+      "episode": [
+        "2026-11-06",
+        "2026-11-07",
+        "2026-11-08"
+      ],
+      "configs": {
+        "robust_z": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ],
+        "isolation_forest": [
+          "2026-11-05",
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ],
+        "autoencoder": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ],
+        "ensemble": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ]
+      },
+      "daily_scores": [
+        {
+          "date": "2026-11-01",
+          "flagged": false,
+          "robust_z_max": 1.54,
+          "isolation_forest": 0.4765,
+          "autoencoder": 0.3383,
+          "episode": false
+        },
+        {
+          "date": "2026-11-02",
+          "flagged": false,
+          "robust_z_max": 1.53,
+          "isolation_forest": 0.4577,
+          "autoencoder": 0.2933,
+          "episode": false
+        },
+        {
+          "date": "2026-11-03",
+          "flagged": false,
+          "robust_z_max": 1.53,
+          "isolation_forest": 0.4978,
+          "autoencoder": 0.3273,
+          "episode": false
+        },
+        {
+          "date": "2026-11-04",
+          "flagged": false,
+          "robust_z_max": 1.69,
+          "isolation_forest": 0.486,
+          "autoencoder": 0.2649,
+          "episode": false
+        },
+        {
+          "date": "2026-11-05",
+          "flagged": false,
+          "robust_z_max": 2.19,
+          "isolation_forest": 0.537,
+          "autoencoder": 0.3966,
+          "episode": false
+        },
+        {
+          "date": "2026-11-06",
+          "flagged": true,
+          "robust_z_max": 6.81,
+          "isolation_forest": 0.5594,
+          "autoencoder": 7.8518,
+          "episode": true
+        },
+        {
+          "date": "2026-11-07",
+          "flagged": true,
+          "robust_z_max": 7.52,
+          "isolation_forest": 0.598,
+          "autoencoder": 11.8035,
+          "episode": true
+        },
+        {
+          "date": "2026-11-08",
+          "flagged": true,
+          "robust_z_max": 7.15,
+          "isolation_forest": 0.5638,
+          "autoencoder": 8.5009,
+          "episode": true
+        },
+        {
+          "date": "2026-11-09",
+          "flagged": false,
+          "robust_z_max": 1.35,
+          "isolation_forest": 0.4589,
+          "autoencoder": 0.3279,
+          "episode": false
+        },
+        {
+          "date": "2026-11-10",
+          "flagged": false,
+          "robust_z_max": 3.23,
+          "isolation_forest": 0.4835,
+          "autoencoder": 0.1651,
+          "episode": false
+        },
+        {
+          "date": "2026-11-11",
+          "flagged": false,
+          "robust_z_max": 2.23,
+          "isolation_forest": 0.4486,
+          "autoencoder": 0.1151,
+          "episode": false
+        },
+        {
+          "date": "2026-11-12",
+          "flagged": false,
+          "robust_z_max": 1.85,
+          "isolation_forest": 0.4465,
+          "autoencoder": 0.3563,
+          "episode": false
+        },
+        {
+          "date": "2026-11-13",
+          "flagged": false,
+          "robust_z_max": 3.0,
+          "isolation_forest": 0.4932,
+          "autoencoder": 0.2298,
+          "episode": false
+        },
+        {
+          "date": "2026-11-14",
+          "flagged": false,
+          "robust_z_max": 2.27,
+          "isolation_forest": 0.4559,
+          "autoencoder": 0.1929,
+          "episode": false
+        }
+      ],
+      "methods_run": [
+        "robust_z",
+        "isolation_forest",
+        "autoencoder"
+      ]
+    },
+    {
+      "seed": 2003,
+      "episode": [
+        "2026-11-06",
+        "2026-11-07",
+        "2026-11-08"
+      ],
+      "configs": {
+        "robust_z": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ],
+        "isolation_forest": [
+          "2026-11-07",
+          "2026-11-08",
+          "2026-11-11"
+        ],
+        "autoencoder": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08",
+          "2026-11-10",
+          "2026-11-11",
+          "2026-11-12",
+          "2026-11-14"
+        ],
+        "ensemble": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08",
+          "2026-11-11"
+        ]
+      },
+      "daily_scores": [
+        {
+          "date": "2026-11-01",
+          "flagged": false,
+          "robust_z_max": 2.69,
+          "isolation_forest": 0.4962,
+          "autoencoder": 0.3783,
+          "episode": false
+        },
+        {
+          "date": "2026-11-02",
+          "flagged": false,
+          "robust_z_max": 1.47,
+          "isolation_forest": 0.441,
+          "autoencoder": 0.1402,
+          "episode": false
+        },
+        {
+          "date": "2026-11-03",
+          "flagged": false,
+          "robust_z_max": 1.35,
+          "isolation_forest": 0.4487,
+          "autoencoder": 0.1445,
+          "episode": false
+        },
+        {
+          "date": "2026-11-04",
+          "flagged": false,
+          "robust_z_max": 2.36,
+          "isolation_forest": 0.5445,
+          "autoencoder": 0.42,
+          "episode": false
+        },
+        {
+          "date": "2026-11-05",
+          "flagged": false,
+          "robust_z_max": 1.62,
+          "isolation_forest": 0.4895,
+          "autoencoder": 0.1033,
+          "episode": false
+        },
+        {
+          "date": "2026-11-06",
+          "flagged": true,
+          "robust_z_max": 7.19,
+          "isolation_forest": 0.5476,
+          "autoencoder": 10.4878,
+          "episode": true
+        },
+        {
+          "date": "2026-11-07",
+          "flagged": true,
+          "robust_z_max": 7.58,
+          "isolation_forest": 0.5712,
+          "autoencoder": 11.4024,
+          "episode": true
+        },
+        {
+          "date": "2026-11-08",
+          "flagged": true,
+          "robust_z_max": 6.46,
+          "isolation_forest": 0.5715,
+          "autoencoder": 8.7649,
+          "episode": true
+        },
+        {
+          "date": "2026-11-09",
+          "flagged": false,
+          "robust_z_max": 2.9,
+          "isolation_forest": 0.5265,
+          "autoencoder": 0.5187,
+          "episode": false
+        },
+        {
+          "date": "2026-11-10",
+          "flagged": false,
+          "robust_z_max": 2.97,
+          "isolation_forest": 0.5073,
+          "autoencoder": 0.9065,
+          "episode": false
+        },
+        {
+          "date": "2026-11-11",
+          "flagged": true,
+          "robust_z_max": 2.92,
+          "isolation_forest": 0.5623,
+          "autoencoder": 1.4499,
+          "episode": false
+        },
+        {
+          "date": "2026-11-12",
+          "flagged": false,
+          "robust_z_max": 3.1,
+          "isolation_forest": 0.4752,
+          "autoencoder": 1.0054,
+          "episode": false
+        },
+        {
+          "date": "2026-11-13",
+          "flagged": false,
+          "robust_z_max": 2.25,
+          "isolation_forest": 0.5103,
+          "autoencoder": 0.6055,
+          "episode": false
+        },
+        {
+          "date": "2026-11-14",
+          "flagged": false,
+          "robust_z_max": 2.02,
+          "isolation_forest": 0.5337,
+          "autoencoder": 1.3498,
+          "episode": false
+        }
+      ],
+      "methods_run": [
+        "robust_z",
+        "isolation_forest",
+        "autoencoder"
+      ]
+    },
+    {
+      "seed": 2004,
+      "episode": [
+        "2026-11-06",
+        "2026-11-07",
+        "2026-11-08"
+      ],
+      "configs": {
+        "robust_z": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ],
+        "isolation_forest": [
+          "2026-11-02",
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08",
+          "2026-11-09",
+          "2026-11-10",
+          "2026-11-11",
+          "2026-11-13",
+          "2026-11-14"
+        ],
+        "autoencoder": [
+          "2026-11-05",
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08",
+          "2026-11-09",
+          "2026-11-10",
+          "2026-11-11",
+          "2026-11-13",
+          "2026-11-14"
+        ],
+        "ensemble": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08",
+          "2026-11-09",
+          "2026-11-10",
+          "2026-11-11",
+          "2026-11-13",
+          "2026-11-14"
+        ]
+      },
+      "daily_scores": [
+        {
+          "date": "2026-11-01",
+          "flagged": false,
+          "robust_z_max": 1.52,
+          "isolation_forest": 0.4783,
+          "autoencoder": 0.4237,
+          "episode": false
+        },
+        {
+          "date": "2026-11-02",
+          "flagged": false,
+          "robust_z_max": 2.19,
+          "isolation_forest": 0.5182,
+          "autoencoder": 0.3283,
+          "episode": false
+        },
+        {
+          "date": "2026-11-03",
+          "flagged": false,
+          "robust_z_max": 2.7,
+          "isolation_forest": 0.495,
+          "autoencoder": 0.4342,
+          "episode": false
+        },
+        {
+          "date": "2026-11-04",
+          "flagged": false,
+          "robust_z_max": 1.67,
+          "isolation_forest": 0.4525,
+          "autoencoder": 0.2451,
+          "episode": false
+        },
+        {
+          "date": "2026-11-05",
+          "flagged": false,
+          "robust_z_max": 2.33,
+          "isolation_forest": 0.4992,
+          "autoencoder": 0.814,
+          "episode": false
+        },
+        {
+          "date": "2026-11-06",
+          "flagged": true,
+          "robust_z_max": 8.27,
+          "isolation_forest": 0.578,
+          "autoencoder": 11.2954,
+          "episode": true
+        },
+        {
+          "date": "2026-11-07",
+          "flagged": true,
+          "robust_z_max": 6.88,
+          "isolation_forest": 0.5625,
+          "autoencoder": 9.2092,
+          "episode": true
+        },
+        {
+          "date": "2026-11-08",
+          "flagged": true,
+          "robust_z_max": 6.99,
+          "isolation_forest": 0.533,
+          "autoencoder": 8.8732,
+          "episode": true
+        },
+        {
+          "date": "2026-11-09",
+          "flagged": true,
+          "robust_z_max": 2.87,
+          "isolation_forest": 0.525,
+          "autoencoder": 1.317,
+          "episode": false
+        },
+        {
+          "date": "2026-11-10",
+          "flagged": true,
+          "robust_z_max": 3.15,
+          "isolation_forest": 0.5374,
+          "autoencoder": 1.2033,
+          "episode": false
+        },
+        {
+          "date": "2026-11-11",
+          "flagged": true,
+          "robust_z_max": 2.19,
+          "isolation_forest": 0.5146,
+          "autoencoder": 1.004,
+          "episode": false
+        },
+        {
+          "date": "2026-11-12",
+          "flagged": false,
+          "robust_z_max": 1.67,
+          "isolation_forest": 0.4853,
+          "autoencoder": 0.3489,
+          "episode": false
+        },
+        {
+          "date": "2026-11-13",
+          "flagged": true,
+          "robust_z_max": 1.85,
+          "isolation_forest": 0.5225,
+          "autoencoder": 0.8611,
+          "episode": false
+        },
+        {
+          "date": "2026-11-14",
+          "flagged": true,
+          "robust_z_max": 2.56,
+          "isolation_forest": 0.5632,
+          "autoencoder": 1.2875,
+          "episode": false
+        }
+      ],
+      "methods_run": [
+        "robust_z",
+        "isolation_forest",
+        "autoencoder"
+      ]
+    },
+    {
+      "seed": 2005,
+      "episode": [
+        "2026-11-06",
+        "2026-11-07",
+        "2026-11-08"
+      ],
+      "configs": {
+        "robust_z": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ],
+        "isolation_forest": [],
+        "autoencoder": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ],
+        "ensemble": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ]
+      },
+      "daily_scores": [
+        {
+          "date": "2026-11-01",
+          "flagged": false,
+          "robust_z_max": 1.35,
+          "isolation_forest": 0.4426,
+          "autoencoder": 0.2418,
+          "episode": false
+        },
+        {
+          "date": "2026-11-02",
+          "flagged": false,
+          "robust_z_max": 1.1,
+          "isolation_forest": 0.4207,
+          "autoencoder": 0.1943,
+          "episode": false
+        },
+        {
+          "date": "2026-11-03",
+          "flagged": false,
+          "robust_z_max": 1.01,
+          "isolation_forest": 0.4423,
+          "autoencoder": 0.1997,
+          "episode": false
+        },
+        {
+          "date": "2026-11-04",
+          "flagged": false,
+          "robust_z_max": 1.35,
+          "isolation_forest": 0.4505,
+          "autoencoder": 0.1219,
+          "episode": false
+        },
+        {
+          "date": "2026-11-05",
+          "flagged": false,
+          "robust_z_max": 1.83,
+          "isolation_forest": 0.5021,
+          "autoencoder": 0.2858,
+          "episode": false
+        },
+        {
+          "date": "2026-11-06",
+          "flagged": true,
+          "robust_z_max": 7.19,
+          "isolation_forest": 0.5438,
+          "autoencoder": 7.5057,
+          "episode": true
+        },
+        {
+          "date": "2026-11-07",
+          "flagged": true,
+          "robust_z_max": 7.52,
+          "isolation_forest": 0.5411,
+          "autoencoder": 8.7445,
+          "episode": true
+        },
+        {
+          "date": "2026-11-08",
+          "flagged": true,
+          "robust_z_max": 7.08,
+          "isolation_forest": 0.5532,
+          "autoencoder": 8.252,
+          "episode": true
+        },
+        {
+          "date": "2026-11-09",
+          "flagged": false,
+          "robust_z_max": 1.5,
+          "isolation_forest": 0.5025,
+          "autoencoder": 0.2057,
+          "episode": false
+        },
+        {
+          "date": "2026-11-10",
+          "flagged": false,
+          "robust_z_max": 1.65,
+          "isolation_forest": 0.4757,
+          "autoencoder": 0.2473,
+          "episode": false
+        },
+        {
+          "date": "2026-11-11",
+          "flagged": false,
+          "robust_z_max": 2.17,
+          "isolation_forest": 0.4714,
+          "autoencoder": 0.2375,
+          "episode": false
+        },
+        {
+          "date": "2026-11-12",
+          "flagged": false,
+          "robust_z_max": 2.02,
+          "isolation_forest": 0.5116,
+          "autoencoder": 0.4119,
+          "episode": false
+        },
+        {
+          "date": "2026-11-13",
+          "flagged": false,
+          "robust_z_max": 1.69,
+          "isolation_forest": 0.5644,
+          "autoencoder": 0.6613,
+          "episode": false
+        },
+        {
+          "date": "2026-11-14",
+          "flagged": false,
+          "robust_z_max": 1.69,
+          "isolation_forest": 0.5552,
+          "autoencoder": 0.7589,
+          "episode": false
+        }
+      ],
+      "methods_run": [
+        "robust_z",
+        "isolation_forest",
+        "autoencoder"
+      ]
+    },
+    {
+      "seed": 2006,
+      "episode": [
+        "2026-11-06",
+        "2026-11-07",
+        "2026-11-08"
+      ],
+      "configs": {
+        "robust_z": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ],
+        "isolation_forest": [
+          "2026-11-02",
+          "2026-11-03",
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ],
+        "autoencoder": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ],
+        "ensemble": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ]
+      },
+      "daily_scores": [
+        {
+          "date": "2026-11-01",
+          "flagged": false,
+          "robust_z_max": 2.97,
+          "isolation_forest": 0.4985,
+          "autoencoder": 0.5105,
+          "episode": false
+        },
+        {
+          "date": "2026-11-02",
+          "flagged": false,
+          "robust_z_max": 2.47,
+          "isolation_forest": 0.5328,
+          "autoencoder": 0.6407,
+          "episode": false
+        },
+        {
+          "date": "2026-11-03",
+          "flagged": false,
+          "robust_z_max": 3.08,
+          "isolation_forest": 0.5343,
+          "autoencoder": 0.9217,
+          "episode": false
+        },
+        {
+          "date": "2026-11-04",
+          "flagged": false,
+          "robust_z_max": 1.69,
+          "isolation_forest": 0.4913,
+          "autoencoder": 0.5959,
+          "episode": false
+        },
+        {
+          "date": "2026-11-05",
+          "flagged": false,
+          "robust_z_max": 2.02,
+          "isolation_forest": 0.4992,
+          "autoencoder": 0.875,
+          "episode": false
+        },
+        {
+          "date": "2026-11-06",
+          "flagged": true,
+          "robust_z_max": 6.85,
+          "isolation_forest": 0.5984,
+          "autoencoder": 9.1922,
+          "episode": true
+        },
+        {
+          "date": "2026-11-07",
+          "flagged": true,
+          "robust_z_max": 7.29,
+          "isolation_forest": 0.56,
+          "autoencoder": 10.5862,
+          "episode": true
+        },
+        {
+          "date": "2026-11-08",
+          "flagged": true,
+          "robust_z_max": 6.84,
+          "isolation_forest": 0.6063,
+          "autoencoder": 9.115,
+          "episode": true
+        },
+        {
+          "date": "2026-11-09",
+          "flagged": false,
+          "robust_z_max": 3.44,
+          "isolation_forest": 0.5137,
+          "autoencoder": 0.7943,
+          "episode": false
+        },
+        {
+          "date": "2026-11-10",
+          "flagged": false,
+          "robust_z_max": 2.59,
+          "isolation_forest": 0.5015,
+          "autoencoder": 0.4715,
+          "episode": false
+        },
+        {
+          "date": "2026-11-11",
+          "flagged": false,
+          "robust_z_max": 2.59,
+          "isolation_forest": 0.5221,
+          "autoencoder": 0.5384,
+          "episode": false
+        },
+        {
+          "date": "2026-11-12",
+          "flagged": false,
+          "robust_z_max": 1.52,
+          "isolation_forest": 0.4909,
+          "autoencoder": 0.7081,
+          "episode": false
+        },
+        {
+          "date": "2026-11-13",
+          "flagged": false,
+          "robust_z_max": 2.02,
+          "isolation_forest": 0.5159,
+          "autoencoder": 0.7879,
+          "episode": false
+        },
+        {
+          "date": "2026-11-14",
+          "flagged": false,
+          "robust_z_max": 2.02,
+          "isolation_forest": 0.5125,
+          "autoencoder": 0.9044,
+          "episode": false
+        }
+      ],
+      "methods_run": [
+        "robust_z",
+        "isolation_forest",
+        "autoencoder"
+      ]
+    },
+    {
+      "seed": 2007,
+      "episode": [
+        "2026-11-06",
+        "2026-11-07",
+        "2026-11-08"
+      ],
+      "configs": {
+        "robust_z": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ],
+        "isolation_forest": [
+          "2026-11-04",
+          "2026-11-05",
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-10",
+          "2026-11-14"
+        ],
+        "autoencoder": [
+          "2026-11-05",
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08",
+          "2026-11-10",
+          "2026-11-14"
+        ],
+        "ensemble": [
+          "2026-11-05",
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08",
+          "2026-11-10",
+          "2026-11-14"
+        ]
+      },
+      "daily_scores": [
+        {
+          "date": "2026-11-01",
+          "flagged": false,
+          "robust_z_max": 1.35,
+          "isolation_forest": 0.5064,
+          "autoencoder": 0.2459,
+          "episode": false
+        },
+        {
+          "date": "2026-11-02",
+          "flagged": false,
+          "robust_z_max": 0.95,
+          "isolation_forest": 0.4503,
+          "autoencoder": 0.2023,
+          "episode": false
+        },
+        {
+          "date": "2026-11-03",
+          "flagged": false,
+          "robust_z_max": 2.02,
+          "isolation_forest": 0.5049,
+          "autoencoder": 0.3138,
+          "episode": false
+        },
+        {
+          "date": "2026-11-04",
+          "flagged": false,
+          "robust_z_max": 2.14,
+          "isolation_forest": 0.5623,
+          "autoencoder": 0.7267,
+          "episode": false
+        },
+        {
+          "date": "2026-11-05",
+          "flagged": true,
+          "robust_z_max": 2.02,
+          "isolation_forest": 0.5404,
+          "autoencoder": 0.8923,
+          "episode": false
+        },
+        {
+          "date": "2026-11-06",
+          "flagged": true,
+          "robust_z_max": 7.67,
+          "isolation_forest": 0.569,
+          "autoencoder": 12.2174,
+          "episode": true
+        },
+        {
+          "date": "2026-11-07",
+          "flagged": true,
+          "robust_z_max": 8.21,
+          "isolation_forest": 0.5833,
+          "autoencoder": 10.647,
+          "episode": true
+        },
+        {
+          "date": "2026-11-08",
+          "flagged": true,
+          "robust_z_max": 7.02,
+          "isolation_forest": 0.5098,
+          "autoencoder": 10.0854,
+          "episode": true
+        },
+        {
+          "date": "2026-11-09",
+          "flagged": false,
+          "robust_z_max": 2.02,
+          "isolation_forest": 0.5094,
+          "autoencoder": 0.5088,
+          "episode": false
+        },
+        {
+          "date": "2026-11-10",
+          "flagged": true,
+          "robust_z_max": 2.55,
+          "isolation_forest": 0.54,
+          "autoencoder": 0.7877,
+          "episode": false
+        },
+        {
+          "date": "2026-11-11",
+          "flagged": false,
+          "robust_z_max": 2.25,
+          "isolation_forest": 0.4828,
+          "autoencoder": 0.1492,
+          "episode": false
+        },
+        {
+          "date": "2026-11-12",
+          "flagged": false,
+          "robust_z_max": 1.33,
+          "isolation_forest": 0.4582,
+          "autoencoder": 0.1631,
+          "episode": false
+        },
+        {
+          "date": "2026-11-13",
+          "flagged": false,
+          "robust_z_max": 2.02,
+          "isolation_forest": 0.5097,
+          "autoencoder": 0.5623,
+          "episode": false
+        },
+        {
+          "date": "2026-11-14",
+          "flagged": true,
+          "robust_z_max": 2.43,
+          "isolation_forest": 0.5492,
+          "autoencoder": 0.7992,
+          "episode": false
+        }
+      ],
+      "methods_run": [
+        "robust_z",
+        "isolation_forest",
+        "autoencoder"
+      ]
+    },
+    {
+      "seed": 2008,
+      "episode": [
+        "2026-11-06",
+        "2026-11-07",
+        "2026-11-08"
+      ],
+      "configs": {
+        "robust_z": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ],
+        "isolation_forest": [
+          "2026-11-01",
+          "2026-11-03",
+          "2026-11-05",
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08",
+          "2026-11-13"
+        ],
+        "autoencoder": [
+          "2026-11-05",
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ],
+        "ensemble": [
+          "2026-11-05",
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ]
+      },
+      "daily_scores": [
+        {
+          "date": "2026-11-01",
+          "flagged": false,
+          "robust_z_max": 2.02,
+          "isolation_forest": 0.5252,
+          "autoencoder": 0.4383,
+          "episode": false
+        },
+        {
+          "date": "2026-11-02",
+          "flagged": false,
+          "robust_z_max": 1.76,
+          "isolation_forest": 0.4384,
+          "autoencoder": 0.152,
+          "episode": false
+        },
+        {
+          "date": "2026-11-03",
+          "flagged": false,
+          "robust_z_max": 3.06,
+          "isolation_forest": 0.533,
+          "autoencoder": 0.4696,
+          "episode": false
+        },
+        {
+          "date": "2026-11-04",
+          "flagged": false,
+          "robust_z_max": 1.43,
+          "isolation_forest": 0.4488,
+          "autoencoder": 0.2802,
+          "episode": false
+        },
+        {
+          "date": "2026-11-05",
+          "flagged": true,
+          "robust_z_max": 1.96,
+          "isolation_forest": 0.5416,
+          "autoencoder": 1.0746,
+          "episode": false
+        },
+        {
+          "date": "2026-11-06",
+          "flagged": true,
+          "robust_z_max": 7.27,
+          "isolation_forest": 0.5438,
+          "autoencoder": 7.5543,
+          "episode": true
+        },
+        {
+          "date": "2026-11-07",
+          "flagged": true,
+          "robust_z_max": 7.35,
+          "isolation_forest": 0.5312,
+          "autoencoder": 9.8909,
+          "episode": true
+        },
+        {
+          "date": "2026-11-08",
+          "flagged": true,
+          "robust_z_max": 7.83,
+          "isolation_forest": 0.5375,
+          "autoencoder": 9.0361,
+          "episode": true
+        },
+        {
+          "date": "2026-11-09",
+          "flagged": false,
+          "robust_z_max": 1.83,
+          "isolation_forest": 0.5161,
+          "autoencoder": 0.54,
+          "episode": false
+        },
+        {
+          "date": "2026-11-10",
+          "flagged": false,
+          "robust_z_max": 2.02,
+          "isolation_forest": 0.4883,
+          "autoencoder": 0.5859,
+          "episode": false
+        },
+        {
+          "date": "2026-11-11",
+          "flagged": false,
+          "robust_z_max": 2.67,
+          "isolation_forest": 0.4462,
+          "autoencoder": 0.1101,
+          "episode": false
+        },
+        {
+          "date": "2026-11-12",
+          "flagged": false,
+          "robust_z_max": 2.32,
+          "isolation_forest": 0.4663,
+          "autoencoder": 0.1874,
+          "episode": false
+        },
+        {
+          "date": "2026-11-13",
+          "flagged": false,
+          "robust_z_max": 3.09,
+          "isolation_forest": 0.5309,
+          "autoencoder": 0.2867,
+          "episode": false
+        },
+        {
+          "date": "2026-11-14",
+          "flagged": false,
+          "robust_z_max": 2.7,
+          "isolation_forest": 0.4868,
+          "autoencoder": 0.5016,
+          "episode": false
+        }
+      ],
+      "methods_run": [
+        "robust_z",
+        "isolation_forest",
+        "autoencoder"
+      ]
+    },
+    {
+      "seed": 2009,
+      "episode": [
+        "2026-11-06",
+        "2026-11-07",
+        "2026-11-08"
+      ],
+      "configs": {
+        "robust_z": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ],
+        "isolation_forest": [
+          "2026-11-01",
+          "2026-11-03",
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ],
+        "autoencoder": [
+          "2026-11-03",
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08",
+          "2026-11-13"
+        ],
+        "ensemble": [
+          "2026-11-03",
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ]
+      },
+      "daily_scores": [
+        {
+          "date": "2026-11-01",
+          "flagged": false,
+          "robust_z_max": 2.02,
+          "isolation_forest": 0.5321,
+          "autoencoder": 0.2961,
+          "episode": false
+        },
+        {
+          "date": "2026-11-02",
+          "flagged": false,
+          "robust_z_max": 1.12,
+          "isolation_forest": 0.454,
+          "autoencoder": 0.1869,
+          "episode": false
+        },
+        {
+          "date": "2026-11-03",
+          "flagged": true,
+          "robust_z_max": 1.83,
+          "isolation_forest": 0.5408,
+          "autoencoder": 0.8874,
+          "episode": false
+        },
+        {
+          "date": "2026-11-04",
+          "flagged": false,
+          "robust_z_max": 1.43,
+          "isolation_forest": 0.4644,
+          "autoencoder": 0.294,
+          "episode": false
+        },
+        {
+          "date": "2026-11-05",
+          "flagged": false,
+          "robust_z_max": 1.16,
+          "isolation_forest": 0.4738,
+          "autoencoder": 0.2952,
+          "episode": false
+        },
+        {
+          "date": "2026-11-06",
+          "flagged": true,
+          "robust_z_max": 6.94,
+          "isolation_forest": 0.5767,
+          "autoencoder": 8.5055,
+          "episode": true
+        },
+        {
+          "date": "2026-11-07",
+          "flagged": true,
+          "robust_z_max": 7.25,
+          "isolation_forest": 0.58,
+          "autoencoder": 9.4621,
+          "episode": true
+        },
+        {
+          "date": "2026-11-08",
+          "flagged": true,
+          "robust_z_max": 7.44,
+          "isolation_forest": 0.5371,
+          "autoencoder": 8.6186,
+          "episode": true
+        },
+        {
+          "date": "2026-11-09",
+          "flagged": false,
+          "robust_z_max": 1.9,
+          "isolation_forest": 0.463,
+          "autoencoder": 0.3966,
+          "episode": false
+        },
+        {
+          "date": "2026-11-10",
+          "flagged": false,
+          "robust_z_max": 1.48,
+          "isolation_forest": 0.4934,
+          "autoencoder": 0.2719,
+          "episode": false
+        },
+        {
+          "date": "2026-11-11",
+          "flagged": false,
+          "robust_z_max": 2.02,
+          "isolation_forest": 0.4689,
+          "autoencoder": 0.202,
+          "episode": false
+        },
+        {
+          "date": "2026-11-12",
+          "flagged": false,
+          "robust_z_max": 2.22,
+          "isolation_forest": 0.5185,
+          "autoencoder": 0.5236,
+          "episode": false
+        },
+        {
+          "date": "2026-11-13",
+          "flagged": false,
+          "robust_z_max": 2.67,
+          "isolation_forest": 0.5015,
+          "autoencoder": 0.741,
+          "episode": false
+        },
+        {
+          "date": "2026-11-14",
+          "flagged": false,
+          "robust_z_max": 2.02,
+          "isolation_forest": 0.4947,
+          "autoencoder": 0.4667,
+          "episode": false
+        }
+      ],
+      "methods_run": [
+        "robust_z",
+        "isolation_forest",
+        "autoencoder"
+      ]
+    },
+    {
+      "seed": 2010,
+      "episode": [
+        "2026-11-06",
+        "2026-11-07",
+        "2026-11-08"
+      ],
+      "configs": {
+        "robust_z": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ],
+        "isolation_forest": [
+          "2026-11-07"
+        ],
+        "autoencoder": [
+          "2026-11-04",
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08",
+          "2026-11-10"
+        ],
+        "ensemble": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ]
+      },
+      "daily_scores": [
+        {
+          "date": "2026-11-01",
+          "flagged": false,
+          "robust_z_max": 1.35,
+          "isolation_forest": 0.4711,
+          "autoencoder": 0.4605,
+          "episode": false
+        },
+        {
+          "date": "2026-11-02",
+          "flagged": false,
+          "robust_z_max": 1.69,
+          "isolation_forest": 0.5448,
+          "autoencoder": 1.1269,
+          "episode": false
+        },
+        {
+          "date": "2026-11-03",
+          "flagged": false,
+          "robust_z_max": 1.85,
+          "isolation_forest": 0.5,
+          "autoencoder": 1.1262,
+          "episode": false
+        },
+        {
+          "date": "2026-11-04",
+          "flagged": false,
+          "robust_z_max": 1.85,
+          "isolation_forest": 0.5261,
+          "autoencoder": 1.7943,
+          "episode": false
+        },
+        {
+          "date": "2026-11-05",
+          "flagged": false,
+          "robust_z_max": 1.35,
+          "isolation_forest": 0.5003,
+          "autoencoder": 0.7964,
+          "episode": false
+        },
+        {
+          "date": "2026-11-06",
+          "flagged": true,
+          "robust_z_max": 7.01,
+          "isolation_forest": 0.5745,
+          "autoencoder": 8.585,
+          "episode": true
+        },
+        {
+          "date": "2026-11-07",
+          "flagged": true,
+          "robust_z_max": 7.34,
+          "isolation_forest": 0.5911,
+          "autoencoder": 9.8258,
+          "episode": true
+        },
+        {
+          "date": "2026-11-08",
+          "flagged": true,
+          "robust_z_max": 7.34,
+          "isolation_forest": 0.5785,
+          "autoencoder": 11.0614,
+          "episode": true
+        },
+        {
+          "date": "2026-11-09",
+          "flagged": false,
+          "robust_z_max": 1.57,
+          "isolation_forest": 0.4874,
+          "autoencoder": 0.6853,
+          "episode": false
+        },
+        {
+          "date": "2026-11-10",
+          "flagged": false,
+          "robust_z_max": 1.73,
+          "isolation_forest": 0.558,
+          "autoencoder": 1.3794,
+          "episode": false
+        },
+        {
+          "date": "2026-11-11",
+          "flagged": false,
+          "robust_z_max": 0.96,
+          "isolation_forest": 0.4585,
+          "autoencoder": 0.4341,
+          "episode": false
+        },
+        {
+          "date": "2026-11-12",
+          "flagged": false,
+          "robust_z_max": 2.17,
+          "isolation_forest": 0.5427,
+          "autoencoder": 0.6808,
+          "episode": false
+        },
+        {
+          "date": "2026-11-13",
+          "flagged": false,
+          "robust_z_max": 1.69,
+          "isolation_forest": 0.5142,
+          "autoencoder": 0.5126,
+          "episode": false
+        },
+        {
+          "date": "2026-11-14",
+          "flagged": false,
+          "robust_z_max": 2.02,
+          "isolation_forest": 0.4884,
+          "autoencoder": 0.6407,
+          "episode": false
+        }
+      ],
+      "methods_run": [
+        "robust_z",
+        "isolation_forest",
+        "autoencoder"
+      ]
+    },
+    {
+      "seed": 2011,
+      "episode": [
+        "2026-11-06",
+        "2026-11-07",
+        "2026-11-08"
+      ],
+      "configs": {
+        "robust_z": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ],
+        "isolation_forest": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ],
+        "autoencoder": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08",
+          "2026-11-12"
+        ],
+        "ensemble": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ]
+      },
+      "daily_scores": [
+        {
+          "date": "2026-11-01",
+          "flagged": false,
+          "robust_z_max": 2.23,
+          "isolation_forest": 0.5154,
+          "autoencoder": 0.505,
+          "episode": false
+        },
+        {
+          "date": "2026-11-02",
+          "flagged": false,
+          "robust_z_max": 2.02,
+          "isolation_forest": 0.4711,
+          "autoencoder": 0.2338,
+          "episode": false
+        },
+        {
+          "date": "2026-11-03",
+          "flagged": false,
+          "robust_z_max": 1.5,
+          "isolation_forest": 0.446,
+          "autoencoder": 0.1521,
+          "episode": false
+        },
+        {
+          "date": "2026-11-04",
+          "flagged": false,
+          "robust_z_max": 2.5,
+          "isolation_forest": 0.4851,
+          "autoencoder": 0.4081,
+          "episode": false
+        },
+        {
+          "date": "2026-11-05",
+          "flagged": false,
+          "robust_z_max": 2.02,
+          "isolation_forest": 0.4857,
+          "autoencoder": 0.2478,
+          "episode": false
+        },
+        {
+          "date": "2026-11-06",
+          "flagged": true,
+          "robust_z_max": 8.65,
+          "isolation_forest": 0.5592,
+          "autoencoder": 11.6248,
+          "episode": true
+        },
+        {
+          "date": "2026-11-07",
+          "flagged": true,
+          "robust_z_max": 7.05,
+          "isolation_forest": 0.548,
+          "autoencoder": 8.5888,
+          "episode": true
+        },
+        {
+          "date": "2026-11-08",
+          "flagged": true,
+          "robust_z_max": 7.35,
+          "isolation_forest": 0.5879,
+          "autoencoder": 11.2851,
+          "episode": true
+        },
+        {
+          "date": "2026-11-09",
+          "flagged": false,
+          "robust_z_max": 2.02,
+          "isolation_forest": 0.4828,
+          "autoencoder": 0.444,
+          "episode": false
+        },
+        {
+          "date": "2026-11-10",
+          "flagged": false,
+          "robust_z_max": 0.67,
+          "isolation_forest": 0.4295,
+          "autoencoder": 0.131,
+          "episode": false
+        },
+        {
+          "date": "2026-11-11",
+          "flagged": false,
+          "robust_z_max": 2.53,
+          "isolation_forest": 0.4987,
+          "autoencoder": 0.4324,
+          "episode": false
+        },
+        {
+          "date": "2026-11-12",
+          "flagged": false,
+          "robust_z_max": 2.02,
+          "isolation_forest": 0.5357,
+          "autoencoder": 0.7349,
+          "episode": false
+        },
+        {
+          "date": "2026-11-13",
+          "flagged": false,
+          "robust_z_max": 2.19,
+          "isolation_forest": 0.4957,
+          "autoencoder": 0.4083,
+          "episode": false
+        },
+        {
+          "date": "2026-11-14",
+          "flagged": false,
+          "robust_z_max": 1.18,
+          "isolation_forest": 0.4603,
+          "autoencoder": 0.175,
+          "episode": false
+        }
+      ],
+      "methods_run": [
+        "robust_z",
+        "isolation_forest",
+        "autoencoder"
+      ]
+    },
+    {
+      "seed": 2012,
+      "episode": [
+        "2026-11-06",
+        "2026-11-07",
+        "2026-11-08"
+      ],
+      "configs": {
+        "robust_z": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ],
+        "isolation_forest": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08",
+          "2026-11-14"
+        ],
+        "autoencoder": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08",
+          "2026-11-14"
+        ],
+        "ensemble": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08",
+          "2026-11-14"
+        ]
+      },
+      "daily_scores": [
+        {
+          "date": "2026-11-01",
+          "flagged": false,
+          "robust_z_max": 1.64,
+          "isolation_forest": 0.5211,
+          "autoencoder": 0.417,
+          "episode": false
+        },
+        {
+          "date": "2026-11-02",
+          "flagged": false,
+          "robust_z_max": 1.64,
+          "isolation_forest": 0.4693,
+          "autoencoder": 0.3047,
+          "episode": false
+        },
+        {
+          "date": "2026-11-03",
+          "flagged": false,
+          "robust_z_max": 1.59,
+          "isolation_forest": 0.5158,
+          "autoencoder": 0.3948,
+          "episode": false
+        },
+        {
+          "date": "2026-11-04",
+          "flagged": false,
+          "robust_z_max": 1.46,
+          "isolation_forest": 0.4832,
+          "autoencoder": 0.5607,
+          "episode": false
+        },
+        {
+          "date": "2026-11-05",
+          "flagged": false,
+          "robust_z_max": 1.69,
+          "isolation_forest": 0.5138,
+          "autoencoder": 0.3217,
+          "episode": false
+        },
+        {
+          "date": "2026-11-06",
+          "flagged": true,
+          "robust_z_max": 8.16,
+          "isolation_forest": 0.5839,
+          "autoencoder": 12.1818,
+          "episode": true
+        },
+        {
+          "date": "2026-11-07",
+          "flagged": true,
+          "robust_z_max": 7.79,
+          "isolation_forest": 0.5499,
+          "autoencoder": 10.7008,
+          "episode": true
+        },
+        {
+          "date": "2026-11-08",
+          "flagged": true,
+          "robust_z_max": 6.62,
+          "isolation_forest": 0.5963,
+          "autoencoder": 9.1723,
+          "episode": true
+        },
+        {
+          "date": "2026-11-09",
+          "flagged": false,
+          "robust_z_max": 2.7,
+          "isolation_forest": 0.5122,
+          "autoencoder": 0.2399,
+          "episode": false
+        },
+        {
+          "date": "2026-11-10",
+          "flagged": false,
+          "robust_z_max": 2.02,
+          "isolation_forest": 0.4929,
+          "autoencoder": 0.4612,
+          "episode": false
+        },
+        {
+          "date": "2026-11-11",
+          "flagged": false,
+          "robust_z_max": 2.7,
+          "isolation_forest": 0.4919,
+          "autoencoder": 0.7635,
+          "episode": false
+        },
+        {
+          "date": "2026-11-12",
+          "flagged": false,
+          "robust_z_max": 1.57,
+          "isolation_forest": 0.5298,
+          "autoencoder": 0.3712,
+          "episode": false
+        },
+        {
+          "date": "2026-11-13",
+          "flagged": false,
+          "robust_z_max": 1.76,
+          "isolation_forest": 0.5118,
+          "autoencoder": 0.3321,
+          "episode": false
+        },
+        {
+          "date": "2026-11-14",
+          "flagged": true,
+          "robust_z_max": 2.43,
+          "isolation_forest": 0.5495,
+          "autoencoder": 1.5161,
+          "episode": false
+        }
+      ],
+      "methods_run": [
+        "robust_z",
+        "isolation_forest",
+        "autoencoder"
+      ]
+    },
+    {
+      "seed": 2013,
+      "episode": [
+        "2026-11-06",
+        "2026-11-07",
+        "2026-11-08"
+      ],
+      "configs": {
+        "robust_z": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ],
+        "isolation_forest": [
+          "2026-11-07",
+          "2026-11-08"
+        ],
+        "autoencoder": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08",
+          "2026-11-12"
+        ],
+        "ensemble": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ]
+      },
+      "daily_scores": [
+        {
+          "date": "2026-11-01",
+          "flagged": false,
+          "robust_z_max": 1.66,
+          "isolation_forest": 0.5106,
+          "autoencoder": 0.3233,
+          "episode": false
+        },
+        {
+          "date": "2026-11-02",
+          "flagged": false,
+          "robust_z_max": 3.07,
+          "isolation_forest": 0.4867,
+          "autoencoder": 0.3021,
+          "episode": false
+        },
+        {
+          "date": "2026-11-03",
+          "flagged": false,
+          "robust_z_max": 1.48,
+          "isolation_forest": 0.4579,
+          "autoencoder": 0.1391,
+          "episode": false
+        },
+        {
+          "date": "2026-11-04",
+          "flagged": false,
+          "robust_z_max": 1.35,
+          "isolation_forest": 0.4523,
+          "autoencoder": 0.0786,
+          "episode": false
+        },
+        {
+          "date": "2026-11-05",
+          "flagged": false,
+          "robust_z_max": 1.35,
+          "isolation_forest": 0.468,
+          "autoencoder": 0.1118,
+          "episode": false
+        },
+        {
+          "date": "2026-11-06",
+          "flagged": true,
+          "robust_z_max": 7.1,
+          "isolation_forest": 0.5258,
+          "autoencoder": 6.5315,
+          "episode": true
+        },
+        {
+          "date": "2026-11-07",
+          "flagged": true,
+          "robust_z_max": 8.0,
+          "isolation_forest": 0.604,
+          "autoencoder": 8.9401,
+          "episode": true
+        },
+        {
+          "date": "2026-11-08",
+          "flagged": true,
+          "robust_z_max": 6.91,
+          "isolation_forest": 0.5897,
+          "autoencoder": 6.6344,
+          "episode": true
+        },
+        {
+          "date": "2026-11-09",
+          "flagged": false,
+          "robust_z_max": 1.89,
+          "isolation_forest": 0.4426,
+          "autoencoder": 0.0889,
+          "episode": false
+        },
+        {
+          "date": "2026-11-10",
+          "flagged": false,
+          "robust_z_max": 2.06,
+          "isolation_forest": 0.4848,
+          "autoencoder": 0.1349,
+          "episode": false
+        },
+        {
+          "date": "2026-11-11",
+          "flagged": false,
+          "robust_z_max": 1.33,
+          "isolation_forest": 0.4847,
+          "autoencoder": 0.3226,
+          "episode": false
+        },
+        {
+          "date": "2026-11-12",
+          "flagged": false,
+          "robust_z_max": 2.12,
+          "isolation_forest": 0.5353,
+          "autoencoder": 0.6717,
+          "episode": false
+        },
+        {
+          "date": "2026-11-13",
+          "flagged": false,
+          "robust_z_max": 1.88,
+          "isolation_forest": 0.4887,
+          "autoencoder": 0.4187,
+          "episode": false
+        },
+        {
+          "date": "2026-11-14",
+          "flagged": false,
+          "robust_z_max": 1.95,
+          "isolation_forest": 0.4779,
+          "autoencoder": 0.2438,
+          "episode": false
+        }
+      ],
+      "methods_run": [
+        "robust_z",
+        "isolation_forest",
+        "autoencoder"
+      ]
+    },
+    {
+      "seed": 2014,
+      "episode": [
+        "2026-11-06",
+        "2026-11-07",
+        "2026-11-08"
+      ],
+      "configs": {
+        "robust_z": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ],
+        "isolation_forest": [
+          "2026-11-07",
+          "2026-11-08"
+        ],
+        "autoencoder": [
+          "2026-11-02",
+          "2026-11-05",
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08",
+          "2026-11-10",
+          "2026-11-11"
+        ],
+        "ensemble": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ]
+      },
+      "daily_scores": [
+        {
+          "date": "2026-11-01",
+          "flagged": false,
+          "robust_z_max": 2.5,
+          "isolation_forest": 0.5081,
+          "autoencoder": 0.488,
+          "episode": false
+        },
+        {
+          "date": "2026-11-02",
+          "flagged": false,
+          "robust_z_max": 1.57,
+          "isolation_forest": 0.5364,
+          "autoencoder": 0.7429,
+          "episode": false
+        },
+        {
+          "date": "2026-11-03",
+          "flagged": false,
+          "robust_z_max": 1.69,
+          "isolation_forest": 0.4946,
+          "autoencoder": 0.2063,
+          "episode": false
+        },
+        {
+          "date": "2026-11-04",
+          "flagged": false,
+          "robust_z_max": 1.18,
+          "isolation_forest": 0.476,
+          "autoencoder": 0.1798,
+          "episode": false
+        },
+        {
+          "date": "2026-11-05",
+          "flagged": false,
+          "robust_z_max": 3.37,
+          "isolation_forest": 0.5017,
+          "autoencoder": 0.8331,
+          "episode": false
+        },
+        {
+          "date": "2026-11-06",
+          "flagged": true,
+          "robust_z_max": 7.11,
+          "isolation_forest": 0.5544,
+          "autoencoder": 8.3779,
+          "episode": true
+        },
+        {
+          "date": "2026-11-07",
+          "flagged": true,
+          "robust_z_max": 8.06,
+          "isolation_forest": 0.5679,
+          "autoencoder": 10.0465,
+          "episode": true
+        },
+        {
+          "date": "2026-11-08",
+          "flagged": true,
+          "robust_z_max": 6.77,
+          "isolation_forest": 0.5654,
+          "autoencoder": 8.7784,
+          "episode": true
+        },
+        {
+          "date": "2026-11-09",
+          "flagged": false,
+          "robust_z_max": 1.35,
+          "isolation_forest": 0.4564,
+          "autoencoder": 0.5859,
+          "episode": false
+        },
+        {
+          "date": "2026-11-10",
+          "flagged": false,
+          "robust_z_max": 1.25,
+          "isolation_forest": 0.466,
+          "autoencoder": 0.6453,
+          "episode": false
+        },
+        {
+          "date": "2026-11-11",
+          "flagged": false,
+          "robust_z_max": 1.38,
+          "isolation_forest": 0.4817,
+          "autoencoder": 0.9428,
+          "episode": false
+        },
+        {
+          "date": "2026-11-12",
+          "flagged": false,
+          "robust_z_max": 1.16,
+          "isolation_forest": 0.497,
+          "autoencoder": 0.5475,
+          "episode": false
+        },
+        {
+          "date": "2026-11-13",
+          "flagged": false,
+          "robust_z_max": 1.35,
+          "isolation_forest": 0.5124,
+          "autoencoder": 0.3463,
+          "episode": false
+        },
+        {
+          "date": "2026-11-14",
+          "flagged": false,
+          "robust_z_max": 1.35,
+          "isolation_forest": 0.5156,
+          "autoencoder": 0.3451,
+          "episode": false
+        }
+      ],
+      "methods_run": [
+        "robust_z",
+        "isolation_forest",
+        "autoencoder"
+      ]
+    },
+    {
+      "seed": 2015,
+      "episode": [
+        "2026-11-06",
+        "2026-11-07",
+        "2026-11-08"
+      ],
+      "configs": {
+        "robust_z": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ],
+        "isolation_forest": [
+          "2026-11-06",
+          "2026-11-08"
+        ],
+        "autoencoder": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08",
+          "2026-11-09"
+        ],
+        "ensemble": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ]
+      },
+      "daily_scores": [
+        {
+          "date": "2026-11-01",
+          "flagged": false,
+          "robust_z_max": 2.05,
+          "isolation_forest": 0.4951,
+          "autoencoder": 0.8296,
+          "episode": false
+        },
+        {
+          "date": "2026-11-02",
+          "flagged": false,
+          "robust_z_max": 1.72,
+          "isolation_forest": 0.5351,
+          "autoencoder": 1.2515,
+          "episode": false
+        },
+        {
+          "date": "2026-11-03",
+          "flagged": false,
+          "robust_z_max": 0.9,
+          "isolation_forest": 0.4626,
+          "autoencoder": 0.5622,
+          "episode": false
+        },
+        {
+          "date": "2026-11-04",
+          "flagged": false,
+          "robust_z_max": 2.02,
+          "isolation_forest": 0.5453,
+          "autoencoder": 0.8871,
+          "episode": false
+        },
+        {
+          "date": "2026-11-05",
+          "flagged": false,
+          "robust_z_max": 1.43,
+          "isolation_forest": 0.4915,
+          "autoencoder": 0.5413,
+          "episode": false
+        },
+        {
+          "date": "2026-11-06",
+          "flagged": true,
+          "robust_z_max": 7.2,
+          "isolation_forest": 0.5993,
+          "autoencoder": 8.0756,
+          "episode": true
+        },
+        {
+          "date": "2026-11-07",
+          "flagged": true,
+          "robust_z_max": 7.23,
+          "isolation_forest": 0.5415,
+          "autoencoder": 8.2526,
+          "episode": true
+        },
+        {
+          "date": "2026-11-08",
+          "flagged": true,
+          "robust_z_max": 7.56,
+          "isolation_forest": 0.6054,
+          "autoencoder": 9.9661,
+          "episode": true
+        },
+        {
+          "date": "2026-11-09",
+          "flagged": false,
+          "robust_z_max": 3.07,
+          "isolation_forest": 0.5584,
+          "autoencoder": 2.5177,
+          "episode": false
+        },
+        {
+          "date": "2026-11-10",
+          "flagged": false,
+          "robust_z_max": 1.72,
+          "isolation_forest": 0.4764,
+          "autoencoder": 0.9585,
+          "episode": false
+        },
+        {
+          "date": "2026-11-11",
+          "flagged": false,
+          "robust_z_max": 1.75,
+          "isolation_forest": 0.5526,
+          "autoencoder": 0.6734,
+          "episode": false
+        },
+        {
+          "date": "2026-11-12",
+          "flagged": false,
+          "robust_z_max": 1.42,
+          "isolation_forest": 0.5076,
+          "autoencoder": 0.8947,
+          "episode": false
+        },
+        {
+          "date": "2026-11-13",
+          "flagged": false,
+          "robust_z_max": 2.02,
+          "isolation_forest": 0.5037,
+          "autoencoder": 1.0337,
+          "episode": false
+        },
+        {
+          "date": "2026-11-14",
+          "flagged": false,
+          "robust_z_max": 1.85,
+          "isolation_forest": 0.5049,
+          "autoencoder": 1.268,
+          "episode": false
+        }
+      ],
+      "methods_run": [
+        "robust_z",
+        "isolation_forest",
+        "autoencoder"
+      ]
+    },
+    {
+      "seed": 2016,
+      "episode": [
+        "2026-11-06",
+        "2026-11-07",
+        "2026-11-08"
+      ],
+      "configs": {
+        "robust_z": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ],
+        "isolation_forest": [
+          "2026-11-01",
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ],
+        "autoencoder": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ],
+        "ensemble": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ]
+      },
+      "daily_scores": [
+        {
+          "date": "2026-11-01",
+          "flagged": false,
+          "robust_z_max": 2.02,
+          "isolation_forest": 0.5708,
+          "autoencoder": 0.5399,
+          "episode": false
+        },
+        {
+          "date": "2026-11-02",
+          "flagged": false,
+          "robust_z_max": 1.35,
+          "isolation_forest": 0.4779,
+          "autoencoder": 0.3227,
+          "episode": false
+        },
+        {
+          "date": "2026-11-03",
+          "flagged": false,
+          "robust_z_max": 2.02,
+          "isolation_forest": 0.4845,
+          "autoencoder": 0.4812,
+          "episode": false
+        },
+        {
+          "date": "2026-11-04",
+          "flagged": false,
+          "robust_z_max": 1.83,
+          "isolation_forest": 0.4622,
+          "autoencoder": 0.2426,
+          "episode": false
+        },
+        {
+          "date": "2026-11-05",
+          "flagged": false,
+          "robust_z_max": 1.26,
+          "isolation_forest": 0.4659,
+          "autoencoder": 0.1552,
+          "episode": false
+        },
+        {
+          "date": "2026-11-06",
+          "flagged": true,
+          "robust_z_max": 7.23,
+          "isolation_forest": 0.5613,
+          "autoencoder": 7.3478,
+          "episode": true
+        },
+        {
+          "date": "2026-11-07",
+          "flagged": true,
+          "robust_z_max": 7.54,
+          "isolation_forest": 0.6096,
+          "autoencoder": 9.6509,
+          "episode": true
+        },
+        {
+          "date": "2026-11-08",
+          "flagged": true,
+          "robust_z_max": 6.69,
+          "isolation_forest": 0.582,
+          "autoencoder": 7.3488,
+          "episode": true
+        },
+        {
+          "date": "2026-11-09",
+          "flagged": false,
+          "robust_z_max": 1.41,
+          "isolation_forest": 0.4771,
+          "autoencoder": 0.0813,
+          "episode": false
+        },
+        {
+          "date": "2026-11-10",
+          "flagged": false,
+          "robust_z_max": 1.33,
+          "isolation_forest": 0.4881,
+          "autoencoder": 0.3287,
+          "episode": false
+        },
+        {
+          "date": "2026-11-11",
+          "flagged": false,
+          "robust_z_max": 0.9,
+          "isolation_forest": 0.4408,
+          "autoencoder": 0.085,
+          "episode": false
+        },
+        {
+          "date": "2026-11-12",
+          "flagged": false,
+          "robust_z_max": 2.43,
+          "isolation_forest": 0.4811,
+          "autoencoder": 0.2726,
+          "episode": false
+        },
+        {
+          "date": "2026-11-13",
+          "flagged": false,
+          "robust_z_max": 1.35,
+          "isolation_forest": 0.4926,
+          "autoencoder": 0.2452,
+          "episode": false
+        },
+        {
+          "date": "2026-11-14",
+          "flagged": false,
+          "robust_z_max": 1.84,
+          "isolation_forest": 0.5161,
+          "autoencoder": 0.2408,
+          "episode": false
+        }
+      ],
+      "methods_run": [
+        "robust_z",
+        "isolation_forest",
+        "autoencoder"
+      ]
+    },
+    {
+      "seed": 2017,
+      "episode": [
+        "2026-11-06",
+        "2026-11-07",
+        "2026-11-08"
+      ],
+      "configs": {
+        "robust_z": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ],
+        "isolation_forest": [
+          "2026-11-06",
+          "2026-11-08"
+        ],
+        "autoencoder": [
+          "2026-11-01",
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ],
+        "ensemble": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ]
+      },
+      "daily_scores": [
+        {
+          "date": "2026-11-01",
+          "flagged": false,
+          "robust_z_max": 2.36,
+          "isolation_forest": 0.5263,
+          "autoencoder": 1.0505,
+          "episode": false
+        },
+        {
+          "date": "2026-11-02",
+          "flagged": false,
+          "robust_z_max": 1.64,
+          "isolation_forest": 0.535,
+          "autoencoder": 0.2946,
+          "episode": false
+        },
+        {
+          "date": "2026-11-03",
+          "flagged": false,
+          "robust_z_max": 1.57,
+          "isolation_forest": 0.5365,
+          "autoencoder": 0.6819,
+          "episode": false
+        },
+        {
+          "date": "2026-11-04",
+          "flagged": false,
+          "robust_z_max": 1.35,
+          "isolation_forest": 0.4604,
+          "autoencoder": 0.1568,
+          "episode": false
+        },
+        {
+          "date": "2026-11-05",
+          "flagged": false,
+          "robust_z_max": 1.57,
+          "isolation_forest": 0.493,
+          "autoencoder": 0.4718,
+          "episode": false
+        },
+        {
+          "date": "2026-11-06",
+          "flagged": true,
+          "robust_z_max": 6.79,
+          "isolation_forest": 0.5906,
+          "autoencoder": 9.2358,
+          "episode": true
+        },
+        {
+          "date": "2026-11-07",
+          "flagged": true,
+          "robust_z_max": 7.95,
+          "isolation_forest": 0.5473,
+          "autoencoder": 10.0332,
+          "episode": true
+        },
+        {
+          "date": "2026-11-08",
+          "flagged": true,
+          "robust_z_max": 7.47,
+          "isolation_forest": 0.5793,
+          "autoencoder": 10.1745,
+          "episode": true
+        },
+        {
+          "date": "2026-11-09",
+          "flagged": false,
+          "robust_z_max": 0.99,
+          "isolation_forest": 0.4836,
+          "autoencoder": 0.2671,
+          "episode": false
+        },
+        {
+          "date": "2026-11-10",
+          "flagged": false,
+          "robust_z_max": 2.36,
+          "isolation_forest": 0.5294,
+          "autoencoder": 0.3856,
+          "episode": false
+        },
+        {
+          "date": "2026-11-11",
+          "flagged": false,
+          "robust_z_max": 1.07,
+          "isolation_forest": 0.4779,
+          "autoencoder": 0.2145,
+          "episode": false
+        },
+        {
+          "date": "2026-11-12",
+          "flagged": false,
+          "robust_z_max": 2.02,
+          "isolation_forest": 0.4973,
+          "autoencoder": 0.192,
+          "episode": false
+        },
+        {
+          "date": "2026-11-13",
+          "flagged": false,
+          "robust_z_max": 1.35,
+          "isolation_forest": 0.4994,
+          "autoencoder": 0.3693,
+          "episode": false
+        },
+        {
+          "date": "2026-11-14",
+          "flagged": false,
+          "robust_z_max": 0.83,
+          "isolation_forest": 0.453,
+          "autoencoder": 0.2478,
+          "episode": false
+        }
+      ],
+      "methods_run": [
+        "robust_z",
+        "isolation_forest",
+        "autoencoder"
+      ]
+    },
+    {
+      "seed": 2018,
+      "episode": [
+        "2026-11-06",
+        "2026-11-07",
+        "2026-11-08"
+      ],
+      "configs": {
+        "robust_z": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ],
+        "isolation_forest": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ],
+        "autoencoder": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ],
+        "ensemble": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ]
+      },
+      "daily_scores": [
+        {
+          "date": "2026-11-01",
+          "flagged": false,
+          "robust_z_max": 2.02,
+          "isolation_forest": 0.5219,
+          "autoencoder": 0.3059,
+          "episode": false
+        },
+        {
+          "date": "2026-11-02",
+          "flagged": false,
+          "robust_z_max": 2.02,
+          "isolation_forest": 0.4725,
+          "autoencoder": 0.3027,
+          "episode": false
+        },
+        {
+          "date": "2026-11-03",
+          "flagged": false,
+          "robust_z_max": 2.47,
+          "isolation_forest": 0.4964,
+          "autoencoder": 0.1378,
+          "episode": false
+        },
+        {
+          "date": "2026-11-04",
+          "flagged": false,
+          "robust_z_max": 1.35,
+          "isolation_forest": 0.4842,
+          "autoencoder": 0.5512,
+          "episode": false
+        },
+        {
+          "date": "2026-11-05",
+          "flagged": false,
+          "robust_z_max": 1.52,
+          "isolation_forest": 0.454,
+          "autoencoder": 0.5896,
+          "episode": false
+        },
+        {
+          "date": "2026-11-06",
+          "flagged": true,
+          "robust_z_max": 7.02,
+          "isolation_forest": 0.5985,
+          "autoencoder": 7.8115,
+          "episode": true
+        },
+        {
+          "date": "2026-11-07",
+          "flagged": true,
+          "robust_z_max": 7.38,
+          "isolation_forest": 0.5652,
+          "autoencoder": 7.9357,
+          "episode": true
+        },
+        {
+          "date": "2026-11-08",
+          "flagged": true,
+          "robust_z_max": 7.62,
+          "isolation_forest": 0.5803,
+          "autoencoder": 9.1814,
+          "episode": true
+        },
+        {
+          "date": "2026-11-09",
+          "flagged": false,
+          "robust_z_max": 2.33,
+          "isolation_forest": 0.5085,
+          "autoencoder": 0.736,
+          "episode": false
+        },
+        {
+          "date": "2026-11-10",
+          "flagged": false,
+          "robust_z_max": 2.0,
+          "isolation_forest": 0.464,
+          "autoencoder": 0.4964,
+          "episode": false
+        },
+        {
+          "date": "2026-11-11",
+          "flagged": false,
+          "robust_z_max": 1.89,
+          "isolation_forest": 0.4918,
+          "autoencoder": 0.3343,
+          "episode": false
+        },
+        {
+          "date": "2026-11-12",
+          "flagged": false,
+          "robust_z_max": 1.57,
+          "isolation_forest": 0.4906,
+          "autoencoder": 0.2735,
+          "episode": false
+        },
+        {
+          "date": "2026-11-13",
+          "flagged": false,
+          "robust_z_max": 1.35,
+          "isolation_forest": 0.4598,
+          "autoencoder": 0.1718,
+          "episode": false
+        },
+        {
+          "date": "2026-11-14",
+          "flagged": false,
+          "robust_z_max": 1.48,
+          "isolation_forest": 0.4782,
+          "autoencoder": 0.3362,
+          "episode": false
+        }
+      ],
+      "methods_run": [
+        "robust_z",
+        "isolation_forest",
+        "autoencoder"
+      ]
+    },
+    {
+      "seed": 2019,
+      "episode": [
+        "2026-11-06",
+        "2026-11-07",
+        "2026-11-08"
+      ],
+      "configs": {
+        "robust_z": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ],
+        "isolation_forest": [
+          "2026-11-01",
+          "2026-11-04",
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08",
+          "2026-11-10"
+        ],
+        "autoencoder": [
+          "2026-11-01",
+          "2026-11-03",
+          "2026-11-04",
+          "2026-11-05",
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08",
+          "2026-11-10"
+        ],
+        "ensemble": [
+          "2026-11-01",
+          "2026-11-04",
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08",
+          "2026-11-10"
+        ]
+      },
+      "daily_scores": [
+        {
+          "date": "2026-11-01",
+          "flagged": true,
+          "robust_z_max": 3.0,
+          "isolation_forest": 0.5581,
+          "autoencoder": 1.8079,
+          "episode": false
+        },
+        {
+          "date": "2026-11-02",
+          "flagged": false,
+          "robust_z_max": 2.02,
+          "isolation_forest": 0.5047,
+          "autoencoder": 0.3851,
+          "episode": false
+        },
+        {
+          "date": "2026-11-03",
+          "flagged": false,
+          "robust_z_max": 2.67,
+          "isolation_forest": 0.4948,
+          "autoencoder": 0.8516,
+          "episode": false
+        },
+        {
+          "date": "2026-11-04",
+          "flagged": true,
+          "robust_z_max": 2.46,
+          "isolation_forest": 0.5369,
+          "autoencoder": 0.8438,
+          "episode": false
+        },
+        {
+          "date": "2026-11-05",
+          "flagged": false,
+          "robust_z_max": 2.67,
+          "isolation_forest": 0.5078,
+          "autoencoder": 1.0209,
+          "episode": false
+        },
+        {
+          "date": "2026-11-06",
+          "flagged": true,
+          "robust_z_max": 7.14,
+          "isolation_forest": 0.5314,
+          "autoencoder": 6.9753,
+          "episode": true
+        },
+        {
+          "date": "2026-11-07",
+          "flagged": true,
+          "robust_z_max": 7.6,
+          "isolation_forest": 0.5513,
+          "autoencoder": 9.4465,
+          "episode": true
+        },
+        {
+          "date": "2026-11-08",
+          "flagged": true,
+          "robust_z_max": 8.02,
+          "isolation_forest": 0.5952,
+          "autoencoder": 9.9992,
+          "episode": true
+        },
+        {
+          "date": "2026-11-09",
+          "flagged": false,
+          "robust_z_max": 2.12,
+          "isolation_forest": 0.4763,
+          "autoencoder": 0.6364,
+          "episode": false
+        },
+        {
+          "date": "2026-11-10",
+          "flagged": true,
+          "robust_z_max": 2.33,
+          "isolation_forest": 0.5132,
+          "autoencoder": 1.0284,
+          "episode": false
+        },
+        {
+          "date": "2026-11-11",
+          "flagged": false,
+          "robust_z_max": 2.0,
+          "isolation_forest": 0.5055,
+          "autoencoder": 0.5099,
+          "episode": false
+        },
+        {
+          "date": "2026-11-12",
+          "flagged": false,
+          "robust_z_max": 2.55,
+          "isolation_forest": 0.471,
+          "autoencoder": 0.3891,
+          "episode": false
+        },
+        {
+          "date": "2026-11-13",
+          "flagged": false,
+          "robust_z_max": 1.35,
+          "isolation_forest": 0.4631,
+          "autoencoder": 0.4914,
+          "episode": false
+        },
+        {
+          "date": "2026-11-14",
+          "flagged": false,
+          "robust_z_max": 1.68,
+          "isolation_forest": 0.4624,
+          "autoencoder": 0.1676,
+          "episode": false
+        }
+      ],
+      "methods_run": [
+        "robust_z",
+        "isolation_forest",
+        "autoencoder"
+      ]
+    },
+    {
+      "seed": 2020,
+      "episode": [
+        "2026-11-06",
+        "2026-11-07",
+        "2026-11-08"
+      ],
+      "configs": {
+        "robust_z": [
+          "2026-11-01",
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ],
+        "isolation_forest": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ],
+        "autoencoder": [
+          "2026-11-05",
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08",
+          "2026-11-09",
+          "2026-11-10",
+          "2026-11-11",
+          "2026-11-12",
+          "2026-11-13",
+          "2026-11-14"
+        ],
+        "ensemble": [
+          "2026-11-01",
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ]
+      },
+      "daily_scores": [
+        {
+          "date": "2026-11-01",
+          "flagged": true,
+          "robust_z_max": 3.51,
+          "isolation_forest": 0.5149,
+          "autoencoder": 1.6877,
+          "episode": false
+        },
+        {
+          "date": "2026-11-02",
+          "flagged": false,
+          "robust_z_max": 2.47,
+          "isolation_forest": 0.5313,
+          "autoencoder": 0.8389,
+          "episode": false
+        },
+        {
+          "date": "2026-11-03",
+          "flagged": false,
+          "robust_z_max": 2.47,
+          "isolation_forest": 0.4965,
+          "autoencoder": 1.337,
+          "episode": false
+        },
+        {
+          "date": "2026-11-04",
+          "flagged": false,
+          "robust_z_max": 2.7,
+          "isolation_forest": 0.4819,
+          "autoencoder": 1.6932,
+          "episode": false
+        },
+        {
+          "date": "2026-11-05",
+          "flagged": false,
+          "robust_z_max": 2.7,
+          "isolation_forest": 0.5223,
+          "autoencoder": 1.8198,
+          "episode": false
+        },
+        {
+          "date": "2026-11-06",
+          "flagged": true,
+          "robust_z_max": 6.86,
+          "isolation_forest": 0.5903,
+          "autoencoder": 9.6945,
+          "episode": true
+        },
+        {
+          "date": "2026-11-07",
+          "flagged": true,
+          "robust_z_max": 7.12,
+          "isolation_forest": 0.5849,
+          "autoencoder": 11.9706,
+          "episode": true
+        },
+        {
+          "date": "2026-11-08",
+          "flagged": true,
+          "robust_z_max": 7.23,
+          "isolation_forest": 0.5933,
+          "autoencoder": 11.072,
+          "episode": true
+        },
+        {
+          "date": "2026-11-09",
+          "flagged": false,
+          "robust_z_max": 2.63,
+          "isolation_forest": 0.5068,
+          "autoencoder": 2.4701,
+          "episode": false
+        },
+        {
+          "date": "2026-11-10",
+          "flagged": false,
+          "robust_z_max": 2.02,
+          "isolation_forest": 0.5111,
+          "autoencoder": 2.0412,
+          "episode": false
+        },
+        {
+          "date": "2026-11-11",
+          "flagged": false,
+          "robust_z_max": 1.84,
+          "isolation_forest": 0.5168,
+          "autoencoder": 2.9757,
+          "episode": false
+        },
+        {
+          "date": "2026-11-12",
+          "flagged": false,
+          "robust_z_max": 2.02,
+          "isolation_forest": 0.4973,
+          "autoencoder": 2.6658,
+          "episode": false
+        },
+        {
+          "date": "2026-11-13",
+          "flagged": false,
+          "robust_z_max": 1.84,
+          "isolation_forest": 0.5388,
+          "autoencoder": 2.7312,
+          "episode": false
+        },
+        {
+          "date": "2026-11-14",
+          "flagged": false,
+          "robust_z_max": 1.96,
+          "isolation_forest": 0.512,
+          "autoencoder": 2.7752,
+          "episode": false
+        }
+      ],
+      "methods_run": [
+        "robust_z",
+        "isolation_forest",
+        "autoencoder"
+      ]
+    },
+    {
+      "seed": 2021,
+      "episode": [
+        "2026-11-06",
+        "2026-11-07",
+        "2026-11-08"
+      ],
+      "configs": {
+        "robust_z": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ],
+        "isolation_forest": [
+          "2026-11-01",
+          "2026-11-03",
+          "2026-11-04",
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08",
+          "2026-11-10",
+          "2026-11-12",
+          "2026-11-14"
+        ],
+        "autoencoder": [
+          "2026-11-04",
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08",
+          "2026-11-14"
+        ],
+        "ensemble": [
+          "2026-11-04",
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08",
+          "2026-11-14"
+        ]
+      },
+      "daily_scores": [
+        {
+          "date": "2026-11-01",
+          "flagged": false,
+          "robust_z_max": 1.54,
+          "isolation_forest": 0.5277,
+          "autoencoder": 0.4433,
+          "episode": false
+        },
+        {
+          "date": "2026-11-02",
+          "flagged": false,
+          "robust_z_max": 1.35,
+          "isolation_forest": 0.4533,
+          "autoencoder": 0.3122,
+          "episode": false
+        },
+        {
+          "date": "2026-11-03",
+          "flagged": false,
+          "robust_z_max": 2.02,
+          "isolation_forest": 0.5087,
+          "autoencoder": 0.3579,
+          "episode": false
+        },
+        {
+          "date": "2026-11-04",
+          "flagged": true,
+          "robust_z_max": 1.75,
+          "isolation_forest": 0.5185,
+          "autoencoder": 0.6031,
+          "episode": false
+        },
+        {
+          "date": "2026-11-05",
+          "flagged": false,
+          "robust_z_max": 0.46,
+          "isolation_forest": 0.4132,
+          "autoencoder": 0.1727,
+          "episode": false
+        },
+        {
+          "date": "2026-11-06",
+          "flagged": true,
+          "robust_z_max": 7.73,
+          "isolation_forest": 0.5582,
+          "autoencoder": 9.8186,
+          "episode": true
+        },
+        {
+          "date": "2026-11-07",
+          "flagged": true,
+          "robust_z_max": 6.82,
+          "isolation_forest": 0.5757,
+          "autoencoder": 9.9128,
+          "episode": true
+        },
+        {
+          "date": "2026-11-08",
+          "flagged": true,
+          "robust_z_max": 7.31,
+          "isolation_forest": 0.5906,
+          "autoencoder": 9.5649,
+          "episode": true
+        },
+        {
+          "date": "2026-11-09",
+          "flagged": false,
+          "robust_z_max": 2.27,
+          "isolation_forest": 0.4935,
+          "autoencoder": 0.2228,
+          "episode": false
+        },
+        {
+          "date": "2026-11-10",
+          "flagged": false,
+          "robust_z_max": 1.35,
+          "isolation_forest": 0.5114,
+          "autoencoder": 0.2506,
+          "episode": false
+        },
+        {
+          "date": "2026-11-11",
+          "flagged": false,
+          "robust_z_max": 1.35,
+          "isolation_forest": 0.4648,
+          "autoencoder": 0.0751,
+          "episode": false
+        },
+        {
+          "date": "2026-11-12",
+          "flagged": false,
+          "robust_z_max": 2.17,
+          "isolation_forest": 0.5285,
+          "autoencoder": 0.3636,
+          "episode": false
+        },
+        {
+          "date": "2026-11-13",
+          "flagged": false,
+          "robust_z_max": 1.75,
+          "isolation_forest": 0.4889,
+          "autoencoder": 0.2524,
+          "episode": false
+        },
+        {
+          "date": "2026-11-14",
+          "flagged": true,
+          "robust_z_max": 3.24,
+          "isolation_forest": 0.5332,
+          "autoencoder": 0.6108,
+          "episode": false
+        }
+      ],
+      "methods_run": [
+        "robust_z",
+        "isolation_forest",
+        "autoencoder"
+      ]
+    },
+    {
+      "seed": 2022,
+      "episode": [
+        "2026-11-06",
+        "2026-11-07",
+        "2026-11-08"
+      ],
+      "configs": {
+        "robust_z": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ],
+        "isolation_forest": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ],
+        "autoencoder": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ],
+        "ensemble": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ]
+      },
+      "daily_scores": [
+        {
+          "date": "2026-11-01",
+          "flagged": false,
+          "robust_z_max": 3.09,
+          "isolation_forest": 0.5139,
+          "autoencoder": 0.7779,
+          "episode": false
+        },
+        {
+          "date": "2026-11-02",
+          "flagged": false,
+          "robust_z_max": 1.45,
+          "isolation_forest": 0.458,
+          "autoencoder": 0.0881,
+          "episode": false
+        },
+        {
+          "date": "2026-11-03",
+          "flagged": false,
+          "robust_z_max": 2.36,
+          "isolation_forest": 0.5208,
+          "autoencoder": 0.7104,
+          "episode": false
+        },
+        {
+          "date": "2026-11-04",
+          "flagged": false,
+          "robust_z_max": 1.5,
+          "isolation_forest": 0.4971,
+          "autoencoder": 0.3881,
+          "episode": false
+        },
+        {
+          "date": "2026-11-05",
+          "flagged": false,
+          "robust_z_max": 1.17,
+          "isolation_forest": 0.4837,
+          "autoencoder": 0.2786,
+          "episode": false
+        },
+        {
+          "date": "2026-11-06",
+          "flagged": true,
+          "robust_z_max": 7.19,
+          "isolation_forest": 0.564,
+          "autoencoder": 7.4735,
+          "episode": true
+        },
+        {
+          "date": "2026-11-07",
+          "flagged": true,
+          "robust_z_max": 6.78,
+          "isolation_forest": 0.5723,
+          "autoencoder": 7.0759,
+          "episode": true
+        },
+        {
+          "date": "2026-11-08",
+          "flagged": true,
+          "robust_z_max": 6.65,
+          "isolation_forest": 0.5759,
+          "autoencoder": 7.4497,
+          "episode": true
+        },
+        {
+          "date": "2026-11-09",
+          "flagged": false,
+          "robust_z_max": 1.35,
+          "isolation_forest": 0.4644,
+          "autoencoder": 0.0463,
+          "episode": false
+        },
+        {
+          "date": "2026-11-10",
+          "flagged": false,
+          "robust_z_max": 1.47,
+          "isolation_forest": 0.4601,
+          "autoencoder": 0.2305,
+          "episode": false
+        },
+        {
+          "date": "2026-11-11",
+          "flagged": false,
+          "robust_z_max": 3.37,
+          "isolation_forest": 0.4898,
+          "autoencoder": 0.4627,
+          "episode": false
+        },
+        {
+          "date": "2026-11-12",
+          "flagged": false,
+          "robust_z_max": 2.02,
+          "isolation_forest": 0.5035,
+          "autoencoder": 0.5176,
+          "episode": false
+        },
+        {
+          "date": "2026-11-13",
+          "flagged": false,
+          "robust_z_max": 1.35,
+          "isolation_forest": 0.4966,
+          "autoencoder": 0.2576,
+          "episode": false
+        },
+        {
+          "date": "2026-11-14",
+          "flagged": false,
+          "robust_z_max": 1.85,
+          "isolation_forest": 0.514,
+          "autoencoder": 0.5251,
+          "episode": false
+        }
+      ],
+      "methods_run": [
+        "robust_z",
+        "isolation_forest",
+        "autoencoder"
+      ]
+    },
+    {
+      "seed": 2023,
+      "episode": [
+        "2026-11-06",
+        "2026-11-07",
+        "2026-11-08"
+      ],
+      "configs": {
+        "robust_z": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ],
+        "isolation_forest": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ],
+        "autoencoder": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ],
+        "ensemble": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ]
+      },
+      "daily_scores": [
+        {
+          "date": "2026-11-01",
+          "flagged": false,
+          "robust_z_max": 3.15,
+          "isolation_forest": 0.4875,
+          "autoencoder": 0.5367,
+          "episode": false
+        },
+        {
+          "date": "2026-11-02",
+          "flagged": false,
+          "robust_z_max": 0.8,
+          "isolation_forest": 0.4651,
+          "autoencoder": 0.2442,
+          "episode": false
+        },
+        {
+          "date": "2026-11-03",
+          "flagged": false,
+          "robust_z_max": 1.35,
+          "isolation_forest": 0.4679,
+          "autoencoder": 0.3484,
+          "episode": false
+        },
+        {
+          "date": "2026-11-04",
+          "flagged": false,
+          "robust_z_max": 1.35,
+          "isolation_forest": 0.5203,
+          "autoencoder": 0.7317,
+          "episode": false
+        },
+        {
+          "date": "2026-11-05",
+          "flagged": false,
+          "robust_z_max": 1.41,
+          "isolation_forest": 0.5113,
+          "autoencoder": 0.3241,
+          "episode": false
+        },
+        {
+          "date": "2026-11-06",
+          "flagged": true,
+          "robust_z_max": 7.51,
+          "isolation_forest": 0.5705,
+          "autoencoder": 8.9703,
+          "episode": true
+        },
+        {
+          "date": "2026-11-07",
+          "flagged": true,
+          "robust_z_max": 6.5,
+          "isolation_forest": 0.5802,
+          "autoencoder": 6.865,
+          "episode": true
+        },
+        {
+          "date": "2026-11-08",
+          "flagged": true,
+          "robust_z_max": 7.21,
+          "isolation_forest": 0.5606,
+          "autoencoder": 8.2629,
+          "episode": true
+        },
+        {
+          "date": "2026-11-09",
+          "flagged": false,
+          "robust_z_max": 2.02,
+          "isolation_forest": 0.533,
+          "autoencoder": 0.4523,
+          "episode": false
+        },
+        {
+          "date": "2026-11-10",
+          "flagged": false,
+          "robust_z_max": 1.35,
+          "isolation_forest": 0.485,
+          "autoencoder": 0.3002,
+          "episode": false
+        },
+        {
+          "date": "2026-11-11",
+          "flagged": false,
+          "robust_z_max": 2.02,
+          "isolation_forest": 0.527,
+          "autoencoder": 0.3297,
+          "episode": false
+        },
+        {
+          "date": "2026-11-12",
+          "flagged": false,
+          "robust_z_max": 1.22,
+          "isolation_forest": 0.4968,
+          "autoencoder": 0.1824,
+          "episode": false
+        },
+        {
+          "date": "2026-11-13",
+          "flagged": false,
+          "robust_z_max": 2.81,
+          "isolation_forest": 0.482,
+          "autoencoder": 0.3003,
+          "episode": false
+        },
+        {
+          "date": "2026-11-14",
+          "flagged": false,
+          "robust_z_max": 1.48,
+          "isolation_forest": 0.4966,
+          "autoencoder": 0.3083,
+          "episode": false
+        }
+      ],
+      "methods_run": [
+        "robust_z",
+        "isolation_forest",
+        "autoencoder"
+      ]
+    },
+    {
+      "seed": 2024,
+      "episode": [
+        "2026-11-06",
+        "2026-11-07",
+        "2026-11-08"
+      ],
+      "configs": {
+        "robust_z": [
+          "2026-11-04",
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ],
+        "isolation_forest": [
+          "2026-11-04",
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-10",
+          "2026-11-12"
+        ],
+        "autoencoder": [
+          "2026-11-03",
+          "2026-11-04",
+          "2026-11-05",
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08",
+          "2026-11-09",
+          "2026-11-10",
+          "2026-11-12",
+          "2026-11-13",
+          "2026-11-14"
+        ],
+        "ensemble": [
+          "2026-11-04",
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08",
+          "2026-11-10",
+          "2026-11-12"
+        ]
+      },
+      "daily_scores": [
+        {
+          "date": "2026-11-01",
+          "flagged": false,
+          "robust_z_max": 2.47,
+          "isolation_forest": 0.4725,
+          "autoencoder": 1.0338,
+          "episode": false
+        },
+        {
+          "date": "2026-11-02",
+          "flagged": false,
+          "robust_z_max": 3.1,
+          "isolation_forest": 0.5027,
+          "autoencoder": 0.8598,
+          "episode": false
+        },
+        {
+          "date": "2026-11-03",
+          "flagged": false,
+          "robust_z_max": 2.86,
+          "isolation_forest": 0.533,
+          "autoencoder": 1.5325,
+          "episode": false
+        },
+        {
+          "date": "2026-11-04",
+          "flagged": true,
+          "robust_z_max": 3.77,
+          "isolation_forest": 0.5598,
+          "autoencoder": 1.6314,
+          "episode": false
+        },
+        {
+          "date": "2026-11-05",
+          "flagged": false,
+          "robust_z_max": 2.63,
+          "isolation_forest": 0.513,
+          "autoencoder": 1.7842,
+          "episode": false
+        },
+        {
+          "date": "2026-11-06",
+          "flagged": true,
+          "robust_z_max": 7.01,
+          "isolation_forest": 0.5801,
+          "autoencoder": 10.1186,
+          "episode": true
+        },
+        {
+          "date": "2026-11-07",
+          "flagged": true,
+          "robust_z_max": 7.48,
+          "isolation_forest": 0.5831,
+          "autoencoder": 11.4545,
+          "episode": true
+        },
+        {
+          "date": "2026-11-08",
+          "flagged": true,
+          "robust_z_max": 7.31,
+          "isolation_forest": 0.5193,
+          "autoencoder": 10.4173,
+          "episode": true
+        },
+        {
+          "date": "2026-11-09",
+          "flagged": false,
+          "robust_z_max": 2.47,
+          "isolation_forest": 0.5084,
+          "autoencoder": 3.6873,
+          "episode": false
+        },
+        {
+          "date": "2026-11-10",
+          "flagged": true,
+          "robust_z_max": 2.52,
+          "isolation_forest": 0.5504,
+          "autoencoder": 2.2327,
+          "episode": false
+        },
+        {
+          "date": "2026-11-11",
+          "flagged": false,
+          "robust_z_max": 1.35,
+          "isolation_forest": 0.4699,
+          "autoencoder": 0.979,
+          "episode": false
+        },
+        {
+          "date": "2026-11-12",
+          "flagged": true,
+          "robust_z_max": 3.41,
+          "isolation_forest": 0.5495,
+          "autoencoder": 2.3532,
+          "episode": false
+        },
+        {
+          "date": "2026-11-13",
+          "flagged": false,
+          "robust_z_max": 0.96,
+          "isolation_forest": 0.4453,
+          "autoencoder": 1.7041,
+          "episode": false
+        },
+        {
+          "date": "2026-11-14",
+          "flagged": false,
+          "robust_z_max": 1.35,
+          "isolation_forest": 0.4842,
+          "autoencoder": 1.8196,
+          "episode": false
+        }
+      ],
+      "methods_run": [
+        "robust_z",
+        "isolation_forest",
+        "autoencoder"
+      ]
+    },
+    {
+      "seed": 2025,
+      "episode": [
+        "2026-11-06",
+        "2026-11-07",
+        "2026-11-08"
+      ],
+      "configs": {
+        "robust_z": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ],
+        "isolation_forest": [
+          "2026-11-01",
+          "2026-11-03",
+          "2026-11-04",
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08",
+          "2026-11-10",
+          "2026-11-12"
+        ],
+        "autoencoder": [
+          "2026-11-01",
+          "2026-11-02",
+          "2026-11-04",
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08",
+          "2026-11-09",
+          "2026-11-10",
+          "2026-11-12",
+          "2026-11-14"
+        ],
+        "ensemble": [
+          "2026-11-01",
+          "2026-11-04",
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08",
+          "2026-11-10",
+          "2026-11-12"
+        ]
+      },
+      "daily_scores": [
+        {
+          "date": "2026-11-01",
+          "flagged": true,
+          "robust_z_max": 2.47,
+          "isolation_forest": 0.5664,
+          "autoencoder": 1.1405,
+          "episode": false
+        },
+        {
+          "date": "2026-11-02",
+          "flagged": false,
+          "robust_z_max": 2.0,
+          "isolation_forest": 0.5127,
+          "autoencoder": 0.654,
+          "episode": false
+        },
+        {
+          "date": "2026-11-03",
+          "flagged": false,
+          "robust_z_max": 2.75,
+          "isolation_forest": 0.5312,
+          "autoencoder": 0.5233,
+          "episode": false
+        },
+        {
+          "date": "2026-11-04",
+          "flagged": true,
+          "robust_z_max": 2.5,
+          "isolation_forest": 0.5292,
+          "autoencoder": 0.6573,
+          "episode": false
+        },
+        {
+          "date": "2026-11-05",
+          "flagged": false,
+          "robust_z_max": 1.83,
+          "isolation_forest": 0.4299,
+          "autoencoder": 0.4228,
+          "episode": false
+        },
+        {
+          "date": "2026-11-06",
+          "flagged": true,
+          "robust_z_max": 6.98,
+          "isolation_forest": 0.5586,
+          "autoencoder": 8.6556,
+          "episode": true
+        },
+        {
+          "date": "2026-11-07",
+          "flagged": true,
+          "robust_z_max": 7.25,
+          "isolation_forest": 0.5735,
+          "autoencoder": 12.576,
+          "episode": true
+        },
+        {
+          "date": "2026-11-08",
+          "flagged": true,
+          "robust_z_max": 7.54,
+          "isolation_forest": 0.5779,
+          "autoencoder": 10.3804,
+          "episode": true
+        },
+        {
+          "date": "2026-11-09",
+          "flagged": false,
+          "robust_z_max": 3.33,
+          "isolation_forest": 0.4909,
+          "autoencoder": 0.7724,
+          "episode": false
+        },
+        {
+          "date": "2026-11-10",
+          "flagged": true,
+          "robust_z_max": 2.0,
+          "isolation_forest": 0.5247,
+          "autoencoder": 0.5807,
+          "episode": false
+        },
+        {
+          "date": "2026-11-11",
+          "flagged": false,
+          "robust_z_max": 2.0,
+          "isolation_forest": 0.4736,
+          "autoencoder": 0.5533,
+          "episode": false
+        },
+        {
+          "date": "2026-11-12",
+          "flagged": true,
+          "robust_z_max": 2.7,
+          "isolation_forest": 0.5514,
+          "autoencoder": 0.916,
+          "episode": false
+        },
+        {
+          "date": "2026-11-13",
+          "flagged": false,
+          "robust_z_max": 1.58,
+          "isolation_forest": 0.4555,
+          "autoencoder": 0.3873,
+          "episode": false
+        },
+        {
+          "date": "2026-11-14",
+          "flagged": false,
+          "robust_z_max": 2.02,
+          "isolation_forest": 0.4962,
+          "autoencoder": 0.9908,
+          "episode": false
+        }
+      ],
+      "methods_run": [
+        "robust_z",
+        "isolation_forest",
+        "autoencoder"
+      ]
+    },
+    {
+      "seed": 2026,
+      "episode": [
+        "2026-11-06",
+        "2026-11-07",
+        "2026-11-08"
+      ],
+      "configs": {
+        "robust_z": [
+          "2026-11-03",
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ],
+        "isolation_forest": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08",
+          "2026-11-13"
+        ],
+        "autoencoder": [
+          "2026-11-02",
+          "2026-11-03",
+          "2026-11-04",
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08",
+          "2026-11-11",
+          "2026-11-14"
+        ],
+        "ensemble": [
+          "2026-11-03",
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ]
+      },
+      "daily_scores": [
+        {
+          "date": "2026-11-01",
+          "flagged": false,
+          "robust_z_max": 3.37,
+          "isolation_forest": 0.4987,
+          "autoencoder": 0.494,
+          "episode": false
+        },
+        {
+          "date": "2026-11-02",
+          "flagged": false,
+          "robust_z_max": 3.28,
+          "isolation_forest": 0.4892,
+          "autoencoder": 1.0296,
+          "episode": false
+        },
+        {
+          "date": "2026-11-03",
+          "flagged": true,
+          "robust_z_max": 3.85,
+          "isolation_forest": 0.4909,
+          "autoencoder": 1.2353,
+          "episode": false
+        },
+        {
+          "date": "2026-11-04",
+          "flagged": false,
+          "robust_z_max": 1.35,
+          "isolation_forest": 0.4965,
+          "autoencoder": 0.8157,
+          "episode": false
+        },
+        {
+          "date": "2026-11-05",
+          "flagged": false,
+          "robust_z_max": 2.6,
+          "isolation_forest": 0.4771,
+          "autoencoder": 0.4276,
+          "episode": false
+        },
+        {
+          "date": "2026-11-06",
+          "flagged": true,
+          "robust_z_max": 8.54,
+          "isolation_forest": 0.6103,
+          "autoencoder": 10.0176,
+          "episode": true
+        },
+        {
+          "date": "2026-11-07",
+          "flagged": true,
+          "robust_z_max": 6.81,
+          "isolation_forest": 0.5429,
+          "autoencoder": 8.0567,
+          "episode": true
+        },
+        {
+          "date": "2026-11-08",
+          "flagged": true,
+          "robust_z_max": 7.08,
+          "isolation_forest": 0.596,
+          "autoencoder": 9.4119,
+          "episode": true
+        },
+        {
+          "date": "2026-11-09",
+          "flagged": false,
+          "robust_z_max": 3.24,
+          "isolation_forest": 0.4586,
+          "autoencoder": 0.2137,
+          "episode": false
+        },
+        {
+          "date": "2026-11-10",
+          "flagged": false,
+          "robust_z_max": 1.65,
+          "isolation_forest": 0.4552,
+          "autoencoder": 0.412,
+          "episode": false
+        },
+        {
+          "date": "2026-11-11",
+          "flagged": false,
+          "robust_z_max": 3.1,
+          "isolation_forest": 0.5061,
+          "autoencoder": 0.5773,
+          "episode": false
+        },
+        {
+          "date": "2026-11-12",
+          "flagged": false,
+          "robust_z_max": 2.61,
+          "isolation_forest": 0.4798,
+          "autoencoder": 0.4706,
+          "episode": false
+        },
+        {
+          "date": "2026-11-13",
+          "flagged": false,
+          "robust_z_max": 1.92,
+          "isolation_forest": 0.5247,
+          "autoencoder": 0.4285,
+          "episode": false
+        },
+        {
+          "date": "2026-11-14",
+          "flagged": false,
+          "robust_z_max": 2.02,
+          "isolation_forest": 0.4795,
+          "autoencoder": 0.8708,
+          "episode": false
+        }
+      ],
+      "methods_run": [
+        "robust_z",
+        "isolation_forest",
+        "autoencoder"
+      ]
+    },
+    {
+      "seed": 2027,
+      "episode": [
+        "2026-11-06",
+        "2026-11-07",
+        "2026-11-08"
+      ],
+      "configs": {
+        "robust_z": [
+          "2026-11-01",
+          "2026-11-02",
+          "2026-11-03",
+          "2026-11-04",
+          "2026-11-05",
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ],
+        "isolation_forest": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ],
+        "autoencoder": [
+          "2026-11-01",
+          "2026-11-03",
+          "2026-11-04",
+          "2026-11-05",
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08",
+          "2026-11-09",
+          "2026-11-11",
+          "2026-11-12",
+          "2026-11-13",
+          "2026-11-14"
+        ],
+        "ensemble": [
+          "2026-11-01",
+          "2026-11-02",
+          "2026-11-03",
+          "2026-11-04",
+          "2026-11-05",
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ]
+      },
+      "daily_scores": [
+        {
+          "date": "2026-11-01",
+          "flagged": true,
+          "robust_z_max": 5.0,
+          "isolation_forest": 0.5283,
+          "autoencoder": 2.2442,
+          "episode": false
+        },
+        {
+          "date": "2026-11-02",
+          "flagged": true,
+          "robust_z_max": 4.0,
+          "isolation_forest": 0.5078,
+          "autoencoder": 0.9894,
+          "episode": false
+        },
+        {
+          "date": "2026-11-03",
+          "flagged": true,
+          "robust_z_max": 5.67,
+          "isolation_forest": 0.5049,
+          "autoencoder": 2.3587,
+          "episode": false
+        },
+        {
+          "date": "2026-11-04",
+          "flagged": true,
+          "robust_z_max": 5.33,
+          "isolation_forest": 0.5337,
+          "autoencoder": 2.5286,
+          "episode": false
+        },
+        {
+          "date": "2026-11-05",
+          "flagged": true,
+          "robust_z_max": 4.67,
+          "isolation_forest": 0.5545,
+          "autoencoder": 1.932,
+          "episode": false
+        },
+        {
+          "date": "2026-11-06",
+          "flagged": true,
+          "robust_z_max": 8.17,
+          "isolation_forest": 0.5931,
+          "autoencoder": 11.9933,
+          "episode": true
+        },
+        {
+          "date": "2026-11-07",
+          "flagged": true,
+          "robust_z_max": 7.79,
+          "isolation_forest": 0.6259,
+          "autoencoder": 11.5647,
+          "episode": true
+        },
+        {
+          "date": "2026-11-08",
+          "flagged": true,
+          "robust_z_max": 7.17,
+          "isolation_forest": 0.5906,
+          "autoencoder": 9.5865,
+          "episode": true
+        },
+        {
+          "date": "2026-11-09",
+          "flagged": false,
+          "robust_z_max": 2.92,
+          "isolation_forest": 0.5296,
+          "autoencoder": 2.1758,
+          "episode": false
+        },
+        {
+          "date": "2026-11-10",
+          "flagged": false,
+          "robust_z_max": 2.92,
+          "isolation_forest": 0.514,
+          "autoencoder": 1.5776,
+          "episode": false
+        },
+        {
+          "date": "2026-11-11",
+          "flagged": false,
+          "robust_z_max": 2.22,
+          "isolation_forest": 0.5058,
+          "autoencoder": 1.8258,
+          "episode": false
+        },
+        {
+          "date": "2026-11-12",
+          "flagged": false,
+          "robust_z_max": 2.19,
+          "isolation_forest": 0.4706,
+          "autoencoder": 1.83,
+          "episode": false
+        },
+        {
+          "date": "2026-11-13",
+          "flagged": false,
+          "robust_z_max": 2.32,
+          "isolation_forest": 0.524,
+          "autoencoder": 1.8297,
+          "episode": false
+        },
+        {
+          "date": "2026-11-14",
+          "flagged": false,
+          "robust_z_max": 1.67,
+          "isolation_forest": 0.5221,
+          "autoencoder": 2.2669,
+          "episode": false
+        }
+      ],
+      "methods_run": [
+        "robust_z",
+        "isolation_forest",
+        "autoencoder"
+      ]
+    },
+    {
+      "seed": 2028,
+      "episode": [
+        "2026-11-06",
+        "2026-11-07",
+        "2026-11-08"
+      ],
+      "configs": {
+        "robust_z": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ],
+        "isolation_forest": [],
+        "autoencoder": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ],
+        "ensemble": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ]
+      },
+      "daily_scores": [
+        {
+          "date": "2026-11-01",
+          "flagged": false,
+          "robust_z_max": 2.16,
+          "isolation_forest": 0.498,
+          "autoencoder": 0.2724,
+          "episode": false
+        },
+        {
+          "date": "2026-11-02",
+          "flagged": false,
+          "robust_z_max": 2.2,
+          "isolation_forest": 0.5499,
+          "autoencoder": 0.7048,
+          "episode": false
+        },
+        {
+          "date": "2026-11-03",
+          "flagged": false,
+          "robust_z_max": 2.33,
+          "isolation_forest": 0.4749,
+          "autoencoder": 0.3291,
+          "episode": false
+        },
+        {
+          "date": "2026-11-04",
+          "flagged": false,
+          "robust_z_max": 2.14,
+          "isolation_forest": 0.5166,
+          "autoencoder": 0.2424,
+          "episode": false
+        },
+        {
+          "date": "2026-11-05",
+          "flagged": false,
+          "robust_z_max": 2.02,
+          "isolation_forest": 0.5104,
+          "autoencoder": 0.3547,
+          "episode": false
+        },
+        {
+          "date": "2026-11-06",
+          "flagged": true,
+          "robust_z_max": 6.65,
+          "isolation_forest": 0.5469,
+          "autoencoder": 8.1757,
+          "episode": true
+        },
+        {
+          "date": "2026-11-07",
+          "flagged": true,
+          "robust_z_max": 6.52,
+          "isolation_forest": 0.56,
+          "autoencoder": 7.5069,
+          "episode": true
+        },
+        {
+          "date": "2026-11-08",
+          "flagged": true,
+          "robust_z_max": 7.59,
+          "isolation_forest": 0.5193,
+          "autoencoder": 9.0948,
+          "episode": true
+        },
+        {
+          "date": "2026-11-09",
+          "flagged": false,
+          "robust_z_max": 1.35,
+          "isolation_forest": 0.4619,
+          "autoencoder": 0.2277,
+          "episode": false
+        },
+        {
+          "date": "2026-11-10",
+          "flagged": false,
+          "robust_z_max": 1.84,
+          "isolation_forest": 0.4555,
+          "autoencoder": 0.2571,
+          "episode": false
+        },
+        {
+          "date": "2026-11-11",
+          "flagged": false,
+          "robust_z_max": 2.25,
+          "isolation_forest": 0.5266,
+          "autoencoder": 0.6049,
+          "episode": false
+        },
+        {
+          "date": "2026-11-12",
+          "flagged": false,
+          "robust_z_max": 0.8,
+          "isolation_forest": 0.4494,
+          "autoencoder": 0.1877,
+          "episode": false
+        },
+        {
+          "date": "2026-11-13",
+          "flagged": false,
+          "robust_z_max": 1.72,
+          "isolation_forest": 0.4866,
+          "autoencoder": 0.4501,
+          "episode": false
+        },
+        {
+          "date": "2026-11-14",
+          "flagged": false,
+          "robust_z_max": 1.69,
+          "isolation_forest": 0.5114,
+          "autoencoder": 0.3322,
+          "episode": false
+        }
+      ],
+      "methods_run": [
+        "robust_z",
+        "isolation_forest",
+        "autoencoder"
+      ]
+    },
+    {
+      "seed": 2029,
+      "episode": [
+        "2026-11-06",
+        "2026-11-07",
+        "2026-11-08"
+      ],
+      "configs": {
+        "robust_z": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ],
+        "isolation_forest": [
+          "2026-11-03",
+          "2026-11-05",
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08",
+          "2026-11-14"
+        ],
+        "autoencoder": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08",
+          "2026-11-14"
+        ],
+        "ensemble": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08",
+          "2026-11-14"
+        ]
+      },
+      "daily_scores": [
+        {
+          "date": "2026-11-01",
+          "flagged": false,
+          "robust_z_max": 2.0,
+          "isolation_forest": 0.5047,
+          "autoencoder": 0.5698,
+          "episode": false
+        },
+        {
+          "date": "2026-11-02",
+          "flagged": false,
+          "robust_z_max": 2.09,
+          "isolation_forest": 0.4691,
+          "autoencoder": 0.2077,
+          "episode": false
+        },
+        {
+          "date": "2026-11-03",
+          "flagged": false,
+          "robust_z_max": 2.02,
+          "isolation_forest": 0.5543,
+          "autoencoder": 0.4457,
+          "episode": false
+        },
+        {
+          "date": "2026-11-04",
+          "flagged": false,
+          "robust_z_max": 2.67,
+          "isolation_forest": 0.5131,
+          "autoencoder": 0.4954,
+          "episode": false
+        },
+        {
+          "date": "2026-11-05",
+          "flagged": false,
+          "robust_z_max": 3.1,
+          "isolation_forest": 0.5375,
+          "autoencoder": 0.8492,
+          "episode": false
+        },
+        {
+          "date": "2026-11-06",
+          "flagged": true,
+          "robust_z_max": 7.46,
+          "isolation_forest": 0.6222,
+          "autoencoder": 9.8707,
+          "episode": true
+        },
+        {
+          "date": "2026-11-07",
+          "flagged": true,
+          "robust_z_max": 7.27,
+          "isolation_forest": 0.6036,
+          "autoencoder": 8.6731,
+          "episode": true
+        },
+        {
+          "date": "2026-11-08",
+          "flagged": true,
+          "robust_z_max": 7.12,
+          "isolation_forest": 0.5451,
+          "autoencoder": 8.0266,
+          "episode": true
+        },
+        {
+          "date": "2026-11-09",
+          "flagged": false,
+          "robust_z_max": 1.62,
+          "isolation_forest": 0.4587,
+          "autoencoder": 0.4314,
+          "episode": false
+        },
+        {
+          "date": "2026-11-10",
+          "flagged": false,
+          "robust_z_max": 1.48,
+          "isolation_forest": 0.4633,
+          "autoencoder": 0.1833,
+          "episode": false
+        },
+        {
+          "date": "2026-11-11",
+          "flagged": false,
+          "robust_z_max": 1.35,
+          "isolation_forest": 0.4499,
+          "autoencoder": 0.2912,
+          "episode": false
+        },
+        {
+          "date": "2026-11-12",
+          "flagged": false,
+          "robust_z_max": 1.05,
+          "isolation_forest": 0.4441,
+          "autoencoder": 0.4565,
+          "episode": false
+        },
+        {
+          "date": "2026-11-13",
+          "flagged": false,
+          "robust_z_max": 1.9,
+          "isolation_forest": 0.4992,
+          "autoencoder": 0.4514,
+          "episode": false
+        },
+        {
+          "date": "2026-11-14",
+          "flagged": true,
+          "robust_z_max": 2.25,
+          "isolation_forest": 0.5293,
+          "autoencoder": 1.0724,
+          "episode": false
+        }
+      ],
+      "methods_run": [
+        "robust_z",
+        "isolation_forest",
+        "autoencoder"
+      ]
+    },
+    {
+      "seed": 2030,
+      "episode": [
+        "2026-11-06",
+        "2026-11-07",
+        "2026-11-08"
+      ],
+      "configs": {
+        "robust_z": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ],
+        "isolation_forest": [],
+        "autoencoder": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ],
+        "ensemble": [
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08"
+        ]
+      },
+      "daily_scores": [
+        {
+          "date": "2026-11-01",
+          "flagged": false,
+          "robust_z_max": 1.25,
+          "isolation_forest": 0.4568,
+          "autoencoder": 0.6462,
+          "episode": false
+        },
+        {
+          "date": "2026-11-02",
+          "flagged": false,
+          "robust_z_max": 1.56,
+          "isolation_forest": 0.4883,
+          "autoencoder": 0.1879,
+          "episode": false
+        },
+        {
+          "date": "2026-11-03",
+          "flagged": false,
+          "robust_z_max": 1.55,
+          "isolation_forest": 0.4846,
+          "autoencoder": 0.3208,
+          "episode": false
+        },
+        {
+          "date": "2026-11-04",
+          "flagged": false,
+          "robust_z_max": 1.45,
+          "isolation_forest": 0.4356,
+          "autoencoder": 0.2496,
+          "episode": false
+        },
+        {
+          "date": "2026-11-05",
+          "flagged": false,
+          "robust_z_max": 1.35,
+          "isolation_forest": 0.4959,
+          "autoencoder": 0.6433,
+          "episode": false
+        },
+        {
+          "date": "2026-11-06",
+          "flagged": true,
+          "robust_z_max": 6.62,
+          "isolation_forest": 0.5426,
+          "autoencoder": 8.0484,
+          "episode": true
+        },
+        {
+          "date": "2026-11-07",
+          "flagged": true,
+          "robust_z_max": 7.94,
+          "isolation_forest": 0.5423,
+          "autoencoder": 12.8733,
+          "episode": true
+        },
+        {
+          "date": "2026-11-08",
+          "flagged": true,
+          "robust_z_max": 8.02,
+          "isolation_forest": 0.5503,
+          "autoencoder": 12.2211,
+          "episode": true
+        },
+        {
+          "date": "2026-11-09",
+          "flagged": false,
+          "robust_z_max": 1.85,
+          "isolation_forest": 0.4607,
+          "autoencoder": 0.2301,
+          "episode": false
+        },
+        {
+          "date": "2026-11-10",
+          "flagged": false,
+          "robust_z_max": 2.49,
+          "isolation_forest": 0.4741,
+          "autoencoder": 0.4273,
+          "episode": false
+        },
+        {
+          "date": "2026-11-11",
+          "flagged": false,
+          "robust_z_max": 2.02,
+          "isolation_forest": 0.4658,
+          "autoencoder": 0.2636,
+          "episode": false
+        },
+        {
+          "date": "2026-11-12",
+          "flagged": false,
+          "robust_z_max": 1.72,
+          "isolation_forest": 0.4987,
+          "autoencoder": 0.5899,
+          "episode": false
+        },
+        {
+          "date": "2026-11-13",
+          "flagged": false,
+          "robust_z_max": 0.97,
+          "isolation_forest": 0.4424,
+          "autoencoder": 0.1975,
+          "episode": false
+        },
+        {
+          "date": "2026-11-14",
+          "flagged": false,
+          "robust_z_max": 1.47,
+          "isolation_forest": 0.4939,
+          "autoencoder": 0.5347,
+          "episode": false
+        }
+      ],
+      "methods_run": [
+        "robust_z",
+        "isolation_forest",
+        "autoencoder"
+      ]
+    }
+  ],
+  "generated_at": "2026-11-15T00:48:28.750737+00:00"
+}

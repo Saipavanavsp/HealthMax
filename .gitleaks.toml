@@ -1,0 +1,7 @@
+# Gitleaks configuration (Phase 7). Default rules plus path allow-list for third-party code, build output, caches
+# and scan reports. Verified false positives are marked inline with 'gitleaks:allow' (see docs/supply-chain.md, F1).
+[extend]
+useDefault = true
+[allowlist]
+description = "third-party code, build output and caches (not project source)"
+paths = ['''(^|/)node_modules/''', '''(^|/)\.venv/''', '''(^|/)\.next/''', '''(^|/)ml/models/embedding-cache/''', '''(^|/)ml/datasets/''', '''(^|/)mlruns/''', '''(^|/)\.mypy_cache/''', '''(^|/)\.ruff_cache/''', '''(^|/)__pycache__/''', '''(^|/)security-reports/''']

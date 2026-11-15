@@ -1,0 +1,4 @@
+# Optional: Sentence Transformers embedding provider (EMBEDDING_PROVIDER=sentence_transformers).
+# Pulls in PyTorch (several GB), so it is not part of the default API image. CUDA is used automatically when a
+# GPU is visible (EMBEDDING_DEVICE=auto). Verified in the ml image: see docs/embedding-models.md.
+sentence-transformers>=3.0

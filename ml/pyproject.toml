@@ -1,0 +1,49 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "healthmax-ml"
+version = "0.3.0"
+description = "HealthMax AI machine-learning package: signal preprocessing, features, detectors, inference"
+requires-python = ">=3.11"
+# Inference-time dependencies (installed into the API image).
+dependencies = [
+    "numpy>=1.26,<3",
+    # Pinned to the version the committed artifacts were trained with (joblib pickles are version-sensitive).
+    "scikit-learn==1.7.2",
+    "joblib>=1.4",
+    "onnxruntime>=1.18",
+    "scipy>=1.13",   # signal filtering (Butterworth low-pass)
+    "pandas>=2.2",   # CSV loading, rolling statistics
+]
+
+[project.optional-dependencies]
+# Training / evaluation. PyTorch is installed separately (CUDA-specific wheel index).
+train = [
+    "gdown>=5.2",   # UP-Fall is distributed via Google Drive
+    "mlflow>=2.16",
+    "onnx>=1.16",
+    "matplotlib>=3.9",
+]
+dev = ["pytest>=8.2", "ruff>=0.5", "mypy>=1.10"]
+
+[tool.setuptools.packages.find]
+include = ["healthmax_ml*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true
+check_untyped_defs = true

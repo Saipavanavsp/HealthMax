@@ -1,0 +1,131 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Light theme (white) */
+:root {
+  --bg: #ffffff;
+  --surface: #eef2f6;
+  --surface-2: #e2e8ef;
+  --fg: #0e1b2e;
+  --muted: #4a5a70;
+  --line: #d3dbe5;
+  --brand: #0e1b2e;
+  --brand-fg: #ffffff;
+  --trace: #13839a;
+  --ok: #23804f;
+  --warn: #9a6a10;
+  --danger: #c0353f;
+  --ring: #13839a;
+  --sidebar: #0e1b2e;
+  --sidebar-fg: #c9d4e2;
+  /* Chart marks (validated with the dataviz palette validator against #ffffff) */
+  --chart-line: #00869f;
+  --chart-muted: #a3afbf;
+  --chart-grid: #e4e9ef;
+}
+
+/* Dark theme (navy) */
+.dark {
+  --bg: #0e1b2e;
+  --surface: #16263d;
+  --surface-2: #1e3250;
+  --fg: #eef2f6;
+  --muted: #9fb0c6;
+  --line: #2a3f5e;
+  --brand: #eef2f6;
+  --brand-fg: #0e1b2e;
+  --trace: #3cc4dc;
+  --ok: #4cc28a;
+  --warn: #e3ac45;
+  --danger: #f06b73;
+  --ring: #3cc4dc;
+  --sidebar: #0a1524;
+  --sidebar-fg: #c9d4e2;
+  /* validated against #0e1b2e */
+  --chart-line: #1aa2bb;
+  --chart-muted: #4f6482;
+  --chart-grid: #1f324d;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-brand: var(--brand);
+  --color-brand-fg: var(--brand-fg);
+  --color-trace: var(--trace);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-danger: var(--danger);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-fg: var(--sidebar-fg);
+  --color-chart-line: var(--chart-line);
+  --color-chart-muted: var(--chart-muted);
+  --color-chart-grid: var(--chart-grid);
+  --font-sans: var(--font-public-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+html {
+  color-scheme: light;
+}
+html.dark {
+  color-scheme: dark;
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  /* Proportional figures by default; tables opt into tabular-nums where columns align. */
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* The one orchestrated motion: the hero trace draws once. */
+@keyframes trace-draw {
+  from {
+    stroke-dashoffset: var(--trace-length);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.trace-path {
+  stroke-dasharray: var(--trace-length);
+  stroke-dashoffset: 0;
+  animation: trace-draw 2.4s cubic-bezier(0.45, 0, 0.2, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .trace-path {
+    animation: none;
+  }
+  * {
+    transition-duration: 0ms !important;
+  }
+}
+
+/* Printing (reports): light background, no chrome, keep sections together. */
+@media print {
+  :root, .dark {
+    color-scheme: light;
+  }
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+  section, li {
+    break-inside: avoid;
+  }
+  a {
+    text-decoration: none;
+  }
+}

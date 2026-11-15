@@ -1,0 +1,11 @@
+﻿# git state at Stage 11 (2026-11-15 12:43:33Z); read-only inspection
+branch: main
+commits: 0 (no commits yet)
+remotes: none
+user.name configured: False; user.email configured: False
+status entries: 273 ('AM'=41, 'A '=87, '??'=145)
+staged vs working tree (41 AM files):  41 files changed, 12463 insertions(+), 10760 deletions(-)
+lockfiles tracked? backend/requirements.lock=untracked backend/requirements-dev.lock=untracked ml/requirements.lock=untracked frontend/package-lock.json=staged
+CI workflow staged? staged (older version; working tree modified)
+gitleaks config used by CI (security-reports/stage9/gitleaks.toml): untracked
+ignored and must stay out: .env, backend/app/security/results/load-tokens.json, ml/datasets/raw, ml/models/embedding-cache

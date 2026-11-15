@@ -1,0 +1,57 @@
+[
+  {
+    "check": "login rate limit with rotating X-Forwarded-For (api)",
+    "ok": true,
+    "evidence": "status codes [401, 429]; 429 seen: True"
+  },
+  {
+    "check": "login rate limit with rotating X-Forwarded-For (web-proxy)",
+    "ok": true,
+    "evidence": "status codes [401, 429]; 429 seen: True"
+  },
+  {
+    "check": "frontend security headers",
+    "ok": true,
+    "evidence": "missing: none"
+  },
+  {
+    "check": "API security headers",
+    "ok": true,
+    "evidence": "missing: none"
+  },
+  {
+    "check": "interactive API docs exposed",
+    "ok": false,
+    "evidence": "GET /docs -> 200 (acceptable in development; disable in production)"
+  },
+  {
+    "check": "refresh cookie attributes",
+    "ok": true,
+    "evidence": "{'HttpOnly': True, 'SameSite=strict': True, 'Path=/api/v1/auth': True}; Secure set: False (Secure is off for http://localhost by design)"
+  },
+  {
+    "check": "refresh token not in response body",
+    "ok": true,
+    "evidence": "body keys: access_token, expires_in, token_type, user"
+  },
+  {
+    "check": "health data with no token",
+    "ok": true,
+    "evidence": "-> 401"
+  },
+  {
+    "check": "health data with forged token",
+    "ok": true,
+    "evidence": "-> 401"
+  },
+  {
+    "check": "presigned download URL",
+    "ok": true,
+    "evidence": "valid 200, tampered 403, unsigned 403, lifetime 300 s"
+  },
+  {
+    "check": "Redis requires authentication",
+    "ok": true,
+    "evidence": "PING -> '-NOAUTH Authentication required.'"
+  }
+]

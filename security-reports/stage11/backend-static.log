@@ -1,0 +1,4 @@
+﻿All checks passed!
+165 files already formatted
+Success: no issues found in 134 source files
+result: ruff check, ruff format and mypy all clean

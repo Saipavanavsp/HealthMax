@@ -1,0 +1,59 @@
+{
+  "started": "2026-11-15T06:44:36Z",
+  "backend": {
+    "ready_after_kill_s": 8.3,
+    "document_at_kill": {
+      "status": "processing",
+      "job": "running",
+      "stage": "embedding",
+      "pages_processed": 60
+    },
+    "document_after": {
+      "status": "completed",
+      "attempts": 2,
+      "pages_processed": 60,
+      "page_count": 60,
+      "error": null
+    },
+    "workflow_at_kill": "running",
+    "workflow_after": "awaiting_approval",
+    "workflow_attempts": 2,
+    "resumed_from_checkpoint": 1,
+    "rows_for_run": {
+      "reports": 1,
+      "approvals": 1,
+      "approved_or_recorded": 0
+    },
+    "live_stream_reconnected_after_s": 7.0,
+    "live_event_after_reconnect": true,
+    "scenario_seconds": 29.1
+  },
+  "storage_down": {
+    "during_outage": {
+      "upload": {
+        "status": 503,
+        "body": "{\"error\":{\"code\":\"storage_unavailable\",\"message\":\"Document storage is temporarily unavailable. Please try again shortly.\",\"request_id\":\"8d402b932fdb4e9ea0548190c3081348\",\"details\":null}}",
+        "latency_ms": 10229,
+        "trace": false
+      },
+      "download_link": 200,
+      "download_fetch": "ConnectError",
+      "search_indexed_text": 200,
+      "readyz": [
+        200,
+        {
+          "status": "ok",
+          "checks": {
+            "database": "ok",
+            "redis": "ok",
+            "models": "ok",
+            "agent_checkpoints": "ok"
+          }
+        }
+      ]
+    },
+    "upload_after_restore": 201,
+    "processed_after_restore": "completed",
+    "scenario_seconds": 55.8
+  }
+}

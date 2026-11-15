@@ -1,0 +1,11 @@
+# GPU override for the ML service (NVIDIA GPU + Docker Desktop WSL2 / NVIDIA Container Toolkit).
+#   docker compose -f docker-compose.yml -f docker-compose.gpu.yml --profile ml run --rm ml python -m healthmax_ml.check_env
+services:
+  ml:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

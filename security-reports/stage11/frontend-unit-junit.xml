@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites name="vitest tests" tests="54" failures="0" errors="0" time="3.4732799">
+    <testsuite name="tests/unit/agents.test.tsx" timestamp="2026-11-15T07:09:22.724Z" hostname="SaipavanHP" tests="5" failures="0" errors="0" skipped="0" time="0.1740304">
+        <testcase classname="tests/unit/agents.test.tsx" name="ResultView &gt; shows facts with references, provenance, missing data, conflicts and the synthetic-data warning" time="0.1192496">
+        </testcase>
+        <testcase classname="tests/unit/agents.test.tsx" name="ResultView &gt; labels drafts and renders urgent and out-of-scope results" time="0.0167942">
+        </testcase>
+        <testcase classname="tests/unit/agents.test.tsx" name="SafetyPanel &gt; explains a rejected result and lists what was removed" time="0.0074017">
+        </testcase>
+        <testcase classname="tests/unit/agents.test.tsx" name="Trace &gt; lists events and tool attempts in time order with retries, errors and argument kinds" time="0.0162584">
+        </testcase>
+        <testcase classname="tests/unit/agents.test.tsx" name="Trace &gt; draws a timeline from the recorded times" time="0.0123731">
+        </testcase>
+    </testsuite>
+    <testsuite name="tests/unit/api-client.test.ts" timestamp="2026-11-15T07:09:22.728Z" hostname="SaipavanHP" tests="6" failures="0" errors="0" skipped="0" time="0.0128007">
+        <testcase classname="tests/unit/api-client.test.ts" name="api client &gt; sends the bearer token and parses JSON" time="0.0076785">
+        </testcase>
+        <testcase classname="tests/unit/api-client.test.ts" name="api client &gt; refreshes once on 401 and retries the request with the new token" time="0.0012282">
+        </testcase>
+        <testcase classname="tests/unit/api-client.test.ts" name="api client &gt; de-duplicates concurrent refreshes (a replayed refresh token would revoke the session)" time="0.0005032">
+        </testcase>
+        <testcase classname="tests/unit/api-client.test.ts" name="api client &gt; throws ApiError with the backend&apos;s code and message" time="0.0009813">
+        </testcase>
+        <testcase classname="tests/unit/api-client.test.ts" name="api client &gt; does not loop when refresh fails" time="0.0007805">
+        </testcase>
+        <testcase classname="tests/unit/api-client.test.ts" name="api client &gt; maps FastAPI validation details to field names" time="0.000327">
+        </testcase>
+    </testsuite>
+    <testsuite name="tests/unit/auth-forms.test.tsx" timestamp="2026-11-15T07:09:22.731Z" hostname="SaipavanHP" tests="5" failures="0" errors="0" skipped="0" time="2.3433585">
+        <testcase classname="tests/unit/auth-forms.test.tsx" name="LoginForm &gt; shows field errors and does not submit when empty" time="0.1479371">
+        </testcase>
+        <testcase classname="tests/unit/auth-forms.test.tsx" name="LoginForm &gt; signs in and goes to the dashboard" time="0.3785373">
+        </testcase>
+        <testcase classname="tests/unit/auth-forms.test.tsx" name="LoginForm &gt; shows the server&apos;s error message on failure" time="0.3159046">
+        </testcase>
+        <testcase classname="tests/unit/auth-forms.test.tsx" name="RegisterForm &gt; requires matching passwords and the safety acknowledgement" time="0.627469">
+        </testcase>
+        <testcase classname="tests/unit/auth-forms.test.tsx" name="RegisterForm &gt; registers with the chosen role" time="0.8716334">
+        </testcase>
+    </testsuite>
+    <testsuite name="tests/unit/encoding.test.ts" timestamp="2026-11-15T07:09:22.733Z" hostname="SaipavanHP" tests="1" failures="0" errors="0" skipped="0" time="0.0444219">
+        <testcase classname="tests/unit/encoding.test.ts" name="source text encoding &gt; contains no mis-encoded (mojibake) characters" time="0.0432962">
+        </testcase>
+    </testsuite>
+    <testsuite name="tests/unit/ml.test.tsx" timestamp="2026-11-15T07:09:22.733Z" hostname="SaipavanHP" tests="6" failures="0" errors="0" skipped="0" time="0.1303007">
+        <testcase classname="tests/unit/ml.test.tsx" name="parseSensorCsv &gt; reads accelerometer and gyroscope columns in any order" time="0.003062">
+        </testcase>
+        <testcase classname="tests/unit/ml.test.tsx" name="parseSensorCsv &gt; allows accelerometer-only files" time="0.0003649">
+        </testcase>
+        <testcase classname="tests/unit/ml.test.tsx" name="parseSensorCsv &gt; reports missing columns and bad numbers with the row" time="0.0020796">
+        </testcase>
+        <testcase classname="tests/unit/ml.test.tsx" name="ConfusionMatrix &gt; prints every count, labels rows and columns, and shades by share of the true class" time="0.1058911">
+        </testcase>
+        <testcase classname="tests/unit/ml.test.tsx" name="ConfusionMatrix &gt; builds the 2x2 fall matrix from window counts" time="0.0008477">
+        </testcase>
+        <testcase classname="tests/unit/ml.test.tsx" name="Criteria &gt; explains each phase in words with its measured value and threshold" time="0.0155829">
+        </testcase>
+    </testsuite>
+    <testsuite name="tests/unit/monitoring.test.tsx" timestamp="2026-11-15T07:09:22.735Z" hostname="SaipavanHP" tests="8" failures="0" errors="0" skipped="0" time="0.3562286">
+        <testcase classname="tests/unit/monitoring.test.tsx" name="metric helpers &gt; formats with the metric precision" time="0.0019927">
+        </testcase>
+        <testcase classname="tests/unit/monitoring.test.tsx" name="metric helpers &gt; converts datetime-local input to an ISO instant" time="0.00035">
+        </testcase>
+        <testcase classname="tests/unit/monitoring.test.tsx" name="Sparkline &gt; breaks the line at missing days and marks the latest value" time="0.0161519">
+        </testcase>
+        <testcase classname="tests/unit/monitoring.test.tsx" name="TrendPanel &gt; labels simulated data and offers a table view of every day" time="0.1416246">
+        </testcase>
+        <testcase classname="tests/unit/monitoring.test.tsx" name="TrendPanel &gt; shows an empty state when there are no readings" time="0.0031124">
+        </testcase>
+        <testcase classname="tests/unit/monitoring.test.tsx" name="EntryForm &gt; validates before saving" time="0.0498749">
+        </testcase>
+        <testcase classname="tests/unit/monitoring.test.tsx" name="EntryForm &gt; saves blood pressure as systolic and diastolic readings" time="0.1359096">
+        </testcase>
+        <testcase classname="tests/unit/monitoring.test.tsx" name="EntryForm &gt; offers the metric&apos;s alternative units" time="0.0056106">
+        </testcase>
+    </testsuite>
+    <testsuite name="tests/unit/phase6.test.tsx" timestamp="2026-11-15T07:09:22.737Z" hostname="SaipavanHP" tests="6" failures="0" errors="0" skipped="0" time="0.1797105">
+        <testcase classname="tests/unit/phase6.test.tsx" name="parseSse &gt; parses complete events, skips keep-alives and keeps the partial remainder" time="0.0030501">
+        </testcase>
+        <testcase classname="tests/unit/phase6.test.tsx" name="parseSse &gt; ignores malformed data" time="0.0007599">
+        </testcase>
+        <testcase classname="tests/unit/phase6.test.tsx" name="relativeTime &gt; describes recent and old times" time="0.0004256">
+        </testcase>
+        <testcase classname="tests/unit/phase6.test.tsx" name="CareView &gt; lists patients with what needs attention and patient-scoped links" time="0.150424">
+        </testcase>
+        <testcase classname="tests/unit/phase6.test.tsx" name="CareView &gt; shows an empty state" time="0.0091807">
+        </testcase>
+        <testcase classname="tests/unit/phase6.test.tsx" name="NotificationBell &gt; announces the unread count" time="0.0137819">
+        </testcase>
+    </testsuite>
+    <testsuite name="tests/unit/rag.test.tsx" timestamp="2026-11-15T07:09:22.738Z" hostname="SaipavanHP" tests="8" failures="0" errors="0" skipped="0" time="0.2248245">
+        <testcase classname="tests/unit/rag.test.tsx" name="AnswerView &gt; separates source facts from the AI explanation and links citations to the exact page" time="0.1736165">
+        </testcase>
+        <testcase classname="tests/unit/rag.test.tsx" name="AnswerView &gt; discloses statements that were removed as unverifiable" time="0.0110205">
+        </testcase>
+        <testcase classname="tests/unit/rag.test.tsx" name="AnswerView &gt; shows the fixed message, and no facts or sources, when evidence is insufficient" time="0.004164">
+        </testcase>
+        <testcase classname="tests/unit/rag.test.tsx" name="AnswerView &gt; flags partial answers, OCR passages and passages with instruction-like text" time="0.0110098">
+        </testcase>
+        <testcase classname="tests/unit/rag.test.tsx" name="AnswerView &gt; puts an urgent notice first as an alert" time="0.0094636">
+        </testcase>
+        <testcase classname="tests/unit/rag.test.tsx" name="AnswerView &gt; labels quote-only answers" time="0.007401">
+        </testcase>
+        <testcase classname="tests/unit/rag.test.tsx" name="retrieval and processing display &gt; describes ranks per retrieval stage without presenting them as probabilities" time="0.0013208">
+        </testcase>
+        <testcase classname="tests/unit/rag.test.tsx" name="retrieval and processing display &gt; shows the processing stage and page progress" time="0.0043513">
+        </testcase>
+    </testsuite>
+    <testsuite name="tests/unit/validation.test.ts" timestamp="2026-11-15T07:09:22.740Z" hostname="SaipavanHP" tests="9" failures="0" errors="0" skipped="0" time="0.0076041">
+        <testcase classname="tests/unit/validation.test.ts" name="passwordSchema (mirrors backend policy) &gt; short1 -&gt; valid=false" time="0.0021089">
+        </testcase>
+        <testcase classname="tests/unit/validation.test.ts" name="passwordSchema (mirrors backend policy) &gt; onlyletterslongenough -&gt; valid=false" time="0.0004258">
+        </testcase>
+        <testcase classname="tests/unit/validation.test.ts" name="passwordSchema (mirrors backend policy) &gt; 123456789012 -&gt; valid=false" time="0.0002216">
+        </testcase>
+        <testcase classname="tests/unit/validation.test.ts" name="passwordSchema (mirrors backend policy) &gt;  leading-space-123 -&gt; valid=false" time="0.0002609">
+        </testcase>
+        <testcase classname="tests/unit/validation.test.ts" name="passwordSchema (mirrors backend policy) &gt; Correct-Horse-42 -&gt; valid=true" time="0.0001735">
+        </testcase>
+        <testcase classname="tests/unit/validation.test.ts" name="registerSchema &gt; accepts a valid registration" time="0.0016506">
+        </testcase>
+        <testcase classname="tests/unit/validation.test.ts" name="registerSchema &gt; rejects mismatched passwords on the confirm field" time="0.0009907">
+        </testcase>
+        <testcase classname="tests/unit/validation.test.ts" name="registerSchema &gt; requires the safety acknowledgement" time="0.0002009">
+        </testcase>
+        <testcase classname="tests/unit/validation.test.ts" name="registerSchema &gt; does not allow self-registering as admin" time="0.0001893">
+        </testcase>
+    </testsuite>
+</testsuites>
