@@ -38,6 +38,8 @@ export default function BodyScene(props: SceneProps) {
   return (
     <Canvas
       dpr={quality === "high" ? [1, 1.75] : 1}
+      // Light mode renders only when something changes (selection, hover, resize), not 60 times a second.
+      frameloop={quality === "high" ? "always" : "demand"}
       camera={{ position: DEFAULT_CAMERA.toArray(), fov: 34, near: 0.05, far: 50 }}
       gl={{ antialias: true, powerPreference: quality === "high" ? "high-performance" : "low-power" }}
     >
@@ -122,8 +124,9 @@ function CameraRig({ selected, reducedMotion }: { selected: PartId | null; reduc
     }
   }, [selected, reducedMotion, camera, controls]);
 
-  useFrame((_, delta) => {
+  useFrame(({ invalidate }, delta) => {
     if (!animating.current || !controls) return;
+    invalidate(); // keep frames coming until the camera arrives (on-demand mode)
     const k = 1 - Math.exp(-delta * 4);
     camera.position.lerp(goal.current.pos, k);
     controls.target.lerp(goal.current.target, k);
@@ -281,9 +284,10 @@ function Part({
   }, [material]);
 
   // Ease the glow towards the state's level instead of jumping.
-  useFrame((_, delta) => {
+  useFrame(({ invalidate }, delta) => {
     const m = matRef.current;
     const goal = GLOW[state];
+    if (Math.abs(goal - m.emissiveIntensity) > 0.01) invalidate(); // until the glow settles (on-demand mode)
     m.emissiveIntensity += (goal - m.emissiveIntensity) * Math.min(1, delta * 6);
     const base = part.id === "lungs" ? 0.5 : part.id === "legs" ? 0.55 : 0.92;
     m.opacity = state === "dimmed" ? base * 0.6 : base;

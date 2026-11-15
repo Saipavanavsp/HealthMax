@@ -18,6 +18,7 @@ import { mlService } from "@/services/ml";
 import type { ReportType } from "@/types/agents";
 import type { Measurement, MetricType, Threshold } from "@/types/health";
 import type { Evaluations } from "@/types/ml";
+import { detectGpu, noopSubscribe, type GpuTier } from "./gpu";
 import { PARTS, type BodyPart, type PartId } from "./parts";
 import { useBodyData, useModelFiles } from "./use-body-data";
 
@@ -91,6 +92,8 @@ function OrganView({ part }: { part: BodyPart }) {
   const { byType, overview } = useBodyData();
   const models = useModelFiles();
   const isMobile = useIsMobile();
+  const gpu = useSyncExternalStore<GpuTier | null>(noopSubscribe, detectGpu, () => null);
+  const quality = isMobile || gpu === "software" ? "light" : "high";
   const reduced = !!useReducedMotion();
   const metrics = part.metrics.filter((m) => m !== "diastolic_bp");
   const headline = metrics[0] ? byType.get(metrics[0]) : undefined;
@@ -106,7 +109,7 @@ function OrganView({ part }: { part: BodyPart }) {
         <div className="relative h-80 sm:h-[28rem]">
           <div aria-hidden className="pointer-events-none absolute inset-[12%] rounded-full bg-mist/30 blur-3xl" />
           <div className="absolute inset-0 [mask-image:radial-gradient(closest-side,black_70%,transparent)]" aria-hidden>
-            {models.data && <OrganScene part={part} hasModel={!!models.data[part.model]} quality={isMobile ? "light" : "high"} />}
+            {models.data && gpu && gpu !== "none" && <OrganScene part={part} hasModel={!!models.data[part.model]} quality={quality} />}
           </div>
           {headline?.latest && (
             <motion.div

@@ -38,7 +38,12 @@ export default function OrganScene({ part, hasModel, quality }: { part: BodyPart
   useEffect(() => () => material.dispose(), [material]);
 
   return (
-    <Canvas dpr={quality === "high" ? [1, 1.75] : 1} camera={{ position: [0, 0, 3.2], fov: 32 }} gl={{ antialias: true }}>
+    <Canvas
+      dpr={quality === "high" ? [1, 1.75] : 1}
+      frameloop={quality === "high" ? "always" : "demand"}
+      camera={{ position: [0, 0, 3.2], fov: 32 }}
+      gl={{ antialias: true }}
+    >
       <color attach="background" args={[background]} />
       <ambientLight intensity={0.6} />
       <directionalLight position={[2, 3, 3]} intensity={1.6} />

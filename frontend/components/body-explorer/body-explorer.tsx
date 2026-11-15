@@ -10,6 +10,7 @@ import { ErrorState } from "@/components/ui/panel";
 import { cn } from "@/lib/utils";
 import type { Quality } from "./body-scene";
 import { DetailPanel, MetricGlassCard, PartListView } from "./detail-panel";
+import { detectGpu, noopSubscribe, type GpuTier } from "./gpu";
 import { BODY_MODEL, PARTS, partById, type PartId } from "./parts";
 import { useBodyData, useModelFiles } from "./use-body-data";
 
@@ -42,20 +43,6 @@ function useIsMobile() {
   );
 }
 
-let webglSupport: boolean | undefined;
-function hasWebGL(): boolean {
-  if (webglSupport === undefined) {
-    try {
-      const c = document.createElement("canvas");
-      webglSupport = !!(c.getContext("webgl2") || c.getContext("webgl"));
-    } catch {
-      webglSupport = false;
-    }
-  }
-  return webglSupport;
-}
-const noopSubscribe = () => () => {};
-
 // Default cards when nothing is selected: the three readings people look at most.
 const DEFAULT_CARDS = ["heart_rate", "steps", "sleep_duration"] as const;
 
@@ -69,9 +56,12 @@ export function BodyExplorer() {
   const [view, setView] = useState<"3d" | "list">("3d");
   const hotspots = useRef<Partial<Record<PartId, HTMLElement | null>>>({});
   // null during server render; the real answer once on the client.
-  const webgl = useSyncExternalStore<boolean | null>(noopSubscribe, hasWebGL, () => null);
+  // null during server render; afterwards none / software / hardware (see gpu.ts).
+  const gpu = useSyncExternalStore<GpuTier | null>(noopSubscribe, detectGpu, () => null);
+  const webgl = gpu === null ? null : gpu !== "none";
 
-  const quality: Quality = isMobile ? "light" : "high";
+  // Phones and CPU-emulated WebGL get the light scene: no bloom, no transmission, render on demand.
+  const quality: Quality = isMobile || gpu === "software" ? "light" : "high";
   const part = selected ? partById(selected) : null;
   const cardMetrics = (part ? part.metrics.filter((m) => m !== "diastolic_bp") : [...DEFAULT_CARDS]).slice(0, 3);
   const missing = models.data ? [BODY_MODEL, ...PARTS.map((p) => p.model)].filter((f) => !models.data[f]) : [];
