@@ -2,6 +2,7 @@
 
 import { useMutation } from "@tanstack/react-query";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { PageHeader } from "@/components/page-header";
 import { PatientPicker, usePatientScope } from "@/components/patient-scope";
@@ -28,7 +29,9 @@ export function RelevanceLine({ r }: { r: Relevance }) {
 
 export function SearchView() {
   const scope = usePatientScope();
-  const [query, setQuery] = useState("");
+  // The top-bar search can hand over a query (?q=); it pre-fills the field but never runs the search by itself.
+  const initial = useSearchParams().get("q") ?? "";
+  const [query, setQuery] = useState(initial.slice(0, 500));
   const [mode, setMode] = useState<"hybrid" | "semantic" | "keyword">("hybrid");
   const [res, setRes] = useState<SearchResponse | null>(null);
   const run = useMutation({

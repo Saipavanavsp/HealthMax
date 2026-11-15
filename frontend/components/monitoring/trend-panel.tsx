@@ -12,7 +12,7 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
   return (
     <div>
       <dt className="text-xs text-muted">{label}</dt>
-      <dd className="mt-0.5 text-xl font-semibold">{value}</dd>
+      <dd className="mt-0.5 font-display text-2xl font-light tracking-tight tabular-nums">{value}</dd>
       {hint && <dd className="text-xs text-muted">{hint}</dd>}
     </div>
   );
@@ -46,7 +46,7 @@ export function TrendPanel({ trend, days, refetching }: { trend: TrendResponse; 
       }
     >
       {trend.includes_simulated && (
-        <p className="mb-4 flex items-start gap-2 rounded-md border border-warn/40 bg-warn/10 px-3 py-2 text-sm">
+        <p className="mb-4 flex items-start gap-2 rounded-xl border border-warn/30 bg-warn/8 px-3 py-2 text-sm">
           <Badge tone="warn">Simulated</Badge>
           <span>This period includes simulated demonstration data. Those values do not describe a real person.</span>
         </p>

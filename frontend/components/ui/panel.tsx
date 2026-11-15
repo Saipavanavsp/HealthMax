@@ -1,6 +1,10 @@
+import { AlertTriangle, Inbox, Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-/** A titled section. Panels are bordered, not shadowed: hierarchy comes from headings. */
+/**
+ * A titled working surface. White card on the clinical-grey canvas, a hairline border and a
+ * very soft shadow; hierarchy comes from the heading, not from decoration.
+ */
 export function Panel({
   title,
   description,
@@ -15,46 +19,87 @@ export function Panel({
   children: React.ReactNode;
 }) {
   return (
-    <section className={cn("rounded-lg border border-line bg-bg", className)}>
+    <section className={cn("min-w-0 rounded-2xl border border-line bg-bg shadow-card", className)}>
       {(title || actions) && (
-        <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-5 py-4">
-          <div>
-            {title && <h2 className="text-base font-semibold">{title}</h2>}
+        <header className="flex flex-wrap items-start justify-between gap-3 px-5 pt-5 pb-1 sm:px-6">
+          <div className="min-w-0">
+            {title && <h2 className="text-lg font-medium tracking-tight">{title}</h2>}
             {description && <p className="mt-0.5 max-w-prose text-sm text-muted">{description}</p>}
           </div>
           {actions}
         </header>
       )}
-      <div className="px-5 py-4">{children}</div>
+      <div className="px-5 py-4 sm:px-6 sm:pb-5">{children}</div>
     </section>
   );
 }
 
+/** Alias used by the redesigned dashboard; same component. */
+export const DashboardCard = Panel;
+
 const tones = {
   neutral: "bg-surface text-muted border-line",
-  ok: "bg-ok/10 text-ok border-ok/30",
-  warn: "bg-warn/10 text-warn border-warn/30",
-  danger: "bg-danger/10 text-danger border-danger/30",
-  trace: "bg-trace/10 text-trace border-trace/30",
+  ok: "bg-ok/10 text-ok border-ok/25",
+  warn: "bg-warn/10 text-warn border-warn/25",
+  danger: "bg-danger/10 text-danger border-danger/25",
+  trace: "bg-trace/8 text-trace border-trace/20",
 };
 
 export function Badge({ tone = "neutral", children }: { tone?: keyof typeof tones; children: React.ReactNode }) {
   return (
-    <span className={cn("inline-flex items-center rounded border px-1.5 py-0.5 text-xs font-medium", tones[tone])}>
+    <span className={cn("inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium", tones[tone])}>
       {children}
     </span>
   );
 }
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={cn("animate-pulse rounded bg-surface", className)} aria-hidden />;
+  return <div className={cn("animate-pulse rounded-xl bg-surface", className)} aria-hidden />;
 }
 
 export function EmptyState({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
-    <div className="rounded-md border border-dashed border-line px-4 py-6 text-sm">
-      <p className="font-medium">{title}</p>
-      {children && <div className="mt-1 text-muted">{children}</div>}
+    <div className="flex items-start gap-3 rounded-xl border border-dashed border-line px-4 py-5 text-sm">
+      <Inbox className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />
+      <div>
+        <p className="font-medium">{title}</p>
+        {children && <div className="mt-1 text-muted">{children}</div>}
+      </div>
+    </div>
+  );
+}
+
+/** Loading placeholder with a text alternative for assistive technology. */
+export function LoadingState({ label = "Loading", className }: { label?: string; className?: string }) {
+  return (
+    <div role="status" className={cn("grid gap-2", className)}>
+      <span className="sr-only">{label}…</span>
+      <Skeleton className="h-4 w-1/3" />
+      <Skeleton className="h-24" />
+    </div>
+  );
+}
+
+export function ErrorState({ title, children }: { title: string; children?: React.ReactNode }) {
+  return (
+    <div role="alert" className="flex items-start gap-3 rounded-xl border border-danger/25 bg-danger/5 px-4 py-4 text-sm">
+      <AlertTriangle className="mt-0.5 size-4 shrink-0 text-danger" aria-hidden />
+      <div>
+        <p className="font-medium text-danger">{title}</p>
+        {children && <div className="mt-1 text-muted">{children}</div>}
+      </div>
+    </div>
+  );
+}
+
+export function PermissionDenied({ children }: { children?: React.ReactNode }) {
+  return (
+    <div className="flex items-start gap-3 rounded-xl border border-line bg-surface px-4 py-4 text-sm">
+      <Lock className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />
+      <div>
+        <p className="font-medium">You do not have access to this</p>
+        <div className="mt-1 text-muted">{children ?? "Ask the patient to share their data with you from their settings."}</div>
+      </div>
     </div>
   );
 }

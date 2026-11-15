@@ -49,7 +49,7 @@ export default function LandingPage() {
 
       <main>
         <section className="mx-auto max-w-6xl px-6 pt-14 pb-10 sm:pt-20">
-          <h1 className="max-w-3xl text-4xl leading-[1.08] font-semibold tracking-tight sm:text-6xl">
+          <h1 className="max-w-4xl text-4xl leading-[1.05] font-light tracking-tight sm:text-6xl xl:text-7xl">
             Know what changed in your health data, and why it matters to ask.
           </h1>
           <p className="mt-6 max-w-2xl text-lg leading-relaxed text-muted">
@@ -68,26 +68,28 @@ export default function LandingPage() {
         </section>
 
         <section className="mx-auto max-w-6xl px-6 text-fg" aria-label="Illustration">
+          <div className="rounded-3xl border border-line bg-bg p-6 shadow-card sm:p-10">
           <VitalTrace />
+          </div>
         </section>
 
         <section className="mx-auto max-w-6xl px-6 py-20" aria-labelledby="capabilities">
-          <h2 id="capabilities" className="text-2xl font-semibold tracking-tight">
+          <h2 id="capabilities" className="text-3xl font-light tracking-tight">
             What the platform does
           </h2>
           <dl className="mt-10 grid gap-x-16 gap-y-10 md:grid-cols-2">
             {capabilities.map((c) => (
               <div key={c.title} className="border-t border-line pt-5">
-                <dt className="font-semibold">{c.title}</dt>
+                <dt className="font-display text-lg font-medium">{c.title}</dt>
                 <dd className="mt-2 max-w-prose leading-relaxed text-muted">{c.body}</dd>
               </div>
             ))}
           </dl>
         </section>
 
-        <section className="bg-sidebar text-sidebar-fg">
-          <div className="mx-auto grid max-w-6xl gap-10 px-6 py-16 md:grid-cols-[1fr_1.4fr]">
-            <h2 className="text-2xl font-semibold tracking-tight text-white">What HealthMax AI will not do</h2>
+        <section className="mx-auto max-w-6xl px-6 pb-6">
+          <div className="grid gap-10 rounded-3xl bg-brand px-8 py-14 text-brand-fg/80 md:grid-cols-[1fr_1.4fr] md:px-12">
+            <h2 className="text-3xl font-light tracking-tight text-brand-fg">What HealthMax AI will not do</h2>
             <ul className="grid gap-4 leading-relaxed">
               <li>It will not diagnose a condition, prescribe medication or change a treatment plan.</li>
               <li>It will not present a model estimate as a confirmed event. Fall-like events wait for a person to verify them.</li>

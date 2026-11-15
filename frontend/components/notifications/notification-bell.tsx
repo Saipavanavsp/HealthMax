@@ -21,7 +21,7 @@ export function NotificationBell({ className }: { className?: string }) {
   return (
     <Link
       href="/notifications"
-      className={cn("relative inline-flex size-9 items-center justify-center rounded-md hover:bg-white/10", className)}
+      className={cn("relative inline-flex size-9 items-center justify-center rounded-full hover:bg-surface", className)}
       aria-label={`Notifications: ${n} unread. ${LIVE_LABEL[status]}.`}
       title={LIVE_LABEL[status]}
     >

@@ -3,7 +3,18 @@
  * end-dot (with surface ring) for the latest day. Missing days break the line.
  * Purely decorative - the tile's text carries the value - so it is aria-hidden.
  */
-export function Sparkline({ values, width = 112, height = 32 }: { values: (number | null)[]; width?: number; height?: number }) {
+export function Sparkline({
+  values,
+  width = 112,
+  height = 32,
+  accent = false,
+}: {
+  values: (number | null)[];
+  width?: number;
+  height?: number;
+  /** Use the brand red for the latest-day dot (heart rate only). */
+  accent?: boolean;
+}) {
   const nums = values.filter((v): v is number => v !== null);
   if (nums.length === 0) return <div style={{ width, height }} aria-hidden />;
   const min = Math.min(...nums);
@@ -35,7 +46,7 @@ export function Sparkline({ values, width = 112, height = 32 }: { values: (numbe
       ))}
       {segments.every((s) => !s.includes("L")) &&
         values.map((v, i) => (v !== null && i !== lastIdx ? <circle key={i} cx={x(i)} cy={y(v)} r={2} fill="var(--chart-muted)" /> : null))}
-      <circle cx={x(lastIdx)} cy={y(last)} r={4} fill="var(--chart-line)" stroke="var(--bg)" strokeWidth={2} />
+      <circle cx={x(lastIdx)} cy={y(last)} r={4} fill={accent ? "var(--accent)" : "var(--chart-line)"} stroke="var(--bg)" strokeWidth={2} />
     </svg>
   );
 }

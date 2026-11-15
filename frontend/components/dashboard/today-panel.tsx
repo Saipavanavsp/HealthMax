@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, Bell, ClipboardList, Info, ShieldCheck } from "lucide-react";
+import { AlertTriangle, ArrowUpRight, Bell, ClipboardList, Info, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -9,10 +9,55 @@ import { relativeTime } from "@/components/care/care-view";
 import { useLive } from "@/components/providers/live-provider";
 import { Button } from "@/components/ui/button";
 import { Badge, EmptyState, Panel, Skeleton } from "@/components/ui/panel";
+import { cn } from "@/lib/utils";
 import { agentService } from "@/services/agents";
 import { notificationService } from "@/services/notifications";
 
-/** What needs the patient now: unread alerts, approvals bound to them, recent reports, and a quick question. */
+interface TimelineEntry {
+  key: string;
+  at: string;
+  title: string;
+  href?: string | null;
+  kind: "urgent" | "attention" | "info" | "report";
+}
+
+const KIND_ICON = {
+  urgent: { Icon: AlertTriangle, cls: "bg-danger/10 text-danger", label: "Urgent alert" },
+  attention: { Icon: Bell, cls: "bg-warn/10 text-warn", label: "Alert" },
+  info: { Icon: Info, cls: "bg-surface text-muted", label: "Notice" },
+  report: { Icon: ClipboardList, cls: "bg-surface text-fg", label: "Report" },
+} as const;
+
+/** Vertical list of recent events, newest first; every entry names its kind in text, not only by colour. */
+export function ActivityTimeline({ entries }: { entries: TimelineEntry[] }) {
+  return (
+    <ol className="relative grid gap-4 before:absolute before:top-2 before:bottom-2 before:left-[15px] before:w-px before:bg-line">
+      {entries.map((e) => {
+        const { Icon, cls, label } = KIND_ICON[e.kind];
+        return (
+          <li key={e.key} className="relative flex items-start gap-3 text-sm">
+            <span className={cn("relative z-10 inline-flex size-8 shrink-0 items-center justify-center rounded-full ring-4 ring-bg", cls)}>
+              <Icon className="size-3.5" aria-hidden />
+            </span>
+            <span className="min-w-0 pt-1">
+              <span className="sr-only">{label}: </span>
+              {e.href ? (
+                <Link href={e.href} className="font-medium hover:underline">{e.title}</Link>
+              ) : (
+                <span className="font-medium">{e.title}</span>
+              )}
+              <span className="block text-xs text-muted">
+                {label} · {relativeTime(e.at)}
+              </span>
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** What needs the patient now: recent alerts and reports, approvals bound to them, and a quick question. */
 export function TodayPanel() {
   const { status } = useLive();
   const router = useRouter();
@@ -20,6 +65,24 @@ export function TodayPanel() {
   const alerts = useQuery({ queryKey: ["notifications", "today"], queryFn: () => notificationService.list({ unreadOnly: true, pageSize: 4 }) });
   const approvals = useQuery({ queryKey: ["agent-approvals"], queryFn: agentService.pendingApprovals });
   const reports = useQuery({ queryKey: ["agent-reports", "dashboard"], queryFn: () => agentService.reports(null) });
+
+  const entries: TimelineEntry[] = [
+    ...(alerts.data?.items ?? []).map((n) => ({
+      key: `n-${n.id}`,
+      at: n.updated_at,
+      title: n.title,
+      href: n.link,
+      kind: (n.severity === "urgent" ? "urgent" : n.severity === "attention" ? "attention" : "info") as TimelineEntry["kind"],
+    })),
+    ...(reports.data?.items ?? []).slice(0, 3).map((r) => ({
+      key: `r-${r.id}`,
+      at: r.created_at,
+      title: r.title,
+      href: `/reports?report=${r.id}`,
+      kind: "report" as const,
+    })),
+  ].sort((a, b) => b.at.localeCompare(a.at));
+
   return (
     <Panel
       title="Today"
@@ -27,62 +90,67 @@ export function TodayPanel() {
       className="lg:col-span-2"
       actions={<Badge tone={status === "live" ? "ok" : "neutral"}>{status === "live" ? "Live" : "Offline"}</Badge>}
     >
-      <div className="grid gap-6 lg:grid-cols-3">
-        <section aria-labelledby="today-alerts">
-          <h3 id="today-alerts" className="mb-2 text-sm font-semibold">Unread alerts</h3>
-          {alerts.isLoading ? <Skeleton className="h-20" /> : alerts.data?.items.length ? (
-            <ul className="grid gap-2 text-sm">
-              {alerts.data.items.map((n) => (
-                <li key={n.id} className="flex items-start gap-2">
-                  {n.severity === "urgent" ? <AlertTriangle className="mt-0.5 size-4 shrink-0 text-danger" aria-hidden />
-                    : n.severity === "attention" ? <Bell className="mt-0.5 size-4 shrink-0 text-warn" aria-hidden />
-                    : <Info className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />}
-                  <span>
-                    {n.link ? <Link href={n.link} className="font-medium text-trace hover:underline">{n.title}</Link> : <span className="font-medium">{n.title}</span>}
-                    <span className="block text-xs text-muted">{relativeTime(n.updated_at)}</span>
-                  </span>
-                </li>
-              ))}
-              {alerts.data.total > alerts.data.items.length && (
-                <li><Link href="/notifications" className="text-xs font-medium text-trace hover:underline">All {alerts.data.total} unread</Link></li>
+      <div className="grid gap-8 lg:grid-cols-[1.4fr_1fr]">
+        <section aria-labelledby="today-activity">
+          <h3 id="today-activity" className="mb-3 text-sm font-medium">Recent activity</h3>
+          {alerts.isLoading || reports.isLoading ? (
+            <Skeleton className="h-28" />
+          ) : entries.length ? (
+            <>
+              <ActivityTimeline entries={entries} />
+              {(alerts.data?.total ?? 0) > (alerts.data?.items.length ?? 0) && (
+                <Link href="/notifications" className="mt-3 inline-block text-xs font-medium text-trace hover:underline">
+                  All {alerts.data?.total} unread
+                </Link>
               )}
-            </ul>
-          ) : <EmptyState title="Nothing new" />}
+            </>
+          ) : (
+            <EmptyState title="Nothing new">New alerts and generated reports appear here.</EmptyState>
+          )}
         </section>
-        <section aria-labelledby="today-waiting">
-          <h3 id="today-waiting" className="mb-2 text-sm font-semibold">Waiting for you</h3>
-          {approvals.data?.length ? (
-            <p className="flex items-start gap-2 text-sm">
-              <ShieldCheck className="mt-0.5 size-4 shrink-0 text-warn" aria-hidden />
-              <span>
-                {approvals.data.length} {approvals.data.length === 1 ? "request needs" : "requests need"} your approval.{" "}
-                <Link href="/agents/approvals" className="font-medium text-trace hover:underline">Review</Link>
-              </span>
-            </p>
-          ) : <p className="text-sm text-muted">No approvals waiting.</p>}
-          <h3 className="mb-2 mt-4 text-sm font-semibold">Recent reports</h3>
-          {reports.data?.items.length ? (
-            <ul className="grid gap-1 text-sm">
-              {reports.data.items.slice(0, 3).map((r) => (
-                <li key={r.id} className="flex items-center gap-2">
-                  <ClipboardList className="size-4 shrink-0 text-trace" aria-hidden />
-                  <Link href={`/reports?report=${r.id}`} className="truncate hover:underline">{r.title}</Link>
-                  <span className="ml-auto shrink-0 text-xs text-muted">{relativeTime(r.created_at)}</span>
-                </li>
-              ))}
-            </ul>
-          ) : <p className="text-sm text-muted"><Link href="/reports" className="text-trace hover:underline">Generate a report</Link></p>}
-        </section>
-        <section aria-labelledby="today-ask">
-          <h3 id="today-ask" className="mb-2 text-sm font-semibold">Ask the assistant</h3>
-          <form className="grid gap-2" onSubmit={(e) => { e.preventDefault(); if (q.trim().length >= 3) router.push(`/assistant?q=${encodeURIComponent(q.trim())}`); }}>
-            <label htmlFor="today-question" className="sr-only">Question for the assistant</label>
-            <input id="today-question" value={q} onChange={(e) => setQ(e.target.value)} maxLength={500}
-                   placeholder="How has my sleep been this week?"
-                   className="h-10 rounded-md border border-line bg-bg px-3 text-sm focus-visible:outline-2 focus-visible:outline-trace" />
-            <div><Button type="submit" size="sm" variant="secondary" disabled={q.trim().length < 3}>Ask</Button></div>
-          </form>
-        </section>
+        <div className="grid content-start gap-6">
+          <section aria-labelledby="today-waiting">
+            <h3 id="today-waiting" className="mb-2 text-sm font-medium">Waiting for you</h3>
+            {approvals.data?.length ? (
+              <Link href="/agents/approvals" className="flex items-center gap-3 rounded-xl border border-warn/30 bg-warn/8 px-3 py-2.5 text-sm hover:bg-warn/12">
+                <ShieldCheck className="size-4 shrink-0 text-warn" aria-hidden />
+                <span className="flex-1">
+                  {approvals.data.length} {approvals.data.length === 1 ? "request needs" : "requests need"} your approval.
+                </span>
+                <ArrowUpRight className="size-4 text-muted" aria-hidden />
+              </Link>
+            ) : (
+              <p className="text-sm text-muted">No approvals waiting.</p>
+            )}
+            {!reports.data?.items.length && !reports.isLoading && (
+              <p className="mt-2 text-sm text-muted">
+                <Link href="/reports" className="text-trace hover:underline">Generate a report</Link>
+              </p>
+            )}
+          </section>
+          <section aria-labelledby="today-ask">
+            <h3 id="today-ask" className="mb-2 text-sm font-medium">Ask the assistant</h3>
+            <form
+              className="flex gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (q.trim().length >= 3) router.push(`/assistant?q=${encodeURIComponent(q.trim())}`);
+              }}
+            >
+              <label htmlFor="today-question" className="sr-only">Question for the assistant</label>
+              <input
+                id="today-question"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                maxLength={500}
+                placeholder="How has my sleep been this week?"
+                className="h-10 min-w-0 flex-1 rounded-full border border-line bg-bg px-4 text-sm placeholder:text-muted focus-visible:outline-2 focus-visible:outline-ring"
+              />
+              <Button type="submit" size="md" disabled={q.trim().length < 3}>Ask</Button>
+            </form>
+            <p className="mt-2 text-xs text-muted">Answers are informational and cite their sources. They are not a diagnosis.</p>
+          </section>
+        </div>
       </div>
     </Panel>
   );
@@ -104,7 +172,7 @@ export function CareSummaryPanel() {
       ) : (
         <ul className="divide-y divide-line text-sm">
           {top.map((p) => (
-            <li key={p.patient_id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+            <li key={p.patient_id} className="flex flex-wrap items-center justify-between gap-2 py-3">
               <span>
                 <span className="font-medium">{p.full_name}</span>
                 <span className="block text-muted">{p.attention[0]}</span>

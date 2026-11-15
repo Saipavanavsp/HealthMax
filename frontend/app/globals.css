@@ -2,53 +2,75 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Light theme (white) */
+/*
+ * HealthMax design tokens.
+ * A cool clinical-grey canvas with white working surfaces, near-black ink and primary actions,
+ * and red reserved for the few things that should catch the eye (heart-rate marks, the brand,
+ * the current page). Status colours (ok / warn / danger) are separate from the red accent and
+ * always ship with an icon or a label.
+ */
+
+/* Light theme */
 :root {
-  --bg: #ffffff;
-  --surface: #eef2f6;
-  --surface-2: #e2e8ef;
-  --fg: #0e1b2e;
-  --muted: #4a5a70;
-  --line: #d3dbe5;
-  --brand: #0e1b2e;
+  --canvas: #ffffff; /* page background: plain white */
+  --bg: #ffffff; /* card / working surface */
+  --surface: #f3f5f7; /* subtle fills inside cards; also the sidebar rail */
+  --surface-2: #e3e7ea;
+  --fg: #0a0307; /* primary text */
+  --muted: #5c5f72; /* secondary text (6.3:1 on white, 5.4:1 on canvas) */
+  --line: #e4e8eb;
+  --brand: #0a0307; /* primary actions */
   --brand-fg: #ffffff;
-  --trace: #13839a;
-  --ok: #23804f;
-  --warn: #9a6a10;
-  --danger: #c0353f;
-  --ring: #13839a;
-  --sidebar: #0e1b2e;
-  --sidebar-fg: #c9d4e2;
-  /* Chart marks (validated with the dataviz palette validator against #ffffff) */
-  --chart-line: #00869f;
-  --chart-muted: #a3afbf;
-  --chart-grid: #e4e9ef;
+  --accent: #fc091d; /* brand red: marks and indicators, never small text */
+  --accent-soft: #fde4e6;
+  --trace: #8e1d2a; /* links and interactive text (8.4:1 on white) */
+  --ok: #1d7448;
+  --warn: #8a5a00;
+  --danger: #c8102e;
+  --ring: #b7262d;
+  --sidebar: #f3f5f7;
+  --sidebar-fg: #5c5f72;
+  --mist: #b4cddc; /* muted blue: ranges, washes */
+  --lavender: #ada4b1;
+  /* Chart marks */
+  --chart-line: #1d2230;
+  --chart-muted: #a7abb8;
+  --chart-grid: #e6e9ec;
+  --chart-band: #b4cddc;
+  --shadow-card: 0 1px 2px rgb(10 3 7 / 0.04), 0 8px 24px -12px rgb(10 3 7 / 0.08);
 }
 
-/* Dark theme (navy) */
+/* Dark theme */
 .dark {
-  --bg: #0e1b2e;
-  --surface: #16263d;
-  --surface-2: #1e3250;
-  --fg: #eef2f6;
-  --muted: #9fb0c6;
-  --line: #2a3f5e;
-  --brand: #eef2f6;
-  --brand-fg: #0e1b2e;
-  --trace: #3cc4dc;
+  --canvas: #000000; /* page background: plain black */
+  --bg: #0d0d0f;
+  --surface: #17171a;
+  --surface-2: #222226;
+  --fg: #f1f1f3;
+  --muted: #a9a8b6;
+  --line: #26262b;
+  --brand: #f1f1f3;
+  --brand-fg: #0a0307;
+  --accent: #ff3445;
+  --accent-soft: #3a1419;
+  --trace: #f0a7b0;
   --ok: #4cc28a;
-  --warn: #e3ac45;
-  --danger: #f06b73;
-  --ring: #3cc4dc;
-  --sidebar: #0a1524;
-  --sidebar-fg: #c9d4e2;
-  /* validated against #0e1b2e */
-  --chart-line: #1aa2bb;
-  --chart-muted: #4f6482;
-  --chart-grid: #1f324d;
+  --warn: #e6b04a;
+  --danger: #ff6b78;
+  --ring: #ff6b78;
+  --sidebar: #0d0d0f;
+  --sidebar-fg: #a9a8b6;
+  --mist: #4a6a7c;
+  --lavender: #7c7382;
+  --chart-line: #e9ebef;
+  --chart-muted: #5b5866;
+  --chart-grid: #222226;
+  --chart-band: #4a6a7c;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4);
 }
 
 @theme inline {
+  --color-canvas: var(--canvas);
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
@@ -57,6 +79,8 @@
   --color-line: var(--line);
   --color-brand: var(--brand);
   --color-brand-fg: var(--brand-fg);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
   --color-trace: var(--trace);
   --color-ok: var(--ok);
   --color-warn: var(--warn);
@@ -64,10 +88,14 @@
   --color-ring: var(--ring);
   --color-sidebar: var(--sidebar);
   --color-sidebar-fg: var(--sidebar-fg);
+  --color-mist: var(--mist);
+  --color-lavender: var(--lavender);
   --color-chart-line: var(--chart-line);
   --color-chart-muted: var(--chart-muted);
   --color-chart-grid: var(--chart-grid);
   --font-sans: var(--font-public-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-urbanist), var(--font-public-sans), ui-sans-serif, system-ui, sans-serif;
+  --shadow-card: var(--shadow-card);
 }
 
 html {
@@ -78,11 +106,17 @@ html.dark {
 }
 
 body {
-  background: var(--bg);
+  background: var(--canvas);
   color: var(--fg);
   font-family: var(--font-sans);
-  /* Proportional figures by default; tables opt into tabular-nums where columns align. */
   -webkit-font-smoothing: antialiased;
+}
+
+/* Headings use the display face: light, geometric, tightly tracked. */
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
 }
 
 :focus-visible {
@@ -104,8 +138,30 @@ body {
   stroke-dashoffset: 0;
   animation: trace-draw 2.4s cubic-bezier(0.45, 0, 0.2, 1) both;
 }
+
+/* The anatomy figure's heart: a slow pulse (disabled for reduced motion). */
+@keyframes heart-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  12% {
+    opacity: 0.95;
+  }
+  24% {
+    opacity: 0.6;
+  }
+  36% {
+    opacity: 0.85;
+  }
+}
+.heart-glow {
+  animation: heart-pulse 2.2s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .trace-path {
+  .trace-path,
+  .heart-glow {
     animation: none;
   }
   * {
@@ -115,14 +171,16 @@ body {
 
 /* Printing (reports): light background, no chrome, keep sections together. */
 @media print {
-  :root, .dark {
+  :root,
+  .dark {
     color-scheme: light;
   }
   body {
     background: #fff !important;
     color: #000 !important;
   }
-  section, li {
+  section,
+  li {
     break-inside: avoid;
   }
   a {

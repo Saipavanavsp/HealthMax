@@ -1,13 +1,15 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { ArrowUpRight, Plus } from "lucide-react";
 import Link from "next/link";
-import { PageHeader } from "@/components/page-header";
+import { BodyExplorer } from "@/components/body-explorer/body-explorer";
+import { useLive } from "@/components/providers/live-provider";
 import { Button } from "@/components/ui/button";
-import { Badge, EmptyState, Panel, Skeleton } from "@/components/ui/panel";
-import { FormError } from "@/components/ui/form";
+import { Badge, EmptyState, ErrorState, Panel, Skeleton } from "@/components/ui/panel";
 import { actionLabel, formatDateTime, roleLabel } from "@/lib/utils";
 import { userService } from "@/services/users";
+import { HealthTrends } from "./health-trends";
 import { InsightsPanel } from "./insights-panel";
 import { MeasurementsPanel } from "./measurements-panel";
 import { CareSummaryPanel, TodayPanel } from "./today-panel";
@@ -23,6 +25,7 @@ const FIELD_LABELS: Record<string, string> = {
 };
 
 const listFormat = new Intl.ListFormat("en", { style: "long", type: "conjunction" });
+const longDate = new Intl.DateTimeFormat(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
 function greeting(date: Date) {
   const h = date.getHours();
@@ -34,34 +37,98 @@ export function DashboardView() {
 
   if (isLoading) {
     return (
-      <div className="grid gap-6" aria-busy>
-        <Skeleton className="h-10 w-72" />
-        <div className="grid gap-6 md:grid-cols-2">
-          <Skeleton className="h-48" />
-          <Skeleton className="h-48" />
+      <div className="grid gap-6" aria-busy role="status">
+        <span className="sr-only">Loading your dashboard…</span>
+        <Skeleton className="h-14 w-96 max-w-full" />
+        <div className="grid gap-6 lg:grid-cols-2">
+          <Skeleton className="h-72" />
+          <Skeleton className="h-72" />
         </div>
       </div>
     );
   }
-  if (error || !data) return <FormError message="The dashboard could not be loaded. Refresh the page to try again." />;
+  if (error || !data) return <ErrorState title="The dashboard could not be loaded">Refresh the page to try again.</ErrorState>;
 
-  const firstName = data.user.full_name.split(" ")[0];
+  const role = data.user.role;
+  const isPatient = role === "patient";
+  const isCarer = role === "caregiver" || role === "healthcare_professional";
   return (
-    <>
-      <PageHeader
-        title={`${greeting(new Date())}, ${firstName}`}
-        description={`Signed in as ${roleLabel(data.user.role).toLowerCase()}. Data last loaded ${formatDateTime(data.generated_at)}.`}
-      />
-      <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
-        {data.user.role === "patient" && <TodayPanel />}
-        {data.user.role === "patient" && <MeasurementsPanel />}
-        {(data.user.role === "caregiver" || data.user.role === "healthcare_professional") && <CareSummaryPanel />}
-        {data.user.role === "patient" && <InsightsPanel />}
+    <div className="grid gap-6">
+      <Welcome data={data} />
+
+      {isPatient && <BodyExplorer />}
+
+      {isPatient && <MeasurementsPanel />}
+
+      {isPatient && (
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+          <HealthTrends />
+          <InsightsPanel />
+        </div>
+      )}
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        {isPatient && <TodayPanel />}
+        {isCarer && <CareSummaryPanel />}
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-3">
         <ProfilePanel data={data} />
         <CareTeamPanel data={data} />
         <SecurityPanel data={data} />
       </div>
-    </>
+    </div>
+  );
+}
+
+/** Greeting, today's date and the two most common next steps. */
+function Welcome({ data }: { data: DashboardSummary }) {
+  const { status } = useLive();
+  const firstName = data.user.full_name.split(" ")[0];
+  const now = new Date();
+  const isPatient = data.user.role === "patient";
+  return (
+    <section className="flex min-w-0 flex-col justify-between gap-8 py-2 lg:py-6" aria-labelledby="welcome-heading">
+      <div>
+        <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
+          <time dateTime={now.toISOString().slice(0, 10)}>{longDate.format(now)}</time>
+          <span aria-hidden>·</span>
+          <span className="inline-flex items-center gap-1.5">
+            <span aria-hidden className={status === "live" ? "size-1.5 rounded-full bg-ok" : "size-1.5 rounded-full bg-muted"} />
+            {status === "live" ? "Live" : "Reconnecting"}
+          </span>
+        </p>
+        <h1 id="welcome-heading" className="mt-4 text-4xl leading-[1.05] font-light tracking-tight sm:text-5xl xl:text-6xl">
+          {greeting(now)},<br />
+          {firstName}
+        </h1>
+        <p className="mt-4 max-w-md text-muted">
+          {isPatient
+            ? "Your latest readings, how they are trending, and anything that is waiting for you."
+            : `Signed in as ${roleLabel(data.user.role).toLowerCase()}. Shared patient data appears in the care centre and health monitoring.`}
+        </p>
+        <p className="mt-1 text-xs text-muted">Data last loaded {formatDateTime(data.generated_at)}.</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {isPatient ? (
+          <>
+            <Button asChild>
+              <Link href="/monitoring#readings"><Plus className="size-4" aria-hidden /> Add a reading</Link>
+            </Button>
+            <Button asChild variant="secondary">
+              <Link href="/assistant">Ask the assistant <ArrowUpRight className="size-4" aria-hidden /></Link>
+            </Button>
+          </>
+        ) : data.user.role === "admin" ? (
+          <Button asChild><Link href="/admin">Open administration</Link></Button>
+        ) : (
+          <>
+            <Button asChild><Link href="/care">Open care centre</Link></Button>
+            <Button asChild variant="secondary"><Link href="/monitoring">Health monitoring</Link></Button>
+          </>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -74,11 +141,11 @@ function ProfilePanel({ data }: { data: DashboardSummary }) {
       {showProfile ? (
         <>
           <div className="flex items-baseline gap-3">
-            <span className="text-4xl font-semibold">{pct}%</span>
+            <span className="font-display text-4xl font-light tracking-tight">{pct}%</span>
             <span className="text-sm text-muted">complete</span>
           </div>
-          <div className="mt-3 h-2 rounded-full bg-surface" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Profile completion">
-            <div className="h-2 rounded-full bg-trace" style={{ width: `${pct}%` }} />
+          <div className="mt-3 h-1.5 rounded-full bg-surface" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Profile completion">
+            <div className="h-1.5 rounded-full bg-fg" style={{ width: `${pct}%` }} />
           </div>
           {data.missing_profile_fields.length > 0 ? (
             <p className="mt-3 text-sm text-muted">
@@ -100,7 +167,7 @@ function ProfilePanel({ data }: { data: DashboardSummary }) {
       ) : (
         <dl className="grid gap-2 text-sm">
           <div className="flex justify-between gap-4"><dt className="text-muted">Name</dt><dd>{data.user.full_name}</dd></div>
-          <div className="flex justify-between gap-4"><dt className="text-muted">Email</dt><dd>{data.user.email}</dd></div>
+          <div className="flex justify-between gap-4"><dt className="text-muted">Email</dt><dd className="truncate">{data.user.email}</dd></div>
           <div className="flex justify-between gap-4"><dt className="text-muted">Member since</dt><dd>{formatDateTime(data.user.created_at)}</dd></div>
         </dl>
       )}
@@ -122,7 +189,7 @@ function SecurityPanel({ data }: { data: DashboardSummary }) {
           {data.recent_security_events.map((e, i) => (
             <li key={i} className="flex items-center justify-between gap-3 py-2">
               <span className={e.status === "failure" ? "text-danger" : undefined}>{actionLabel(e.action, e.status)}</span>
-              <time className="text-muted" dateTime={e.created_at}>{formatDateTime(e.created_at)}</time>
+              <time className="shrink-0 text-xs text-muted" dateTime={e.created_at}>{formatDateTime(e.created_at)}</time>
             </li>
           ))}
         </ul>
@@ -152,7 +219,7 @@ function CareTeamPanel({ data }: { data: DashboardSummary }) {
             const person = isPatient ? r.member : r.patient;
             return (
               <li key={r.id} className="flex items-center justify-between gap-3 py-2">
-                <span>
+                <span className="min-w-0">
                   {isPatient ? (
                     <span className="font-medium">{person.full_name}</span>
                   ) : (
@@ -160,7 +227,7 @@ function CareTeamPanel({ data }: { data: DashboardSummary }) {
                       {person.full_name}
                     </Link>
                   )}
-                  <span className="block text-muted">{person.email}</span>
+                  <span className="block truncate text-muted">{person.email}</span>
                 </span>
                 <Badge tone="trace">{roleLabel(r.relationship_type)}</Badge>
               </li>

@@ -4,20 +4,20 @@ import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-semibold transition-colors disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       variant: {
-        primary: "bg-brand text-brand-fg hover:opacity-90",
-        secondary: "bg-surface text-fg border border-line hover:bg-surface-2",
+        primary: "bg-brand text-brand-fg hover:opacity-85",
+        secondary: "bg-bg text-fg border border-line hover:bg-surface",
         ghost: "text-fg hover:bg-surface",
         danger: "bg-danger text-white hover:opacity-90",
         link: "text-trace underline-offset-4 hover:underline px-0",
       },
       size: {
-        sm: "h-8 px-3",
-        md: "h-10 px-4",
-        lg: "h-12 px-6 text-base",
+        sm: "h-8 px-3.5",
+        md: "h-10 px-5",
+        lg: "h-12 px-7 text-base",
       },
     },
     defaultVariants: { variant: "primary", size: "md" },

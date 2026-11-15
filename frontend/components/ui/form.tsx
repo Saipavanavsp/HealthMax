@@ -8,7 +8,7 @@ export function Input({ className, ...props }: React.InputHTMLAttributes<HTMLInp
   return (
     <input
       className={cn(
-        "h-10 w-full rounded-md border border-line bg-bg px-3 text-sm text-fg placeholder:text-muted",
+        "h-10 w-full rounded-xl border border-line bg-bg px-3.5 text-sm text-fg placeholder:text-muted transition-colors hover:border-muted/50",
         "aria-[invalid=true]:border-danger disabled:opacity-60",
         className,
       )}
@@ -20,7 +20,7 @@ export function Input({ className, ...props }: React.InputHTMLAttributes<HTMLInp
 export function Select({ className, ...props }: React.SelectHTMLAttributes<HTMLSelectElement>) {
   return (
     <select
-      className={cn("h-10 w-full rounded-md border border-line bg-bg px-3 text-sm text-fg", className)}
+      className={cn("h-10 w-full rounded-xl border border-line bg-bg px-3 text-sm text-fg transition-colors hover:border-muted/50", className)}
       {...props}
     />
   );
@@ -57,7 +57,7 @@ export function Field({ id, label, error, hint, children }: FieldProps) {
 export function FormError({ message }: { message?: string | null }) {
   if (!message) return null;
   return (
-    <div role="alert" className="rounded-md border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">
+    <div role="alert" className="rounded-xl border border-danger/30 bg-danger/8 px-3.5 py-2.5 text-sm text-danger">
       {message}
     </div>
   );
@@ -66,7 +66,7 @@ export function FormError({ message }: { message?: string | null }) {
 export function FormSuccess({ message }: { message?: string | null }) {
   if (!message) return null;
   return (
-    <div role="status" className="rounded-md border border-ok/40 bg-ok/10 px-3 py-2 text-sm text-ok">
+    <div role="status" className="rounded-xl border border-ok/30 bg-ok/8 px-3.5 py-2.5 text-sm text-ok">
       {message}
     </div>
   );

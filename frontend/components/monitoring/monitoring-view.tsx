@@ -135,7 +135,7 @@ export function MonitoringView() {
           {!trend.data && !trend.error && <Skeleton className="h-96" />}
           {trend.data && <TrendPanel trend={trend.data} days={days} refetching={trend.isFetching && trend.isPlaceholderData} />}
 
-          <div className="mt-6 grid gap-6 lg:grid-cols-[1.5fr_1fr]">
+          <div id="readings" className="mt-6 grid scroll-mt-24 gap-6 lg:grid-cols-[1.5fr_1fr]">
             {metricInfo && <ReadingsTable scope={scope} metric={metricInfo} canWrite={canWrite} userId={user.id} isPatient={isPatient} />}
             <div className="grid content-start gap-6">
               {canWrite && metricInfo && metrics.data && (

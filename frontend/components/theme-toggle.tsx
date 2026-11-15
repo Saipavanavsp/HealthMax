@@ -14,6 +14,41 @@ const subscribe = (fn: () => void) => {
 };
 const isDark = () => document.documentElement.classList.contains("dark");
 
+function setTheme(dark: boolean) {
+  document.documentElement.classList.toggle("dark", dark);
+  localStorage.setItem("hm-theme", dark ? "dark" : "light");
+  listeners.forEach((l) => l());
+}
+
+/** Pill switch (sidebar): an accessible role="switch" with the moon/sun knob. */
+export function ThemeSwitch({ className }: { className?: string }) {
+  const dark = useSyncExternalStore(subscribe, isDark, () => false);
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={dark}
+      aria-label="Dark theme"
+      onClick={() => setTheme(!dark)}
+      className={cn(
+        "relative inline-flex h-7 w-12 shrink-0 items-center rounded-full p-0.5 transition-colors",
+        dark ? "bg-accent" : "bg-[#3b82f6]/80",
+        className,
+      )}
+    >
+      <span
+        aria-hidden
+        className={cn(
+          "inline-flex size-6 items-center justify-center rounded-full bg-white text-[#1d2230] shadow transition-transform",
+          dark ? "translate-x-5" : "translate-x-0",
+        )}
+      >
+        {dark ? <Moon className="size-3.5" /> : <Sun className="size-3.5" />}
+      </span>
+    </button>
+  );
+}
+
 export function ThemeToggle({ className }: { className?: string }) {
   const dark = useSyncExternalStore(subscribe, isDark, () => false);
 
@@ -29,7 +64,7 @@ export function ThemeToggle({ className }: { className?: string }) {
       type="button"
       onClick={toggle}
       aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
-      className={cn("inline-flex size-9 items-center justify-center rounded-md hover:bg-white/10", className)}
+      className={cn("inline-flex size-9 items-center justify-center rounded-full hover:bg-surface", className)}
     >
       {dark ? <Sun className="size-4" aria-hidden /> : <Moon className="size-4" aria-hidden />}
     </button>

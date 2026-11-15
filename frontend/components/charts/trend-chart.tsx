@@ -73,10 +73,12 @@ function ChartTooltip({ active, payload, trend }: TooltipContentProps<number, st
  * - Cumulative metrics (steps, sleep): one bar per day = daily total.
  * Days without readings are gaps, never interpolated. Threshold lines are dashed and labelled.
  */
-export function TrendChart({ trend }: { trend: TrendResponse }) {
+export function TrendChart({ trend, height = "h-72" }: { trend: TrendResponse; height?: string }) {
   const rows = toRows(trend.daily);
   const m = trend.metric;
   const isSum = m.aggregation === "sum";
+  // Heart rate carries the brand red; every other measurement stays in neutral ink.
+  const line = m.type === "heart_rate" ? "var(--accent)" : "var(--chart-line)";
   const { low, high } = trend.thresholds;
   const values = rows.flatMap((r) => (r.range ? r.range : r.value !== null ? [r.value] : []));
   const lo = Math.min(...values, ...(low !== null ? [low] : []));
@@ -86,7 +88,8 @@ export function TrendChart({ trend }: { trend: TrendResponse }) {
   const dense = rows.length > 45;
 
   return (
-    <div className="h-72 w-full" role="img" aria-label={`${m.label} daily ${isSum ? "totals" : "averages"} chart`}>
+    <figure className="w-full">
+    <div className={`${height} w-full`} role="img" aria-label={`${m.label} daily ${isSum ? "totals" : "averages"} chart`}>
       <ResponsiveContainer width="100%" height="100%">
         <ComposedChart data={rows} margin={{ top: 12, right: 76, bottom: 4, left: 0 }}>
           <CartesianGrid vertical={false} stroke="var(--chart-grid)" strokeWidth={1} />
@@ -129,27 +132,27 @@ export function TrendChart({ trend }: { trend: TrendResponse }) {
             />
           )}
           {isSum ? (
-            <Bar dataKey="value" fill="var(--chart-line)" radius={[4, 4, 0, 0]} maxBarSize={24} isAnimationActive={false} />
+            <Bar dataKey="value" fill={line} radius={[4, 4, 0, 0]} maxBarSize={24} isAnimationActive={false} />
           ) : (
             <>
               <Area
                 dataKey="range"
                 stroke="none"
-                fill="var(--chart-line)"
-                fillOpacity={0.12}
+                fill="var(--chart-band)"
+                fillOpacity={0.45}
                 connectNulls={false}
                 isAnimationActive={false}
                 activeDot={false}
               />
               <Line
                 dataKey="value"
-                stroke="var(--chart-line)"
+                stroke={line}
                 strokeWidth={2}
                 strokeLinejoin="round"
                 strokeLinecap="round"
                 connectNulls={false}
-                dot={dense ? false : { r: 3, fill: "var(--chart-line)", stroke: "var(--bg)", strokeWidth: 2 }}
-                activeDot={{ r: 5, fill: "var(--chart-line)", stroke: "var(--bg)", strokeWidth: 2 }}
+                dot={dense ? false : { r: 3, fill: line, stroke: "var(--bg)", strokeWidth: 2 }}
+                activeDot={{ r: 5, fill: line, stroke: "var(--bg)", strokeWidth: 2 }}
                 isAnimationActive={false}
               />
             </>
@@ -157,6 +160,21 @@ export function TrendChart({ trend }: { trend: TrendResponse }) {
         </ComposedChart>
       </ResponsiveContainer>
     </div>
+    <figcaption className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
+      {isSum ? (
+        <span className="inline-flex items-center gap-1.5"><span aria-hidden className="h-2.5 w-2.5 rounded-sm" style={{ background: line }} /> Daily total</span>
+      ) : (
+        <>
+          <span className="inline-flex items-center gap-1.5"><span aria-hidden className="h-0.5 w-4 rounded-full" style={{ background: line }} /> Daily average</span>
+          <span className="inline-flex items-center gap-1.5"><span aria-hidden className="h-2.5 w-4 rounded-sm bg-mist/60" /> Lowest to highest that day</span>
+        </>
+      )}
+      {(low !== null || high !== null) && (
+        <span className="inline-flex items-center gap-1.5"><span aria-hidden className="w-4 border-t border-dashed border-muted" /> Your highlight thresholds (informational)</span>
+      )}
+      <span>Gaps are days without readings.</span>
+    </figcaption>
+    </figure>
   );
 }
 
