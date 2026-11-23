@@ -1,0 +1,193 @@
+# HealthMax alert rules (Phase 9). Tested with:
+#   docker run --rm -v ./infrastructure/monitoring/prometheus:/p --entrypoint promtool prom/prometheus:<pinned> \
+#     test rules /p/tests/healthmax-alerts.test.yml
+#
+# Alert text is operational only: component names, rates and durations. Never user ids, emails, document titles,
+# health values or request contents (labels come from /metrics, which carries none of these).
+groups:
+  - name: healthmax-availability
+    rules:
+      - alert: HealthMaxBackendDown
+        expr: up{job="healthmax-api"} == 0
+        for: 2m
+        labels: {severity: critical, component: api}
+        annotations:
+          summary: "HealthMax API is not answering metrics scrapes"
+          description: "Prometheus could not scrape the API for 2 minutes. Check `docker compose ps backend` and its logs."
+          runbook: docs/phase9-observability.md#healthmaxbackenddown
+
+      - alert: HealthMaxDependencyDown
+        expr: healthmax_dependency_up{dependency=~"database|redis|storage|agent_checkpoints|models"} == 0
+        for: 2m
+        labels: {severity: critical, component: "{{ $labels.dependency }}"}
+        annotations:
+          summary: "HealthMax dependency {{ $labels.dependency }} is unavailable"
+          description: "The API reports {{ $labels.dependency }} as down for 2 minutes; affected features return 503."
+          runbook: docs/phase9-observability.md#healthmaxdependencydown
+
+      - alert: HealthMaxLLMUnavailable
+        expr: healthmax_dependency_up{dependency="llm"} == 0
+        for: 10m
+        labels: {severity: warning, component: llm}
+        annotations:
+          summary: "Local language model unavailable"
+          description: "Document answers fall back to quotes and AI report text is unavailable until the LLM returns."
+          runbook: docs/phase9-observability.md#healthmaxllmunavailable
+
+  - name: healthmax-http
+    rules:
+      - alert: HealthMaxHighErrorRate
+        expr: |
+          sum(rate(healthmax_http_requests_total{status=~"5.."}[5m]))
+            / clamp_min(sum(rate(healthmax_http_requests_total[5m])), 1e-9) > 0.05
+          and sum(rate(healthmax_http_requests_total[5m])) > 0.1
+        for: 5m
+        labels: {severity: critical, component: api}
+        annotations:
+          summary: "More than 5% of API requests fail with 5xx"
+          description: "5xx ratio {{ $value | humanizePercentage }} over 5 minutes."
+          runbook: docs/phase9-observability.md#healthmaxhigherrorrate
+
+      - alert: HealthMaxHighLatency
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(healthmax_http_request_duration_seconds_bucket{route!~".*/(query|stream|upload|predict)$|/readyz|/healthz"}[5m]))) > 1
+        for: 10m
+        labels: {severity: warning, component: api}
+        annotations:
+          summary: "API p95 latency above 1 s"
+          description: "p95 {{ $value | humanizeDuration }} for interactive routes (excludes AI answers, streams, uploads)."
+          runbook: docs/phase9-observability.md#healthmaxhighlatency
+
+  # Phase 9.3: authentication abuse. Labels carry route templates and status codes only (no users, IPs or ids).
+  - name: healthmax-security
+    rules:
+      - alert: HealthMaxAuthAbuse
+        expr: |
+          sum(increase(healthmax_http_requests_total{route=~"/api/v1/auth/(login|refresh|register)", status=~"401|429"}[10m])) >= 50
+        labels: {severity: warning, component: auth}
+        annotations:
+          summary: "Many failed or rate-limited sign-in requests"
+          description: "{{ $value | humanize }} sign-in, refresh or registration requests were refused (401/429) in 10 minutes: possible credential stuffing or token abuse."
+          runbook: docs/phase9-observability.md#healthmaxauthabuse
+
+      - alert: HealthMaxAuthorizationProbing
+        expr: sum(increase(healthmax_http_requests_total{status="403"}[10m])) >= 100
+        labels: {severity: warning, component: auth}
+        annotations:
+          summary: "Many forbidden API requests"
+          description: "{{ $value | humanize }} requests were refused with 403 in 10 minutes: possible probing of other users' records."
+          runbook: docs/phase9-observability.md#healthmaxauthorizationprobing
+
+  - name: healthmax-database
+    rules:
+      - alert: HealthMaxDBPoolSaturated
+        expr: healthmax_db_pool_connections{state="checkedout"} >= 18
+        for: 5m
+        labels: {severity: warning, component: database}
+        annotations:
+          summary: "Database connection pool nearly exhausted"
+          description: "{{ $value }} of 20 pooled connections in use for 5 minutes (DB_POOL_SIZE + DB_MAX_OVERFLOW)."
+          runbook: docs/phase9-observability.md#healthmaxdbpoolsaturated
+
+  - name: healthmax-workers
+    rules:
+      - alert: HealthMaxBackgroundJobsFailing
+        expr: sum(increase(healthmax_background_jobs_total{outcome=~"failed|error"}[30m])) >= 3
+        labels: {severity: warning, component: workers}
+        annotations:
+          summary: "Document processing jobs are failing"
+          description: "{{ $value }} document jobs failed in 30 minutes."
+          runbook: docs/phase9-observability.md#healthmaxbackgroundjobsfailing
+
+      - alert: HealthMaxQueueBacklog
+        expr: healthmax_background_queue_depth > 20
+        for: 15m
+        labels: {severity: warning, component: workers}
+        annotations:
+          summary: "{{ $labels.kind }} queue backlog"
+          description: "{{ $value }} {{ $labels.kind }} jobs waiting for 15 minutes."
+          runbook: docs/phase9-observability.md#healthmaxqueuebacklog
+
+      - alert: HealthMaxAgentRunsFailing
+        expr: sum(increase(healthmax_agent_runs_total{status="failed"}[30m])) >= 3
+        labels: {severity: warning, component: agents}
+        annotations:
+          summary: "Agent workflows are failing"
+          description: "{{ $value }} workflows failed in 30 minutes (safety blocks and rejections are not counted)."
+          runbook: docs/phase9-observability.md#healthmaxagentrunsfailing
+
+  - name: healthmax-ai
+    rules:
+      - alert: HealthMaxAIFailures
+        expr: sum by (component) (increase(healthmax_llm_failures_total[15m])) >= 5
+        labels: {severity: warning, component: "{{ $labels.component }}"}
+        annotations:
+          summary: "Language model failures in {{ $labels.component }}"
+          description: "{{ $value }} failures in 15 minutes; answers degrade to quotes."
+          runbook: docs/phase9-observability.md#healthmaxaifailures
+
+      - alert: HealthMaxCircuitOpen
+        expr: increase(healthmax_circuit_open_total[10m]) > 0
+        labels: {severity: warning, component: "{{ $labels.component }}"}
+        annotations:
+          summary: "Circuit breaker opened for {{ $labels.component }}"
+          description: "Calls are short-circuited during the cool-down."
+          runbook: docs/phase9-observability.md#healthmaxcircuitopen
+
+      - alert: HealthMaxMLInferenceProblems
+        expr: |
+          sum(increase(healthmax_ml_inference_duration_seconds_count{outcome!="ok"}[15m])) >= 3
+          or sum(increase(healthmax_ml_model_loads_total{outcome="error"}[15m])) > 0
+        labels: {severity: warning, component: ml}
+        annotations:
+          summary: "ML inference timeouts/errors or a model failed to load"
+          description: "Check model artifacts (checksums) and inference timeouts."
+          runbook: docs/phase9-observability.md#healthmaxmlinferenceproblems
+
+  - name: healthmax-host
+    rules:
+      - alert: HealthMaxDiskSpaceLow
+        # Data filesystems only: pseudo/network filesystems and images under 1 GB (e.g. the read-only WSL2 kernel
+        # headers image, always 100% full) are ignored.
+        expr: |
+          (
+            node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs|9p|rootfs|iso9660"}
+              / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs|9p|rootfs|iso9660"} < 0.15
+          ) and on (device, mountpoint, fstype) node_filesystem_size_bytes > 1e9
+        for: 10m
+        labels: {severity: warning, component: host}
+        annotations:
+          summary: "Less than 15% disk space left on {{ $labels.mountpoint }}"
+          description: "Database, object storage and backups need free space."
+          runbook: docs/phase9-observability.md#healthmaxdiskspacelow
+
+  - name: healthmax-backup
+    rules:
+      - alert: HealthMaxBackupMissing
+        expr: |
+          (time() - healthmax_backup_last_success_timestamp_seconds) > 26 * 3600
+          or absent(healthmax_backup_last_success_timestamp_seconds)
+        for: 15m
+        labels: {severity: critical, component: backup}
+        annotations:
+          summary: "No successful backup in the last 26 hours"
+          description: "Run scripts/backup/backup.py and check the schedule (docs/phase9-backup-restore.md)."
+          runbook: docs/phase9-observability.md#healthmaxbackupmissing
+
+      # Fires only once off-host copies have been configured (the metric exists) and then stop succeeding.
+      - alert: HealthMaxOffsiteBackupStale
+        expr: (time() - healthmax_backup_offsite_last_success_timestamp_seconds) > 26 * 3600
+        for: 15m
+        labels: {severity: critical, component: backup}
+        annotations:
+          summary: "No verified off-host backup copy in the last 26 hours"
+          description: "Run scripts/backup/offsite.py --latest and check the backup account (docs/phase9-backup-restore.md)."
+          runbook: docs/phase9-observability.md#healthmaxoffsitebackupstale
+
+      - alert: HealthMaxBackupFailed
+        expr: healthmax_backup_last_run_success == 0
+        labels: {severity: critical, component: backup}
+        annotations:
+          summary: "The last backup run failed"
+          description: "The newest backup folder is marked .FAILED; see the backup log."
+          runbook: docs/phase9-observability.md#healthmaxbackupfailed

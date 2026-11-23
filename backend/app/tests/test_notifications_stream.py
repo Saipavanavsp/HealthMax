@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 from app.models import AuditLog, Notification
 from app.realtime import broker
 from app.services.auth_service import create_admin
-from app.tests.conftest import DEFAULT_PASSWORD, Api
+from app.tests.conftest import DEFAULT_PASSWORD, Api, mask_ids_and_times
 
 N = "/api/v1/notifications"
 
@@ -187,7 +187,10 @@ def test_stream_delivers_only_authorised_events(api: Api, client: TestClient, ma
     notes = [d for k, d in events if k == "notification"]
     assert len(notes) == 1 and notes[0]["kind"] == "threshold" and notes[0]["id"] != "x"
     dump = json.dumps(events)
-    assert "150" not in dump and other["id"] not in dump and cg["id"] not in dump  # no values, no audience lists
+    assert other["id"] not in dump and cg["id"] not in dump  # no audience lists
+    # No health values. Identifiers and timestamps are masked first: a random UUID contains "150" about 0.5% of the
+    # time, which made this check fail intermittently (Phase 9 finding).
+    assert "150" not in mask_ids_and_times(dump)
     assert client.get("/api/v1/stream").status_code == 401
 
 

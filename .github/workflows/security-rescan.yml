@@ -1,0 +1,66 @@
+name: Security re-scan (exceptions tracking)
+
+# Weekly re-scan of every pinned image (Phase 9, decision 6). Tracks the open exceptions in
+# docs/residual-risk-register.md (E3-E5, E10, E11, E13): reports HIGH/CRITICAL counts and which findings now have an
+# upstream fix. Nothing is suppressed and nothing is changed; the result is the job summary and an artifact.
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rescan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      TRIVY: aquasec/trivy:0.69.3@sha256:bcc376de8d77cfe086a917230e818dc9f8528e3c852f7b1aff648949b6258d1c
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the patched proxy image (E10)
+        run: docker build -q -f infrastructure/docker/proxy.Dockerfile -t healthmax-proxy:local infrastructure/docker
+      - name: Scan pinned images
+        run: |
+          mkdir -p rescan
+          images=(
+            "E10|healthmax-proxy:local"
+            "E4|pgvector/pgvector:pg16@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f"
+            "E5|chrislusf/seaweedfs:4.53@sha256:ccad23e18639c8b98cee17e7100b95830a06077b56d8e5b006d6dcf8ec5e94a0"
+            "E11|prom/prometheus:v3.16.0@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06"
+            "E11|prom/alertmanager:v0.35.0@sha256:e638797febd034838eca8b98cdbd46f951e9bf7f178777aa8669167406a9946c"
+            "E11|prom/node-exporter:v1.12.1@sha256:1b4e4438faca4dd7e001dd445d161a4a2091b0fededa84093b3a8dfeae1f1be0"
+            "E13|grafana/grafana:13.2.6@sha256:b21409d7951ddcfd63a4b49083e4ef2cc35bc1437d071813bf82bfb238b00bca"
+            "-|redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe"
+          )
+          i=0
+          for entry in "${images[@]}"; do
+            id="${entry%%|*}"; img="${entry#*|}"; i=$((i+1))
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock "$TRIVY" image --quiet --scanners vuln \
+              --severity HIGH,CRITICAL --format json "$img" > "rescan/$i.json"
+            echo "$id|$img|rescan/$i.json" >> rescan/index.txt
+          done
+      - name: Summary
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          print("| Exception | Image | CRITICAL (fixable) | HIGH (fixable) | Fix now available for |")
+          print("|---|---|---|---|---|")
+          for line in open("rescan/index.txt"):
+              ex, img, path = line.strip().split("|")
+              vulns = [v for r in json.load(open(path)).get("Results", []) for v in (r.get("Vulnerabilities") or [])]
+              c = {s: [sum(v["Severity"] == s for v in vulns), sum(v["Severity"] == s and bool(v.get("FixedVersion")) for v in vulns)]
+                   for s in ("CRITICAL", "HIGH")}
+              fixed = sorted({f"{v['PkgName']}>={v['FixedVersion']}" for v in vulns if v.get("FixedVersion")})
+              print(f"| {ex} | `{img.split('@')[0]}` | {c['CRITICAL'][0]} ({c['CRITICAL'][1]}) | {c['HIGH'][0]} ({c['HIGH'][1]}) | "
+                    f"{', '.join(fixed[:6]) + (' …' if len(fixed) > 6 else '') or '–'} |")
+          print("\nReassess the register entries listed above; upgrade where a fixed upstream release exists.")
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: security-rescan
+          path: rescan/
+          retention-days: 90

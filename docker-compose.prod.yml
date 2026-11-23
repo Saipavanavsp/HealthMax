@@ -1,0 +1,119 @@
+# HealthMax production / staging overlay (Phase 9). Use with the base file and a deployment env file:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file infrastructure/env/production.env up -d
+#
+# Differences from the local stack:
+#   * Only the reverse proxy (Caddy, TLS) publishes ports (80/443). Database, Redis, object storage, API and
+#     frontend have NO host ports; they talk on the private compose network.
+#   * Log rotation on every service; init process for signal forwarding and zombie reaping; graceful stop periods.
+#   * ENVIRONMENT etc. come from the env file; the API refuses to start with missing/placeholder secrets, '*' hosts,
+#     or a superuser database login.
+# Nothing here deploys anywhere by itself: it runs on the host where you invoke it.
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "5"
+
+services:
+  proxy:
+    # Caddy 2.11.9 rebuilt with patched golang.org/x/net (E10); see infrastructure/docker/proxy.Dockerfile.
+    build:
+      context: ./infrastructure/docker
+      dockerfile: proxy.Dockerfile
+    image: ${HEALTHMAX_PROXY_IMAGE:-healthmax-proxy:local}
+    logging: *logging
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE # documented exception: bind 80/443 inside the container
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
+    deploy:
+      resources:
+        limits:
+          cpus: "1"
+          memory: 256m
+    restart: unless-stopped
+    environment:
+      PUBLIC_HOSTNAME: ${PUBLIC_HOSTNAME:?set PUBLIC_HOSTNAME}
+      FILES_HOSTNAME: ${FILES_HOSTNAME:-files.${PUBLIC_HOSTNAME}}
+      TLS_MODE: ${TLS_MODE:-acme}
+    volumes:
+      - ./infrastructure/proxy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddydata:/data # certificates and ACME account (back up or let it re-issue)
+      - caddyconfig:/config
+    ports:
+      - "${PROXY_HTTP_PORT:-80}:80"
+      - "${PROXY_HTTPS_PORT:-443}:443"
+    depends_on:
+      frontend:
+        condition: service_healthy
+
+  db:
+    logging: *logging
+    ports: !reset []
+    stop_grace_period: 60s # let PostgreSQL finish a fast shutdown
+
+  redis:
+    logging: *logging
+    ports: !reset []
+
+  objectstore:
+    logging: *logging
+    ports: !reset []
+
+  db-roles:
+    logging: *logging
+
+  migrate:
+    logging: *logging
+    image: ${HEALTHMAX_BACKEND_IMAGE:-healthmax-backend:local}
+
+  storage-init:
+    logging: *logging
+    image: ${HEALTHMAX_BACKEND_IMAGE:-healthmax-backend:local}
+
+  backend:
+    # Deployments run the immutable image built and scanned by the deploy workflow (ghcr.io/...:<commit sha>).
+    image: ${HEALTHMAX_BACKEND_IMAGE:-healthmax-backend:local}
+    logging: *logging
+    ports: !reset []
+    init: true
+    stop_grace_period: 30s
+    environment:
+      ENVIRONMENT: ${ENVIRONMENT:?set ENVIRONMENT (staging or production)}
+      LOG_JSON: "true"
+      COOKIE_SECURE: "true"
+      TRUST_PROXY_HEADERS: "true"
+      TRUSTED_PROXY_HOPS: "1"
+      REQUIRE_VERIFIED_PROFESSIONALS: "true"
+      S3_PUBLIC_ENDPOINT_URL: https://${FILES_HOSTNAME:-files.${PUBLIC_HOSTNAME}}
+    # Uvicorn waits for in-flight requests on SIGTERM; the app then cancels queued background work (re-queued at
+    # the next start) and closes its pools.
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--timeout-keep-alive", "75",
+              "--timeout-graceful-shutdown", "20", "--no-server-header"]
+
+  frontend:
+    image: ${HEALTHMAX_FRONTEND_IMAGE:-healthmax-frontend:local}
+    logging: *logging
+    ports: !reset []
+    init: true
+    stop_grace_period: 15s
+
+  prometheus:
+    logging: *logging
+  alertmanager:
+    logging: *logging
+  node-exporter:
+    logging: *logging
+  grafana:
+    logging: *logging
+
+volumes:
+  caddydata:
+  caddyconfig:

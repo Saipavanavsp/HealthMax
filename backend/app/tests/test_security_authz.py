@@ -169,6 +169,27 @@ def test_resource_ids_belonging_to_someone_else(client: TestClient, world: dict[
     assert client.get(f"/api/v1/agents/reports/{report_id}", headers=ph).status_code == 200
 
 
+def test_patient_filtered_lists_hide_existing_records_from_others(client: TestClient, world: dict[str, Any]) -> None:
+    """Phase 9.3: list endpoints that accept ``patient_id`` and return 200 must stay empty for outsiders WHEN the
+    patient really has records (the report list selects by ``patient_id`` in SQL and filters with ``can_view``)."""
+    ph, pid = world["ph"], world["pid"]
+    client.post("/api/v1/agents/run", headers=ph, json={"request": "How has my heart rate been this week?"})
+    report_run = client.post("/api/v1/agents/run", headers=ph, json={"task": "report"}).json()
+    assert report_run["approval"]["report_id"]
+    owner = {
+        path: client.get(path, headers=ph, params={"patient_id": pid}).json()
+        for path in ("/api/v1/agents/reports", "/api/v1/agents/runs", "/api/v1/notifications")
+    }
+    assert all(body["total"] >= 1 for body in owner.values()), owner  # the records exist
+    for who in ("other", "stranger_cg", "admin", "gone"):
+        for path in owner:
+            r = client.get(path, headers=world[who], params={"patient_id": pid})
+            if r.status_code in DENIED:
+                continue
+            body = r.json()
+            assert r.status_code == 200 and body["items"] == [] and body["total"] == 0, (who, path, body)
+
+
 def test_documents_and_answers_never_cross_users(client: TestClient, world: dict[str, Any]) -> None:
     client.post(
         "/api/v1/documents/upload",
@@ -299,10 +320,13 @@ def test_production_configuration_guard() -> None:
         Settings(environment="production", **base)  # type: ignore[arg-type]
     msg = str(e.value)
     assert "REQUIRE_VERIFIED_PROFESSIONALS must be true" in msg and "REDIS_URL must be set" in msg
+    assert "ALLOWED_HOSTS must list" in msg and "METRICS_TOKEN must be set" in msg  # Phase 9
     ok = Settings(
         environment="production",
         require_verified_professionals=True,  # type: ignore[arg-type]
         redis_url="rediss://:pw@redis.example.org:6380/0",
+        allowed_hosts="api.example.org",
+        metrics_token="m" * 32,  # type: ignore[arg-type]
         **base,
     )
     assert ok.is_production

@@ -45,6 +45,10 @@ def record(tool: str, ok: bool, transient: bool) -> None:
         elif transient:
             st.failures += 1
             if st.failures >= get_settings().agent_circuit_failures:
+                if st.opened_at is None:
+                    from app.core import metrics
+
+                    metrics.circuit_open.inc(component=tool)
                 st.opened_at = time.monotonic()
 
 

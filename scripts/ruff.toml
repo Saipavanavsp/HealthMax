@@ -1,0 +1,8 @@
+# Operator scripts (backup/restore/drill) follow the backend's lint rules, except:
+#   S603/S607 - they run fixed `docker compose ...` argument lists (no shell, no user-controlled executable);
+#   S310      - urllib only calls the local API URL;
+#   BLE001    - the top-level handler must catch everything to mark a backup FAILED / write the restore report.
+extend = "../backend/pyproject.toml"
+
+[lint]
+extend-ignore = ["S603", "S607", "S310", "BLE001"]

@@ -2,6 +2,12 @@
 .env
 .env.*
 !.env.example
+# Phase 9: filled-in environment files and backups never enter the repository (templates end in .example).
+*.env
+!*.env.example
+/backups/
+*.dump
+*.backup
 
 # Python
 __pycache__/
@@ -53,5 +59,7 @@ security-reports/**/npm-audit.json
 security-reports/**/*bandit.json
 security-reports/**/gitleaks-*.json
 security-reports/**/*.cdx.json
+# Phase 9-9.3 Trivy JSON uses <image>.vuln.json names (checksums: security-reports/MANIFEST-phase9.sha256)
+security-reports/**/*.vuln.json
 # Generated input of the recovery drill (recreated on each run)
 backend/app/security/results/recovery-drill.pdf

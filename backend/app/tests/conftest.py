@@ -8,6 +8,7 @@ against PostgreSQL - CI does both.
 from __future__ import annotations
 
 import os
+import re
 
 # Must be set before the app (and its cached settings) is imported.
 os.environ["ENVIRONMENT"] = "test"
@@ -49,6 +50,15 @@ from app.db.session import get_engine, get_sessionmaker
 from app.main import app
 
 DEFAULT_PASSWORD = "Correct-Horse-42-battery"  # gitleaks:allow - synthetic test-user password (Phase 7 Stage 9, F1)
+
+_UUID_RE = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
+_ISO_TIME_RE = re.compile(r"\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})?")
+
+
+def mask_ids_and_times(text: str) -> str:
+    """For "this health value must not appear" checks: random UUIDs and timestamps contain arbitrary digit runs
+    (a UUID contains "150" ~0.5% of the time), which made such checks fail intermittently (Phase 9 finding)."""
+    return _ISO_TIME_RE.sub("<time>", _UUID_RE.sub("<id>", text))
 
 
 @pytest.fixture(autouse=True)

@@ -14,6 +14,9 @@ from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _INSECURE_SECRETS = {"changeme", "change-me", "secret", "dev-secret"}
+# Fragments of the placeholder values in .env.example and of well-known defaults. A staging or production secret
+# containing one of these is a template value that was never replaced.
+_PLACEHOLDER_FRAGMENTS = ("change-this", "changeme", "change-me", "placeholder", "example", "ci-only")
 
 
 class Settings(BaseSettings):
@@ -30,6 +33,15 @@ class Settings(BaseSettings):
     # Database / cache
     database_url: str = "postgresql+psycopg://healthmax:healthmax@localhost:5432/healthmax"
     database_echo: bool = False
+    # Connection pool (PostgreSQL). One API process: pool + overflow bounds its connections; keep the total of all
+    # processes below the server's max_connections (100 by default) minus the checkpoint pool (8) and admin needs.
+    db_pool_size: int = Field(default=10, ge=1, le=100)
+    db_max_overflow: int = Field(default=10, ge=0, le=100)
+    db_pool_timeout_seconds: float = Field(default=10.0, ge=1.0, le=120.0)  # wait for a free connection, then 503
+    db_pool_recycle_seconds: int = Field(default=1800, ge=60, le=86_400)  # replace connections older than this
+    db_connect_timeout_seconds: int = Field(default=5, ge=1, le=60)
+    # Server-side limit for any single statement (0 = none). Long analytics run in background jobs within this.
+    db_statement_timeout_ms: int = Field(default=60_000, ge=0, le=3_600_000)
     redis_url: str | None = None
 
     # Auth
@@ -173,6 +185,7 @@ class Settings(BaseSettings):
         "otel_exporter_otlp_endpoint",
         "anthropic_api_key",
         "openai_api_key",
+        "metrics_token",
         mode="before",
     )
     @classmethod
@@ -192,6 +205,12 @@ class Settings(BaseSettings):
 
     # HTTP
     cors_origins: str = "http://localhost:3000"
+    # Host headers the API answers to (comma-separated; "*" = any). Staging and production must list their hosts:
+    # the public API host if any, and "backend" (the internal name the frontend proxy and Prometheus use).
+    allowed_hosts: str = "*"
+    # Bearer token for GET /metrics. Required in staging and production; when unset elsewhere, /metrics is open
+    # (local development). The endpoint is not proxied by the frontend either way.
+    metrics_token: SecretStr | None = None
     # Trust X-Forwarded-For only behind your own reverse proxy that APPENDS the client address. The client IP is
     # the entry that many hops from the right (1 = the address your outermost proxy appended). Never the left-most
     # entry, which the client controls.
@@ -208,14 +227,23 @@ class Settings(BaseSettings):
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
 
     @property
+    def allowed_host_list(self) -> list[str]:
+        return [h.strip() for h in self.allowed_hosts.split(",") if h.strip()] or ["*"]
+
+    @property
     def is_production(self) -> bool:
         return self.environment == "production"
+
+    @property
+    def is_deployed(self) -> bool:
+        """Staging or production: the strict configuration rules apply."""
+        return self.environment in ("production", "staging")
 
     @model_validator(mode="after")
     def _validate_production(self) -> Settings:
         if self.jwt_secret_key.lower() in _INSECURE_SECRETS:
             raise ValueError("JWT_SECRET_KEY is a known insecure value")
-        if self.environment in ("production", "staging"):
+        if self.is_deployed:
             problems = []
             if self.debug:
                 problems.append("DEBUG must be false")
@@ -227,9 +255,42 @@ class Settings(BaseSettings):
                 problems.append("REQUIRE_VERIFIED_PROFESSIONALS must be true")
             if not self.redis_url:
                 problems.append("REDIS_URL must be set (shared rate limits and live updates)")
+            if "*" in self.allowed_host_list:
+                problems.append("ALLOWED_HOSTS must list the API's host names, not '*'")
+            if self.metrics_token is None or len(self.metrics_token.get_secret_value()) < 24:
+                problems.append("METRICS_TOKEN must be set (at least 24 characters)")
+            if self.storage_backend == "s3" and (self.s3_access_key_id is None or self.s3_secret_access_key is None):
+                problems.append("S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY must be set for STORAGE_BACKEND=s3")
+            # Template values from .env.example (or CI) left in place. Names only; values are never printed.
+            s3_secret, metrics = self.s3_secret_access_key, self.metrics_token
+            secrets = {
+                "JWT_SECRET_KEY": self.jwt_secret_key,
+                "DATABASE_URL password": _url_password(self.database_url),
+                "REDIS_URL password": _url_password(self.redis_url or ""),
+                "S3_SECRET_ACCESS_KEY": s3_secret.get_secret_value() if s3_secret else "",
+                "METRICS_TOKEN": metrics.get_secret_value() if metrics else "",
+            }
+            placeholders = [name for name, value in secrets.items() if _looks_like_placeholder(value)]
+            if placeholders:
+                problems.append("placeholder or development secrets in " + ", ".join(placeholders))
             if problems:
                 raise ValueError(f"Unsafe {self.environment} configuration: " + "; ".join(problems))
         return self
+
+
+def _url_password(url: str) -> str:
+    """The password part of a connection URL ('' when there is none)."""
+    from urllib.parse import urlsplit
+
+    try:
+        return urlsplit(url.replace("postgresql+psycopg://", "postgresql://", 1)).password or ""
+    except ValueError:
+        return ""
+
+
+def _looks_like_placeholder(value: str) -> bool:
+    v = value.strip().lower()
+    return bool(v) and (v in _INSECURE_SECRETS or any(f in v for f in _PLACEHOLDER_FRAGMENTS))
 
 
 @lru_cache

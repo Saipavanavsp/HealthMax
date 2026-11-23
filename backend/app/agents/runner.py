@@ -23,6 +23,7 @@ from app.agents.state import InvalidStateUpdate
 from app.agents.tools import CallContext, RunCancelled
 from app.agents.tools.executor import ToolExecutor
 from app.agents.tracing import Tracer
+from app.core import metrics
 from app.core.config import get_settings
 from app.core.logging import get_logger
 from app.core.telemetry import tracer as otel_tracer
@@ -59,6 +60,21 @@ def _pool() -> ThreadPoolExecutor:
             max_workers=get_settings().agent_max_concurrent_runs, thread_name_prefix="agent-run"
         )
     return _executor
+
+
+def shutdown() -> None:
+    """Graceful stop: cancel queued workflows (they stay ``queued`` and are re-queued at the next start by
+    ``recover_interrupted``); running ones continue from their checkpoint after a restart if they are cut off."""
+    global _executor
+    if _executor is not None:
+        _executor.shutdown(wait=False, cancel_futures=True)
+        _executor = None
+
+
+def queue_depth() -> int:
+    """Workflows waiting for a worker (an operational count for metrics)."""
+    ex = _executor
+    return ex._work_queue.qsize() if ex is not None else 0
 
 
 def submit(run_id: uuid.UUID, resume: dict[str, Any] | None = None) -> None:
@@ -261,6 +277,8 @@ def execute(run_id: uuid.UUID, resume: dict[str, Any] | None = None) -> None:
         db.commit()
     # Checkpoints hold health data, so they are kept only while needed: a crashed run keeps its checkpoint (for at
     # most 24 h, see agent_service) so it can resume without repeating finished steps.
+    metrics.agent_runs.inc(status=status.value)
+    metrics.agent_duration.observe(time.monotonic() - (deadline - s.agent_run_timeout_seconds), status=status.value)
     if status in TERMINAL_STATUSES and error_code != "workflow_error":
         graph_mod.delete_thread(str(run_id))
     tracer.step("supervisor", "router", "run_status", "ok", detail={"status": status.value})
