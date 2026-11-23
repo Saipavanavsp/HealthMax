@@ -10,36 +10,51 @@
  * always ship with an icon or a label.
  */
 
-/* Light theme */
+/* Light theme: soft grey-blue canvas, white cards, navy ink */
 :root {
-  --canvas: #ffffff; /* page background: plain white */
-  --bg: #ffffff; /* card / working surface */
-  --surface: #f3f5f7; /* subtle fills inside cards; also the sidebar rail */
-  --surface-2: #e3e7ea;
-  --fg: #0a0307; /* primary text */
-  --muted: #5c5f72; /* secondary text (6.3:1 on white, 5.4:1 on canvas) */
-  --line: #e4e8eb;
-  --brand: #0a0307; /* primary actions */
+  --canvas: #f0f2f5; /* page background */
+  --bg: #ffffff; /* cards */
+  --surface: #f4f6f9; /* subtle fills inside cards */
+  --surface-2: #e6eaf0;
+  --fg: #1a1a2e; /* headings and primary text (navy) */
+  --muted: #5f6673; /* secondary text: #6b7280 family, darkened to 5.2:1 on the canvas for AA */
+  --line: #e5e8ee;
+  --brand: #1a1a2e; /* primary actions */
   --brand-fg: #ffffff;
   --accent: #fc091d; /* brand red: marks and indicators, never small text */
   --accent-soft: #fde4e6;
-  --trace: #8e1d2a; /* links and interactive text (8.4:1 on white) */
-  --ok: #1d7448;
-  --warn: #8a5a00;
-  --danger: #c8102e;
+  --trace: #8e1d2a; /* links and interactive text */
+  --ok: #0b7a70; /* normal: soft teal (5.3:1 on white) */
+  --warn: #c2570c; /* low: orange (4.6:1 on white) */
+  --danger: #c8102e; /* high: red */
   --ring: #b7262d;
-  --sidebar: #f3f5f7;
-  --sidebar-fg: #5c5f72;
+  --sidebar: #ffffff;
+  --sidebar-fg: #5f6673;
   --mist: #b4cddc; /* muted blue: ranges, washes */
   --lavender: #ada4b1;
-  /* Chart marks */
-  --chart-line: #1d2230;
+  --burgundy: #562b37; /* deep accent for dark fills */
+  --slate: #7d8095; /* decorative only: below AA for small text on the canvas */
+  --elevated: rgb(255 255 255 / 0.62); /* floating glass surfaces */
+  --elevated-line: rgb(255 255 255 / 0.7);
+  /* Categorical chart series, in order of use */
+  --chart-1: #c8102e;
+  --chart-2: #1a1a2e;
+  --chart-3: #3f7896;
+  --chart-4: #7a5c86;
+  --chart-5: #a35a14;
+  /* Chart marks and threshold zones */
+  --chart-line: #1a1a2e;
   --chart-muted: #a7abb8;
-  --chart-grid: #e6e9ec;
+  --chart-grid: #edf0f4;
   --chart-band: #b4cddc;
-  --shadow-card: 0 1px 2px rgb(10 3 7 / 0.04), 0 8px 24px -12px rgb(10 3 7 / 0.08);
+  --zone-ok: #14b8a6;
+  --zone-low: #f59e0b;
+  --zone-high: #ef4444;
+  --shadow-card: 0 2px 12px rgb(0 0 0 / 0.06);
+  /* Soft colour washes behind every page (warm top-right, cool bottom-left) */
+  --wash-warm: #f8d5da;
+  --wash-cool: #d9e6f0;
 }
-
 /* Dark theme */
 .dark {
   --canvas: #000000; /* page background: plain black */
@@ -62,11 +77,25 @@
   --sidebar-fg: #a9a8b6;
   --mist: #4a6a7c;
   --lavender: #7c7382;
+  --burgundy: #7a3c4d;
+  --slate: #8d90a6;
+  --elevated: rgb(255 255 255 / 0.05);
+  --elevated-line: rgb(255 255 255 / 0.1);
+  --chart-1: #ff5c6c;
+  --chart-2: #e9ebef;
+  --chart-3: #7fb4d0;
+  --chart-4: #b79ac4;
+  --chart-5: #e6a04a;
   --chart-line: #e9ebef;
   --chart-muted: #5b5866;
   --chart-grid: #222226;
   --chart-band: #4a6a7c;
+  --zone-ok: #2dd4bf;
+  --zone-low: #fbbf24;
+  --zone-high: #f87171;
   --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4);
+  --wash-warm: rgb(255 52 69 / 0.11);
+  --wash-cool: rgb(74 106 124 / 0.16);
 }
 
 @theme inline {
@@ -90,11 +119,21 @@
   --color-sidebar-fg: var(--sidebar-fg);
   --color-mist: var(--mist);
   --color-lavender: var(--lavender);
+  --color-burgundy: var(--burgundy);
+  --color-slate: var(--slate);
+  --color-elevated: var(--elevated);
+  --color-elevated-line: var(--elevated-line);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
   --color-chart-line: var(--chart-line);
   --color-chart-muted: var(--chart-muted);
   --color-chart-grid: var(--chart-grid);
   --font-sans: var(--font-public-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-urbanist), var(--font-public-sans), ui-sans-serif, system-ui, sans-serif;
+  /* Page titles and large numbers: a light geometric sans. */
+  --font-display: var(--font-outfit), var(--font-public-sans), ui-sans-serif, system-ui, sans-serif;
   --shadow-card: var(--shadow-card);
 }
 
@@ -106,17 +145,89 @@ html.dark {
 }
 
 body {
-  background: var(--canvas);
+  background:
+    radial-gradient(60rem 42rem at 100% 0%, var(--wash-warm), transparent 62%),
+    radial-gradient(52rem 40rem at 0% 100%, var(--wash-cool), transparent 62%),
+    var(--canvas);
+  background-attachment: fixed;
   color: var(--fg);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
 
-/* Headings use the display face: light, geometric, tightly tracked. */
-h1,
+/* Page titles use the geometric display face, light; section headings stay in the text face. */
+h1 {
+  font-family: var(--font-display);
+  font-weight: 400;
+}
 h2,
 h3 {
-  font-family: var(--font-display);
+  font-family: var(--font-sans);
+}
+
+/*
+ * Design-system classes. They live in the components layer, so any Tailwind utility on the same element
+ * (a different radius, padding or border colour) overrides them.
+ */
+@layer components {
+  /* Type scale (docs/phase8-design-system.md): one utility per role, so pages stop choosing sizes ad hoc. */
+  .type-display {
+    font-family: var(--font-display);
+    font-weight: 300;
+    letter-spacing: -0.03em;
+    line-height: 0.95;
+  }
+  .type-title {
+    font-family: var(--font-display);
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+  .type-section {
+    font-family: var(--font-sans);
+    font-size: 1.125rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.3;
+  }
+  .type-label {
+    font-size: 0.75rem;
+    line-height: 1.35;
+    color: var(--muted);
+  }
+  .type-metric {
+    font-family: var(--font-display);
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+  }
+  /* Surfaces: the standard card, and the floating glass card used over the 3D views. */
+  .card {
+    border-radius: 1.5rem;
+    border: 1px solid var(--line);
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    box-shadow: var(--shadow-card);
+  }
+  .glass {
+    border-radius: 1.5rem;
+    border: 1px solid var(--elevated-line);
+    background: var(--elevated);
+    box-shadow: var(--shadow-card);
+    backdrop-filter: blur(24px);
+  }
+  /* Press feedback for buttons and other pressable controls. */
+  .pressable {
+    transition:
+      color 150ms,
+      background-color 150ms,
+      border-color 150ms,
+      opacity 150ms,
+      scale 120ms;
+    &:active {
+      scale: 0.97;
+    }
+  }
 }
 
 :focus-visible {

@@ -33,7 +33,7 @@ export function PerformanceView() {
         <Panel title="No workflows in this period"><p className="text-sm text-muted">Figures appear after workflows have run.</p></Panel>
       ) : (
         <div className="grid gap-6">
-          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-3 lg:grid-cols-6">
+          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-3 lg:grid-cols-6">
             {([
               ["Workflows", String(m.runs_total)],
               ["Typical duration", ms(m.duration_ms_avg)],

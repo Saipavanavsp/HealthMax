@@ -1,0 +1,33 @@
+3D anatomy models used by HealthMax (body.glb, brain.glb, heart.glb, lungs.glb, legs.glb)
+
+These files are adapted from two openly licensed sources. They are educational illustrations of a generic adult
+body, not anyone's medical scan.
+
+1. BodyParts3D 4.0
+   "BodyParts3D, (c) The Database Center for Life Science licensed under CC Attribution 4.0 International"
+   https://dbarchive.biosciencedbc.jp/en/bodyparts3d/
+   Licence: https://creativecommons.org/licenses/by/4.0/
+   Used for: brain, lower-limb muscles and bones, the skin of body.glb, the great vessels
+   (aorta, pulmonary trunk and arteries, superior vena cava) in heart.glb, and the position of every organ in the
+   body.
+
+2. HuBMAP CCF 3D Reference Object Library v1.2 (Human Reference Atlas)
+   Models by Kristen Browne, 3D Printing and Biovisualization program, NIAID; source data: Visible Human Project,
+   U.S. National Library of Medicine. Funded by the NIH Common Fund, NIDDK and NIAID.
+   https://hubmapconsortium.github.io/ccf/pages/ccf-3d-reference-library.html
+   Licence: https://creativecommons.org/licenses/by/4.0/
+   Cite as: Browne K, Schlehlein H, Herr BW II, Quardokus EM, Bueckle A, Börner K (2022). HuBMAP CCF 3D Reference
+   Object Library v1.2.
+   Used for: heart.glb (atria, ventricles, septum), lungs.glb (lobes, trachea, bronchi).
+
+Changes made for HealthMax: selected structures only; vertices welded; meshes simplified (meshoptimizer); normals
+recomputed; recoloured; HRA organs scaled and positioned to fit the BodyParts3D body; converted to GLB with
+quantised geometry.
+
+Licence of these converted files: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), with the credits
+above. Both sources are CC BY 4.0 today, which allows this. Share-alike is chosen because the BodyParts3D OBJ files
+still carry their earlier "CC BY-SA 2.1 Japan" notice in their headers; BY-SA 4.0 satisfies both readings. This
+applies to the model files only, not to the HealthMax application code.
+Script: frontend/scripts/anatomy/build-models.mjs. Details: docs/phase8-1-model-assets.md.
+
+No endorsement by DBCLS, HuBMAP, NIH or the NLM is implied.

@@ -16,11 +16,15 @@ import { agentService } from "@/services/agents";
 import { healthService } from "@/services/health";
 import { mlService } from "@/services/ml";
 import type { ReportType } from "@/types/agents";
-import type { Measurement, MetricType, Threshold } from "@/types/health";
+import { latestDailyTotal } from "@/components/health/metric-card";
+import { SourceBadge } from "@/components/health/source-badge";
+import type { Measurement, MetricType, OverviewItem, Threshold } from "@/types/health";
 import type { Evaluations } from "@/types/ml";
 import { detectGpu, noopSubscribe, type GpuTier } from "./gpu";
 import { PARTS, type BodyPart, type PartId } from "./parts";
 import { useBodyData, useModelFiles } from "./use-body-data";
+import { useViewer } from "./use-viewer";
+import { ANATOMY_NOTE, AnatomyCredit, ModelStatusNote, ViewerToolbar } from "./viewer-controls";
 
 const OrganScene = dynamic(() => import("./organ-scene"), {
   ssr: false,
@@ -43,18 +47,12 @@ const REPORT_TYPES: Record<PartId, ReportType[]> = {
   lungs: ["daily", "weekly", "monthly", "anomaly", "combined"],
   brain: ["daily", "weekly", "monthly", "combined"],
   legs: ["activity", "daily", "weekly", "monthly", "combined"],
-  liver: [],
-  stomach: [],
-  kidneys: [],
 };
 const MODELS: Record<PartId, ("anomaly" | "har" | "fall")[]> = {
   heart: ["anomaly"],
   lungs: ["anomaly"],
   brain: ["anomaly"],
   legs: ["har", "fall"],
-  liver: [],
-  stomach: [],
-  kidneys: [],
 };
 const REPORT_LABEL: Record<ReportType, string> = {
   daily: "Daily",
@@ -97,6 +95,7 @@ function OrganView({ part }: { part: BodyPart }) {
   const reduced = !!useReducedMotion();
   const metrics = part.metrics.filter((m) => m !== "diastolic_bp");
   const headline = metrics[0] ? byType.get(metrics[0]) : undefined;
+  const viewer = useViewer(part.model);
 
   return (
     <div className="grid gap-6">
@@ -107,33 +106,75 @@ function OrganView({ part }: { part: BodyPart }) {
       {/* Hero: the organ on the left, the title and key numbers on the right */}
       <section className="grid items-center gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]" aria-labelledby="organ-title">
         <div className="relative h-80 sm:h-[28rem]">
-          <div aria-hidden className="pointer-events-none absolute inset-[12%] rounded-full bg-mist/30 blur-3xl" />
-          <div className="absolute inset-0 [mask-image:radial-gradient(closest-side,black_70%,transparent)]" aria-hidden>
-            {models.data && gpu && gpu !== "none" && <OrganScene part={part} hasModel={!!models.data[part.model]} quality={quality} />}
+          {/* A soft glow in the part's colour and a thin halo ring behind the organ. */}
+          <div aria-hidden className="pointer-events-none absolute top-1/2 left-1/2 aspect-square h-[78%] -translate-1/2 rounded-full opacity-20 blur-3xl" style={{ background: part.color }} />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute top-1/2 left-1/2 aspect-square h-[86%] -translate-1/2 rotate-[25deg] rounded-full border-[3px] border-mist/45 opacity-80"
+            style={{ borderTopColor: part.color, borderRightColor: part.color }}
+          />
+          <div
+            className="absolute inset-x-0 top-0 bottom-12"
+            data-model-status={models.data?.[part.model] ? (viewer.status ?? "loading") : "missing"}
+            role="img"
+            aria-label={`3D model of the human ${part.label.toLowerCase()} (illustration, not your anatomy). Drag to rotate, or use the view controls.`}
+          >
+            {models.data && gpu && gpu !== "none" && (
+              <OrganScene
+                key={viewer.attempt}
+                part={part}
+                hasModel={!!models.data[part.model]}
+                quality={quality}
+                background="transparent"
+                fill={1.25}
+                command={viewer.command}
+                resetToken={viewer.resetToken}
+                reducedMotion={reduced}
+                onStatus={viewer.setStatus}
+              />
+            )}
           </div>
+          {gpu && gpu !== "none" && (
+            <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-center justify-center gap-2">
+              {models.data?.[part.model] && <ModelStatusNote status={viewer.status} subject={`the ${part.label.toLowerCase()}`} onRetry={viewer.retry} />}
+              <ViewerToolbar subject={`the ${part.label.toLowerCase()}`} onCommand={viewer.send} onReset={viewer.reset} />
+              {models.data && !models.data[part.model] && (
+                <p className="w-full text-center text-[11px] text-muted">
+                  Simplified shape: <code className="font-mono">public/models/{part.model}</code> is missing.
+                </p>
+              )}
+            </div>
+          )}
           {headline?.latest && (
             <motion.div
               initial={reduced ? false : { opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ type: "spring", stiffness: 220, damping: 24, delay: 0.2 }}
-              className="absolute top-4 right-2 w-44 rounded-2xl border border-white/60 bg-white/60 p-3 text-center shadow-card backdrop-blur-xl sm:right-8 dark:border-white/10 dark:bg-white/5"
+              className="glass absolute top-4 right-2 w-44 p-3 text-center sm:right-8"
             >
-              <p className="text-xs text-muted">{headline.metric.label}</p>
-              <p className="font-display text-2xl font-light tabular-nums">
-                {formatValue(headline.latest.value, headline.metric)} <span className="font-sans text-xs text-muted">{headline.metric.unit}</span>
-              </p>
+              {/* Counted measurements (steps, active minutes, sleep) show the latest day's total, as elsewhere on the
+                  page, not the last single record. */}
+              {(() => {
+                const daily = headline.metric.aggregation === "sum" ? latestDailyTotal(headline) : null;
+                return (
+                  <>
+                    <p className="text-xs text-muted">
+                      {headline.metric.label}
+                      {daily && <span className="block text-[10px]">{daily.when}</span>}
+                    </p>
+                    <p className="type-metric text-2xl">
+                      {formatValue(daily ? daily.value : headline.latest.value, headline.metric)} <span className="font-sans text-xs text-muted">{headline.metric.unit}</span>
+                    </p>
+                  </>
+                );
+              })()}
               {headline.latest.source === "simulated" && <p className="text-[10px] font-medium text-warn">Simulated demo data</p>}
             </motion.div>
-          )}
-          {models.data && !models.data[part.model] && (
-            <p className="absolute bottom-1 left-1/2 w-max max-w-full -translate-x-1/2 text-center text-[11px] text-muted">
-              Placeholder shape. Add <code className="font-mono">public/models/{part.model}</code> for a detailed model.
-            </p>
           )}
         </div>
 
         <div className="min-w-0">
-          <h1 id="organ-title" className="font-display text-5xl leading-[1.02] font-light tracking-tight sm:text-7xl">
+          <h1 id="organ-title" className="type-display text-5xl sm:text-7xl">
             {part.label}
           </h1>
           <p className="mt-4 max-w-md text-muted">{part.summary}</p>
@@ -156,7 +197,7 @@ function OrganView({ part }: { part: BodyPart }) {
                       : formatValue(item.latest.value, item.metric);
                 return (
                   <div key={t}>
-                    <dd className="font-display text-4xl font-light tracking-tight tabular-nums">
+                    <dd className="type-metric text-4xl">
                       {value} <span className="font-sans text-sm text-muted">{item?.metric.unit}</span>
                     </dd>
                     <dt className="mt-0.5 text-xs text-muted">{t === "systolic_bp" ? "Blood pressure" : (item?.metric.label ?? t)}</dt>
@@ -179,6 +220,8 @@ function OrganView({ part }: { part: BodyPart }) {
         </div>
       </section>
 
+      <About part={part} byType={byType} loading={overview.isLoading} />
+
       <Trends part={part} />
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
@@ -189,8 +232,48 @@ function OrganView({ part }: { part: BodyPart }) {
         </div>
       </div>
 
-      <p className="text-xs text-muted">Informational only. Not a medical diagnosis. The 3D organ is an illustration, not your anatomy.</p>
+      <p className="text-xs text-muted">
+        Informational only. Not a medical diagnosis. {ANATOMY_NOTE} <AnatomyCredit />
+      </p>
     </div>
+  );
+}
+
+/** What the linked measurements are (general information, never a finding) and which of them have data. */
+function About({ part, byType, loading }: { part: BodyPart; byType: Map<string, OverviewItem>; loading: boolean }) {
+  return (
+    <Panel title={`About these readings`} description="General information. It does not describe your health and is not a diagnosis.">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+        <p className="max-w-prose text-sm leading-relaxed">{part.about}</p>
+        <div>
+          <h3 className="type-label mb-2 font-medium">Data availability</h3>
+          {part.metrics.length === 0 ? (
+            <p className="rounded-xl bg-surface px-4 py-3 text-sm font-medium">No data available yet</p>
+          ) : loading ? (
+            <Skeleton className="h-20" />
+          ) : (
+            <ul className="divide-y divide-line text-sm">
+              {part.metrics.map((t) => {
+                const item = byType.get(t);
+                return (
+                  <li key={t} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                    <span>{item?.metric.label ?? t}</span>
+                    {item?.latest ? (
+                      <span className="flex items-center gap-2 text-xs text-muted">
+                        Last reading {formatDateTime(item.latest.measured_at)}
+                        <SourceBadge source={item.latest.source} />
+                      </span>
+                    ) : (
+                      <span className="text-xs text-muted">No readings yet</span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      </div>
+    </Panel>
   );
 }
 
@@ -268,12 +351,12 @@ function Trends({ part }: { part: BodyPart }) {
   );
 }
 
-function statusOf(m: Measurement, thresholds: Threshold[] | undefined): { label: string; tone: "ok" | "warn" | "neutral" } {
+function statusOf(m: Measurement, thresholds: Threshold[] | undefined): { label: string; tone: "ok" | "warn" | "danger" | "neutral" } {
   const t = thresholds?.find((x) => x.metric_type === m.metric_type);
   if (!t || (t.low === null && t.high === null)) return { label: "No threshold", tone: "neutral" };
   if (t.low !== null && m.value < t.low) return { label: "Low", tone: "warn" };
-  if (t.high !== null && m.value > t.high) return { label: "High", tone: "warn" };
-  return { label: "In range", tone: "ok" };
+  if (t.high !== null && m.value > t.high) return { label: "High", tone: "danger" };
+  return { label: "Normal", tone: "ok" };
 }
 
 function Readings({ part }: { part: BodyPart }) {
@@ -334,7 +417,7 @@ function Readings({ part }: { part: BodyPart }) {
       )}
       {metrics.length > 0 && (
         <Link href={`/monitoring?metric=${metrics[0]}#readings`} className="mt-3 inline-block text-sm font-medium text-trace hover:underline">
-          All readings in Health monitoring
+          See all readings
         </Link>
       )}
     </Panel>
@@ -353,7 +436,7 @@ function Reports({ part }: { part: BodyPart }) {
         <Skeleton className="h-24" />
       ) : items.length === 0 ? (
         <EmptyState title="No reports yet">
-          <Link href="/reports" className="text-trace hover:underline">Generate a report</Link>
+          <Link href="/reports" className="text-trace underline underline-offset-2 hover:no-underline">Generate a report</Link>
         </EmptyState>
       ) : (
         <ul className="divide-y divide-line text-sm">
@@ -448,7 +531,7 @@ function ModelRow({ id, ev }: { id: "anomaly" | "har" | "fall"; ev: Evaluations 
         {stats.map((s) => (
           <div key={s.label}>
             <dt className="text-[11px] text-muted">{s.label}</dt>
-            <dd className="font-display text-lg font-light tabular-nums">{s.value}</dd>
+            <dd className="font-display text-lg font-semibold tabular-nums">{s.value}</dd>
           </div>
         ))}
       </dl>
@@ -471,7 +554,7 @@ export function BodyIndex() {
                 <span aria-hidden className="size-2 rounded-full" style={{ background: p.color }} />
                 {p.metrics.length ? `${p.metrics.filter((m) => m !== "diastolic_bp").length} measurement${p.metrics.length > 1 ? "s" : ""}` : "No data available yet"}
               </span>
-              <span className="mt-6 font-display text-3xl font-light tracking-tight">{p.label}</span>
+              <span className="mt-6 font-display text-3xl font-semibold tracking-tight">{p.label}</span>
               {first?.latest ? (
                 <span className="mt-2 flex items-end justify-between gap-2">
                   <span className="text-sm">

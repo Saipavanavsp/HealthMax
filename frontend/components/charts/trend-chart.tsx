@@ -6,6 +6,7 @@ import {
   CartesianGrid,
   ComposedChart,
   Line,
+  ReferenceArea,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
@@ -44,7 +45,7 @@ function ChartTooltip({ active, payload, trend }: TooltipContentProps<number, st
   const m = trend.metric;
   const isSum = m.aggregation === "sum";
   return (
-    <div className="rounded-md border border-line bg-bg px-3 py-2 text-sm shadow-sm">
+    <div className="rounded-xl border border-line bg-bg px-3 py-2 text-sm shadow-card">
       <p className="font-medium">{longDayFmt.format(asDate(row.date))}</p>
       {row.count === 0 ? (
         <p className="text-muted">No readings</p>
@@ -115,6 +116,16 @@ export function TrendChart({ trend, height = "h-72" }: { trend: TrendResponse; h
             cursor={isSum ? { fill: "var(--chart-grid)", opacity: 0.6 } : { stroke: "var(--muted)", strokeWidth: 1 }}
             isAnimationActive={false}
           />
+          {/* Coloured zones from the patient's own highlight thresholds (informational, not clinical limits). */}
+          {!isSum && (low !== null || high !== null) && (
+            <ReferenceArea y1={low ?? domain[0]} y2={high ?? domain[1]} fill="var(--zone-ok)" fillOpacity={0.09} stroke="none" ifOverflow="hidden" />
+          )}
+          {!isSum && high !== null && high < domain[1] && (
+            <ReferenceArea y1={high} y2={domain[1]} fill="var(--zone-high)" fillOpacity={0.08} stroke="none" ifOverflow="hidden" />
+          )}
+          {!isSum && low !== null && low > domain[0] && (
+            <ReferenceArea y1={domain[0]} y2={low} fill="var(--zone-low)" fillOpacity={0.09} stroke="none" ifOverflow="hidden" />
+          )}
           {low !== null && (
             <ReferenceLine
               y={low}
@@ -136,6 +147,7 @@ export function TrendChart({ trend, height = "h-72" }: { trend: TrendResponse; h
           ) : (
             <>
               <Area
+                type="monotone"
                 dataKey="range"
                 stroke="none"
                 fill="var(--chart-band)"
@@ -145,9 +157,10 @@ export function TrendChart({ trend, height = "h-72" }: { trend: TrendResponse; h
                 activeDot={false}
               />
               <Line
+                type="monotone"
                 dataKey="value"
                 stroke={line}
-                strokeWidth={2}
+                strokeWidth={2.25}
                 strokeLinejoin="round"
                 strokeLinecap="round"
                 connectNulls={false}
@@ -170,7 +183,16 @@ export function TrendChart({ trend, height = "h-72" }: { trend: TrendResponse; h
         </>
       )}
       {(low !== null || high !== null) && (
-        <span className="inline-flex items-center gap-1.5"><span aria-hidden className="w-4 border-t border-dashed border-muted" /> Your highlight thresholds (informational)</span>
+        <>
+          <span className="inline-flex items-center gap-1.5"><span aria-hidden className="w-4 border-t border-dashed border-muted" /> Your highlight thresholds (informational)</span>
+          {!isSum && (
+            <span className="inline-flex items-center gap-1.5">
+              <span aria-hidden className="h-2.5 w-2.5 rounded-sm" style={{ background: "var(--zone-ok)", opacity: 0.5 }} /> within
+              <span aria-hidden className="ml-1 h-2.5 w-2.5 rounded-sm" style={{ background: "var(--zone-high)", opacity: 0.5 }} /> above
+              <span aria-hidden className="ml-1 h-2.5 w-2.5 rounded-sm" style={{ background: "var(--zone-low)", opacity: 0.5 }} /> below
+            </span>
+          )}
+        </>
       )}
       <span>Gaps are days without readings.</span>
     </figcaption>

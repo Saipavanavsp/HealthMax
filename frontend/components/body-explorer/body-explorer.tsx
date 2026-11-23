@@ -7,12 +7,15 @@ import { useRef, useState, useSyncExternalStore } from "react";
 import { AnatomyFigure } from "@/components/anatomy/anatomy-figure";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/panel";
+import { Segmented } from "@/components/ui/segmented";
 import { cn } from "@/lib/utils";
 import type { Quality } from "./body-scene";
 import { DetailPanel, MetricGlassCard, PartListView } from "./detail-panel";
 import { detectGpu, noopSubscribe, type GpuTier } from "./gpu";
 import { BODY_MODEL, PARTS, partById, type PartId } from "./parts";
 import { useBodyData, useModelFiles } from "./use-body-data";
+import { useViewer } from "./use-viewer";
+import { ANATOMY_NOTE, AnatomyCredit, ModelStatusNote, ViewerToolbar } from "./viewer-controls";
 
 // The 3D canvas (three.js + react-three-fiber) is the heaviest module on the page: load it only on the client,
 // only when the explorer renders, with a visible loading state.
@@ -54,6 +57,7 @@ export function BodyExplorer() {
   const [selected, setSelected] = useState<PartId | null>(null);
   const [hovered, setHovered] = useState<PartId | null>(null);
   const [view, setView] = useState<"3d" | "list">("3d");
+  const [side, setSide] = useState<"front" | "back">("front");
   const hotspots = useRef<Partial<Record<PartId, HTMLElement | null>>>({});
   // null during server render; the real answer once on the client.
   // null during server render; afterwards none / software / hardware (see gpu.ts).
@@ -65,30 +69,48 @@ export function BodyExplorer() {
   const part = selected ? partById(selected) : null;
   const cardMetrics = (part ? part.metrics.filter((m) => m !== "diastolic_bp") : [...DEFAULT_CARDS]).slice(0, 3);
   const missing = models.data ? [BODY_MODEL, ...PARTS.map((p) => p.model)].filter((f) => !models.data[f]) : [];
+  // Toolbar, reset and loading status; the file followed is the selected organ's detailed model, or the body.
+  const viewer = useViewer(part && models.data?.[BODY_MODEL] ? part.model : BODY_MODEL);
+  const subject = part ? `the ${part.label.toLowerCase()}` : "the body";
+  const resetView = () => {
+    setSelected(null);
+    viewer.reset();
+  };
 
   return (
-    <section aria-labelledby="body-explorer-heading" className="relative overflow-hidden rounded-3xl border border-line bg-bg shadow-card">
+    <section aria-labelledby="body-explorer-heading" className="card relative overflow-hidden">
       <div className="flex flex-wrap items-start justify-between gap-3 px-5 pt-5 sm:px-6">
         <div>
-          <h2 id="body-explorer-heading" className="text-xl font-normal tracking-tight">Body explorer</h2>
+          <h2 id="body-explorer-heading" className="type-title text-2xl">3D body</h2>
           <p className="max-w-xl text-sm text-muted">
             {view === "3d" ? "Drag to rotate. Select a part to see the readings linked to it." : "Every part and its readings, as a list."}
           </p>
         </div>
-        <div className="flex gap-2">
-          {selected && view === "3d" && (
-            <Button variant="ghost" size="sm" onClick={() => setSelected(null)}>
+        <div className="flex flex-wrap gap-2">
+          {view === "3d" && webgl && (
+            <Button variant="ghost" size="sm" onClick={resetView}>
               <RotateCcw className="size-3.5" aria-hidden /> Reset view
             </Button>
           )}
-          <div role="group" aria-label="Display as" className="flex rounded-full bg-surface p-1">
-            <button type="button" aria-pressed={view === "3d"} onClick={() => setView("3d")} className={cn("inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-xs whitespace-nowrap", view === "3d" ? "bg-bg font-medium shadow-card" : "text-muted")}>
-              <Box className="size-3.5" aria-hidden /> 3D view
-            </button>
-            <button type="button" aria-pressed={view === "list"} onClick={() => setView("list")} className={cn("inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-xs whitespace-nowrap", view === "list" ? "bg-bg font-medium shadow-card" : "text-muted")}>
-              <List className="size-3.5" aria-hidden /> List view
-            </button>
-          </div>
+          {view === "3d" && webgl && (
+            <Segmented
+              kind="toggle"
+              label="Side shown"
+              options={[{ value: "front", label: "Front" }, { value: "back", label: "Back" }]}
+              value={side}
+              onChange={(v) => { setSide(v); setSelected(null); }}
+            />
+          )}
+          <Segmented
+            kind="toggle"
+            label="Display as"
+            options={[
+              { value: "3d", label: <><Box className="size-3.5" aria-hidden /> 3D view</> },
+              { value: "list", label: <><List className="size-3.5" aria-hidden /> List view</> },
+            ]}
+            value={view}
+            onChange={setView}
+          />
         </div>
       </div>
 
@@ -103,9 +125,11 @@ export function BodyExplorer() {
           <div className="relative min-h-88 overflow-hidden rounded-2xl bg-surface sm:min-h-120 lg:min-h-144">
             {/* Soft light behind the figure */}
             <div aria-hidden className="pointer-events-none absolute inset-x-[15%] top-[10%] bottom-[5%] rounded-full bg-mist/30 blur-3xl" />
+            {/* A labelled group, not an image: it contains the part buttons, which must stay reachable. */}
             <div
               className="absolute inset-0"
-              role="img"
+              data-model-status={models.data?.[BODY_MODEL] ? (viewer.status ?? "loading") : "missing"}
+              role="group"
               aria-label={`3D body model${part ? `, ${part.label} selected` : ""}. Use the buttons on each part, or the list view, to choose a part.`}
             >
               {webgl === false ? (
@@ -115,7 +139,9 @@ export function BodyExplorer() {
                 </div>
               ) : webgl && models.data ? (
                 <>
+                  <div role="img" aria-label="Illustration of a human body with its organs. It is not your anatomy." className="absolute inset-0">
                   <BodyScene
+                    key={viewer.attempt}
                     selected={selected}
                     hovered={hovered}
                     onSelect={setSelected}
@@ -123,8 +149,17 @@ export function BodyExplorer() {
                     quality={quality}
                     models={models.data}
                     reducedMotion={reducedMotion}
+                    view={side}
                     hotspots={hotspots}
+                    command={viewer.command}
+                    resetToken={viewer.resetToken}
+                    onStatus={viewer.setStatus}
                   />
+                  </div>
+                  <div className="absolute right-3 bottom-3 z-10 flex flex-col items-end gap-2">
+                    <ModelStatusNote status={viewer.status} subject={subject} onRetry={viewer.retry} />
+                    <ViewerToolbar subject={subject} onCommand={viewer.send} onReset={resetView} />
+                  </div>
                   {/* Keyboard- and screen-reader-reachable buttons, moved over each part by the scene. */}
                   <div className="pointer-events-none absolute inset-0 overflow-hidden">
                     {PARTS.map((p) => (
@@ -142,7 +177,7 @@ export function BodyExplorer() {
                         onPointerEnter={() => setHovered(p.id)}
                         onPointerLeave={() => setHovered(null)}
                         style={{ visibility: "hidden" }}
-                        className="pointer-events-auto absolute top-0 left-0 flex size-6 items-center justify-center rounded-full border border-white/80 bg-white/35 shadow-sm backdrop-blur-sm transition-[scale] hover:scale-125 focus-visible:scale-125 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-pressed:bg-white"
+                        className="pointer-events-auto absolute top-0 left-0 flex size-6 items-center justify-center rounded-full border border-white/80 bg-white/35 shadow-card backdrop-blur-sm transition-[scale] hover:scale-125 focus-visible:scale-125 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-pressed:bg-white"
                       >
                         <span aria-hidden className="size-1.5 rounded-full bg-accent" />
                       </button>
@@ -196,10 +231,11 @@ export function BodyExplorer() {
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-5 py-3 text-xs text-muted sm:px-6">
-        <span>Informational only. Not a medical diagnosis. The 3D figure is an illustration, not your anatomy.</span>
+        <span>Informational only. Not a medical diagnosis. {ANATOMY_NOTE}</span>
+        <AnatomyCredit className="basis-full" />
         {missing.length > 0 && (
-          <span title={`Add licensed files to frontend/public/models/: ${missing.join(", ")}`}>
-            Placeholder shapes shown. Add models to <code className="font-mono">public/models/</code>: {missing.join(", ")}
+          <span title={`Missing from frontend/public/models/: ${missing.join(", ")}`}>
+            Simplified shapes shown where a model file is missing: <code className="font-mono">{missing.join(", ")}</code>
           </span>
         )}
       </div>

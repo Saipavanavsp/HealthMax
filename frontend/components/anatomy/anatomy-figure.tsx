@@ -205,7 +205,7 @@ export function AnatomyFigure({ items }: { items: OverviewItem[] }) {
                     {i.latest && <SourceBadge source={i.latest.source} />}
                   </dt>
                   <dd className="mt-0.5">
-                    <span className="font-display text-2xl font-light tabular-nums">{i.latest ? value : "—"}</span>{" "}
+                    <span className="font-display text-2xl font-semibold tabular-nums">{i.latest ? value : "—"}</span>{" "}
                     <span className="text-xs text-muted">{i.metric.unit}</span>
                     {i.latest && <span className="block text-xs text-muted">{formatDateTime(i.latest.measured_at)}</span>}
                   </dd>

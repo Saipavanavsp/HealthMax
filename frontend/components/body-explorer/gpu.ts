@@ -27,3 +27,13 @@ export function detectGpu(): GpuTier {
 }
 
 export const noopSubscribe = () => () => {};
+
+const MOBILE_QUERY = "(max-width: 767px)";
+
+/** Phone-sized viewport (matchMedia subscription and snapshot for useSyncExternalStore). */
+export function subscribeMobile(cb: () => void) {
+  const m = window.matchMedia(MOBILE_QUERY);
+  m.addEventListener("change", cb);
+  return () => m.removeEventListener("change", cb);
+}
+export const isMobileViewport = () => window.matchMedia(MOBILE_QUERY).matches;

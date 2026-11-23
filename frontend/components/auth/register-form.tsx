@@ -63,7 +63,7 @@ export function RegisterForm() {
           <label
             key={r.value}
             className={cn(
-              "flex cursor-pointer gap-3 rounded-md border px-3 py-2.5 text-sm",
+              "flex cursor-pointer gap-3 rounded-xl border px-3 py-2.5 text-sm",
               role === r.value ? "border-trace bg-trace/5" : "border-line hover:bg-surface",
             )}
           >
