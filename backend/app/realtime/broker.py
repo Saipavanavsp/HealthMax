@@ -42,6 +42,9 @@ class Subscriber:
     queue: asyncio.Queue[dict[str, Any]] = field(default_factory=lambda: asyncio.Queue(_QUEUE_SIZE))
     patient_ids: set[str] = field(default_factory=set)
     dropped: int = 0
+    # Bumped (under _lock) whenever the broker changes patient_ids; a database re-read started before a change is
+    # discarded instead of overwriting it (see set_patients).
+    access_version: int = 0
 
     def accepts(self, ev: dict[str, Any]) -> bool:
         if str(self.user_id) in ev.get("users", ()):
@@ -61,8 +64,52 @@ _subscribers: set[Subscriber] = set()
 _redis_task: asyncio.Task[None] | None = None
 
 
+def _apply_access_change(ev: dict[str, Any]) -> None:
+    """A committed care-team grant or revocation updates the member's open subscriptions *before* any later event is
+    filtered (caller holds ``_lock``). Without this, a reading saved right after a grant was filtered against the old
+    patient set and silently dropped, because the stream re-reads access only after it has processed the
+    ``care_team`` event (PR #1 CI, 2026-11-24). The event is server-generated after the commit; the stream still
+    re-reads the authoritative set from the database on ``care_team`` and every 30 s."""
+    access = ev.get("access")
+    if ev.get("type") != "care_team" or not isinstance(access, dict):
+        return
+    member, patient = str(access.get("member")), str(access.get("patient"))
+    for s in _subscribers:
+        if str(s.user_id) == member:
+            if access.get("granted") is True:
+                s.patient_ids = {*s.patient_ids, patient}
+            else:
+                s.patient_ids = {p for p in s.patient_ids if p != patient}
+            s.access_version += 1
+
+
+def set_patients(sub: Subscriber, patients: set[str], read_at_version: int) -> bool:
+    """Store a database read of the accessible patients, unless access changed while it was being read (then the
+    caller reads again). Prevents a stale read from re-adding a patient whose access was just revoked."""
+    with _lock:
+        if sub.access_version != read_at_version:
+            return False
+        sub.patient_ids = patients
+        return True
+
+
+def _resync_all() -> None:
+    """After the Redis listener reconnects: events published while it was away (a revocation among them) are lost,
+    because pub/sub does not buffer. Fail closed: every subscription stops receiving patient events and is told to
+    re-read its access from the database (the stream does this on ``care_team``)."""
+    with _lock:
+        subs = list(_subscribers)
+        for s in subs:
+            s.patient_ids = set()
+            s.access_version += 1
+    for s in subs:
+        with contextlib.suppress(RuntimeError):
+            s.loop.call_soon_threadsafe(s.offer, {"type": "care_team", "users": [str(s.user_id)], "resync": True})
+
+
 def _fan_out(ev: dict[str, Any]) -> None:
     with _lock:
+        _apply_access_change(ev)
         subs = [s for s in _subscribers if s.accepts(ev)]
     for s in subs:
         with contextlib.suppress(RuntimeError):  # loop closed
@@ -112,11 +159,15 @@ def _after_rollback(session: Session) -> None:
 async def _redis_listener(url: str) -> None:
     import redis.asyncio as aioredis
 
+    reconnecting = False
     while True:
+        client = aioredis.Redis.from_url(url)
+        pubsub = client.pubsub()
         try:
-            client = aioredis.Redis.from_url(url)
-            pubsub = client.pubsub()
             await pubsub.subscribe(CHANNEL)
+            if reconnecting:
+                _resync_all()
+                log.info("realtime.redis_listener_resubscribed")
             async for msg in pubsub.listen():
                 if msg.get("type") == "message":
                     with contextlib.suppress(ValueError, TypeError):
@@ -125,7 +176,13 @@ async def _redis_listener(url: str) -> None:
             raise
         except Exception as exc:  # noqa: BLE001 - reconnect after a pause
             log.warning("realtime.redis_listener_error", error_type=type(exc).__name__)
-            await asyncio.sleep(2)
+        finally:  # close the connection on errors and on cancellation (shutdown), so none is left subscribed
+            with contextlib.suppress(Exception):
+                await pubsub.aclose()
+            with contextlib.suppress(Exception):
+                await client.aclose()
+        reconnecting = True
+        await asyncio.sleep(2)
 
 
 def _ensure_listener() -> None:

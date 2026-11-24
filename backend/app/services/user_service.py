@@ -145,7 +145,20 @@ def _care_team_changed(db: Session, rel: CareRelationship) -> None:
     """Both people's open live streams refresh which patients they may follow (access changes apply at once)."""
     from app.realtime.broker import queue_event
 
-    queue_event(db, {"type": "care_team", "users": [rel.patient_id, rel.member_id], "status": rel.status.value})
+    queue_event(
+        db,
+        {
+            "type": "care_team",
+            "users": [rel.patient_id, rel.member_id],
+            "status": rel.status.value,
+            # Server-side routing data for the broker (applied before later events are filtered); not sent to clients.
+            "access": {
+                "member": str(rel.member_id),
+                "patient": str(rel.patient_id),
+                "granted": rel.status is RelationshipStatus.ACTIVE,
+            },
+        },
+    )
 
 
 def revoke_care_relationship(db: Session, user: User, relationship_id: uuid.UUID, ctx: RequestContext) -> None:

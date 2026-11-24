@@ -194,27 +194,115 @@ def test_stream_delivers_only_authorised_events(api: Api, client: TestClient, ma
     assert client.get("/api/v1/stream").status_code == 401
 
 
+def _collect_until(
+    client: TestClient, h: dict[str, str], deadline_s: float, action: Any, done: Any
+) -> list[tuple[str, dict[str, Any]]]:
+    """Like _collect, but stops once ``done(events)`` is true; the stream's own ``max_seconds`` is the deadline."""
+    events: list[tuple[str, dict[str, Any]]] = []
+    timer = threading.Timer(0.6, action)
+    with client.stream("GET", "/api/v1/stream", headers=h, params={"max_seconds": deadline_s}) as r:
+        assert r.status_code == 200
+        timer.start()
+        kind = None
+        for line in r.iter_lines():
+            if line.startswith("event: "):
+                kind = line[7:]
+            elif line.startswith("data: ") and kind:
+                events.append((kind, json.loads(line[6:])))
+                if kind == "bye" or done(events):
+                    break
+    timer.join()
+    return events
+
+
 def test_stream_follows_access_changes_immediately(api: Api, client: TestClient, make_client: Any) -> None:
+    """A reading saved right after access is granted reaches the caregiver's already-open stream, after the
+    care_team event. PR #1 CI (2026-11-24): on a slow runner the reading's event was filtered against the old patient
+    set and dropped; fixed in the broker (see test_broker_applies_access_changes_before_later_events)."""
     ph, patient = _auth(api, "p@example.org")
     cg_h, _ = _auth(api, "cg@example.org", "caregiver")
     writer = make_client()
+    results: dict[str, Any] = {}
 
     def act() -> None:  # the caregiver's stream is already open when access is granted
         r = writer.post(
             "/api/v1/users/me/care-team", headers=ph, json={"email": "cg@example.org", "relationship_type": "caregiver"}
         )
-        assert r.status_code == 201
-        writer.post(
+        results["grant"] = r.status_code
+        m = writer.post(
             "/api/v1/health/measurements",
             headers=ph,
             json={"metric_type": "heart_rate", "value": 70, "measured_at": datetime.now(UTC).isoformat()},
         )
+        results["measurement"] = (m.status_code, m.json().get("id") if m.status_code == 201 else m.text[:200])
 
-    events = _collect(client, cg_h, 2.5, act)
+    events = _collect_until(client, cg_h, 15.0, act, lambda ev: any(k == "measurements" for k, _ in ev))
     kinds = [k for k, _ in events]
-    assert "care_team" in kinds and "measurements" in kinds
-    assert kinds.index("care_team") < kinds.index("measurements")
-    assert next(d for k, d in events if k == "measurements")["patient_id"] == patient["id"]
+    # The actions themselves succeeded and the reading was stored (otherwise no event is expected).
+    assert results.get("grant") == 201, results
+    assert results.get("measurement", (None,))[0] == 201, results
+    stored = writer.get("/api/v1/health/measurements", headers=ph, params={"metric_type": "heart_rate"}).json()
+    assert any(i["id"] == results["measurement"][1] for i in stored["items"]), stored
+    diag = f"events={kinds} results={results}"
+    assert "care_team" in kinds and "measurements" in kinds, diag
+    assert kinds.index("care_team") < kinds.index("measurements"), diag
+    assert next(d for k, d in events if k == "measurements")["patient_id"] == patient["id"], diag
+    # Broker routing data never reaches the browser.
+    assert all("access" not in d for k, d in events if k == "care_team"), diag
+
+
+def test_broker_applies_access_changes_before_later_events() -> None:
+    """Deterministic regression (no timing): a grant is applied to the member's subscription during fan-out, so an
+    event published immediately afterwards is delivered; a revocation is applied the same way, so it is not."""
+    import asyncio
+
+    member, patient = uuid.uuid4(), uuid.uuid4()
+    grant = {"type": "care_team", "users": [str(patient), str(member)], "status": "active",
+             "access": {"member": str(member), "patient": str(patient), "granted": True}}  # fmt: skip
+    revoke = {**grant, "status": "revoked", "access": {**grant["access"], "granted": False}}
+    reading = {"type": "measurements", "patient_id": str(patient), "count": 1}
+
+    async def run() -> tuple[list[str], list[str]]:
+        async with broker.subscribe(member) as sub:
+            assert sub.patient_ids == set()
+            broker._fan_out(grant)
+            broker._fan_out(reading)  # published before the stream could re-read access
+            await asyncio.sleep(0.05)
+            first = [sub.queue.get_nowait()["type"] for _ in range(sub.queue.qsize())]
+            broker._fan_out(revoke)
+            broker._fan_out(reading)
+            await asyncio.sleep(0.05)
+            second = [sub.queue.get_nowait()["type"] for _ in range(sub.queue.qsize())]
+            return first, second
+
+    first, second = asyncio.run(run())
+    assert first == ["care_team", "measurements"]
+    assert second == ["care_team"]  # after revocation the reading is no longer delivered
+
+
+def test_a_stale_access_read_cannot_undo_a_revocation() -> None:
+    """The stream re-reads access from the database in a worker thread. If a revocation is applied by the broker while
+    that read is in flight, the (older) result must not be stored, or the revoked patient would be re-added."""
+    import asyncio
+
+    member, patient = uuid.uuid4(), uuid.uuid4()
+    grant = {"type": "care_team", "users": [str(patient), str(member)], "status": "active",
+             "access": {"member": str(member), "patient": str(patient), "granted": True}}  # fmt: skip
+    revoke = {**grant, "status": "revoked", "access": {**grant["access"], "granted": False}}
+
+    async def run() -> tuple[bool, set[str], bool, set[str]]:
+        async with broker.subscribe(member) as sub:
+            broker._fan_out(grant)
+            version = sub.access_version  # a database read starts here, seeing the grant ...
+            broker._fan_out(revoke)  # ... and the revocation is applied before the read is stored
+            stale_stored = broker.set_patients(sub, {str(patient)}, version)
+            after_stale = set(sub.patient_ids)
+            fresh_stored = broker.set_patients(sub, set(), sub.access_version)  # the re-read
+            return stale_stored, after_stale, fresh_stored, set(sub.patient_ids)
+
+    stale_stored, after_stale, fresh_stored, final = asyncio.run(run())
+    assert stale_stored is False and after_stale == set()
+    assert fresh_stored is True and final == set()
 
 
 def test_stream_ends_when_the_session_ends(api: Api, client: TestClient) -> None:

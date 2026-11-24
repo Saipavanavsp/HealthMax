@@ -87,14 +87,26 @@ async def stream(
         raise RateLimitedError("Too many open live connections. Close another tab and try again.")
     deadline = min(expires_at, time.time() + (max_seconds or 3600))
 
+    async def refresh(sub: broker.Subscriber) -> bool:
+        """Re-read the accessible patients. If a grant or revocation was applied by the broker during the read, the
+        read may predate it: read again rather than overwrite (a stale read could re-add a revoked patient)."""
+        while True:
+            version = sub.access_version
+            ok, patients = await run_in_threadpool(_state, user_id, session_id)
+            if not ok:
+                return False
+            if broker.set_patients(sub, patients, version):
+                return True
+
     async def events() -> AsyncIterator[str]:
-        ok, patients = await run_in_threadpool(_state, user_id, session_id)
-        if not ok:
-            yield _sse("bye", {"reason": "session_ended"})
-            return
+        # Subscribe before reading access, so no grant or revocation can fall between the two; until the read is
+        # stored the subscription has no patients (fail closed).
         async with broker.subscribe(user_id) as sub:
-            sub.patient_ids = patients
-            yield _sse("ready", {"patients": len(patients), "reconnect_after_s": round(deadline - time.time())})
+            if not await refresh(sub):
+                yield _sse("bye", {"reason": "session_ended"})
+                return
+            n = len(sub.patient_ids)
+            yield _sse("ready", {"patients": n, "reconnect_after_s": round(deadline - time.time())})
             last_check = last_beat = time.monotonic()
             while time.time() < deadline:
                 if await request.is_disconnected():
@@ -106,17 +118,17 @@ async def stream(
                 if ev is not None:
                     kind = str(ev.get("type", "message"))
                     if kind == "care_team":  # access granted or revoked: re-read the accessible patients now
-                        ok, sub.patient_ids = await run_in_threadpool(_state, user_id, session_id)
+                        ok = await refresh(sub)
                         last_check = time.monotonic()
                         if not ok:
                             yield _sse("bye", {"reason": "session_ended"})
                             return
-                    yield _sse(kind, {k: v for k, v in ev.items() if k not in ("type", "users")})
+                    # "access" is broker routing data (care-team changes), never sent to the browser.
+                    yield _sse(kind, {k: v for k, v in ev.items() if k not in ("type", "users", "access")})
                 now = time.monotonic()
                 if now - last_check > RECHECK_S:
                     last_check = now
-                    ok, sub.patient_ids = await run_in_threadpool(_state, user_id, session_id)
-                    if not ok:
+                    if not await refresh(sub):
                         yield _sse("bye", {"reason": "session_ended"})
                         return
                 if now - last_beat > HEARTBEAT_S:

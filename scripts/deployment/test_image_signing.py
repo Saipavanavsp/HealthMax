@@ -31,8 +31,19 @@ TRIVY = "aquasec/trivy:0.69.3@sha256:bcc376de8d77cfe086a917230e818dc9f8528e3c852
 ALPINE = "alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
 NET, INTERNAL, REG, PORT = "p9-sign", "p9-sign-internal", "p9-registry", "5005"
 VERIFY = [sys.executable, str(REPO / "scripts" / "deployment" / "verify_image.py")]
-EXPECTED = 13
+POSIX = hasattr(os, "getuid")
+EXPECTED = 14 if POSIX else 13  # + the Linux/macOS key-privacy check
 results: list[bool] = []
+
+
+def as_runner() -> list[str]:
+    """Run key-handling containers as the invoking user (PR #1 CI: the cosign image's non-root default user could not
+    read the 0700 temporary key directory on the Linux runner: `stat cosign.key: permission denied`). This keeps the
+    directory private instead of widening its permissions, and never runs the container as root. Windows / Docker
+    Desktop bind mounts do not apply Unix permissions, so nothing changes there."""
+    if not POSIX:
+        return []
+    return ["--user", f"{os.getuid()}:{os.getgid()}", "-e", "HOME=/tmp"]
 
 
 def sh(
@@ -60,6 +71,7 @@ def cosign(keys: Path, env: dict, *args: str) -> subprocess.CompletedProcess:
         "--rm",
         "--network",
         INTERNAL,
+        *as_runner(),
         "-e",
         "COSIGN_PASSWORD",
         "-v",
@@ -118,6 +130,7 @@ def main() -> int:
                 "--rm",
                 "--network",
                 "none",
+                *as_runner(),
                 "-e",
                 "COSIGN_PASSWORD",
                 "-v",
@@ -127,6 +140,15 @@ def main() -> int:
                 COSIGN,
                 "generate-key-pair",
                 env=env,
+            )
+            (d / "cosign.pub").chmod(0o644)  # the PUBLIC key is mounted read-only into the verifier container
+        if POSIX:
+            want = [(keys, 0o700), (keys / "cosign.key", 0o600), (wrong, 0o700), (wrong / "cosign.key", 0o600)]
+            got = [(str(p), oct(p.stat().st_mode & 0o777), oct(m)) for p, m in want]
+            expect(
+                "disposable keys stay private (directory 0700, private key 0600) and containers never run as root",
+                all(have == exp for _, have, exp in got) and os.getuid() != 0,
+                str(got),
             )
         signed = push("healthmax-backup-tools:local", "healthmax-backup-tools:test")
         sig_only = push("healthmax-proxy:local", "healthmax-proxy:test")

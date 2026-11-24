@@ -73,9 +73,17 @@ jobs:
           POSTGRES_DB: healthmax_test
         ports: ["5432:5432"]
         options: >-
-          --health-cmd "pg_isready -U healthmax" --health-interval 5s --health-timeout 3s --health-retries 20
+          --health-cmd "pg_isready -U healthmax -d healthmax_test" --health-interval 5s --health-timeout 3s --health-retries 20
+      # Real Redis for the live-event broker integration tests (app/tests/test_realtime_redis.py); same image as
+      # docker-compose.yml. Runner-local and disposable, so no password.
+      redis:
+        image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 20
     env:
       PG_URL: postgresql+psycopg://healthmax:ci-only-password@localhost:5432/healthmax_test
+      TEST_REDIS_URL: redis://localhost:6379/15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

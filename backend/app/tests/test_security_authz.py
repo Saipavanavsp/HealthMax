@@ -325,6 +325,8 @@ def test_production_configuration_guard() -> None:
         environment="production",
         require_verified_professionals=True,  # type: ignore[arg-type]
         redis_url="rediss://:pw@redis.example.org:6380/0",
+        # Explicit: never inherit the test process's DATABASE_URL (CI's placeholder password is rightly refused).
+        database_url="postgresql+psycopg://healthmax_app:synthetic-db-pw-8Wm@db.internal/healthmax",  # gitleaks:allow
         allowed_hosts="api.example.org",
         metrics_token="m" * 32,  # type: ignore[arg-type]
         **base,

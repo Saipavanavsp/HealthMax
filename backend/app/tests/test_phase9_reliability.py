@@ -15,16 +15,43 @@ _DEPLOYED = {
     "cors_origins": "https://app.example.org",
     "require_verified_professionals": True,
     "redis_url": "rediss://:synthetic-redis-pw-7Tz@redis.internal:6380/0",  # gitleaks:allow - synthetic test value
+    # Explicit, like REDIS_URL: otherwise DATABASE_URL is inherited from the test process (PR #1 CI: CI's
+    # "ci-only-password" is a placeholder the validator rightly refuses, so these tests failed only on GitHub).
+    "database_url": "postgresql+psycopg://healthmax_app:synthetic-db-pw-3Kd@db.internal/healthmax",  # gitleaks:allow
     "allowed_hosts": "api.healthmax.internal",
     "metrics_token": "t" * 32,
     "jwt_secret_key": "k" * 48,
 }
+
+_CI_PLACEHOLDER_DB = "postgresql+psycopg://healthmax:ci-only-password@localhost:5432/healthmax_test"  # gitleaks:allow
 
 
 @pytest.mark.parametrize("environment", ["staging", "production"])
 def test_deployed_environments_accept_complete_configuration(environment: str) -> None:
     s = Settings(environment=environment, **_DEPLOYED)  # type: ignore[arg-type]
     assert s.is_deployed and s.allowed_host_list == ["api.healthmax.internal"]
+
+
+@pytest.mark.parametrize(
+    "ambient",
+    [_CI_PLACEHOLDER_DB, "sqlite://", "postgresql+psycopg://healthmax:5f0c9a7e2b14d3@localhost:5432/healthmax_test"],
+)
+def test_deployed_validation_is_independent_of_the_test_database_url(
+    monkeypatch: pytest.MonkeyPatch, ambient: str
+) -> None:
+    """Same outcome whatever DATABASE_URL the test process provides (CI placeholder, SQLite, a valid local URL)."""
+    monkeypatch.setenv("DATABASE_URL", ambient)
+    assert Settings(environment="staging", **_DEPLOYED).is_deployed  # type: ignore[arg-type]
+
+
+def test_inherited_placeholder_database_password_is_still_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The validator is not weakened: without an explicit URL, a placeholder password from the environment fails."""
+    monkeypatch.setenv("DATABASE_URL", _CI_PLACEHOLDER_DB)
+    without_db = {k: v for k, v in _DEPLOYED.items() if k != "database_url"}
+    with pytest.raises(ValidationError) as e:
+        Settings(environment="production", **without_db)  # type: ignore[arg-type]
+    msg = str(e.value).split("[type=")[0]
+    assert "DATABASE_URL password" in msg and "ci-only-password" not in msg
 
 
 def test_placeholder_secrets_are_rejected_by_name_without_echoing_values() -> None:
