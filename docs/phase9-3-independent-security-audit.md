@@ -406,3 +406,33 @@ cases are covered through the readiness metric (`dependency_up`).
 
 The local dev stack was rebuilt (frontend and backend images) and node-exporter was re-pinned. No test assertion was
 weakened. The one relabelled test case corrected a mislabel in my own new test.
+
+## Correction (Phase 10, 2026-11-23): P93-02 was a severity re-rating, not a dropped advisory
+
+The Phase 9.3 conclusion in P93-02 ("the Trivy database stopped reporting CVE-2026-97054; scanner false negative";
+"true HIGH counts" 33 / 4 / 4 / 6) is **wrong**, and is corrected here.
+
+* **What happened:**
+  * A full-severity re-scan with the same pinned Trivy 0.69.3 still reports CVE-2026-97054 in Grafana, Prometheus,
+    Alertmanager, cosign and pgvector's `gosu`.
+  * On 2026-11-19 the record was **HIGH**, with no CVSS. It is now **MEDIUM** (Red Hat CVSS 3 score 5.9).
+  * The Phase 9.x scans keep only HIGH and CRITICAL, so the re-rating made the finding disappear from those reports.
+* **Independent check:**
+  * New `scripts/security/go_stdlib_crosscheck.py` reads each binary's Go version and queries OSV.
+  * Against unfiltered Trivy reports it finds **0 gaps** across all 9 images.
+  * Against the HIGH-only reports it "finds" the re-rated advisory (and every MEDIUM/LOW one), which is exactly how the
+    misreading arose.
+* **Corrected counts (HIGH, current rating):**
+  * Grafana 13.2.6: 19 (+ CVE-2026-97054 as MEDIUM);
+  * Prometheus: 2; Alertmanager: 2;
+  * cosign: 5.
+
+  The scanner numbers of 2026-11-23 are right. The advisory still applies (DoS-class, HTTP/1 servers), now rated
+  MEDIUM.
+* **Process fix:**
+  * the weekly `security-rescan.yml` now keeps all severities and shows MEDIUM counts, so a re-rating is visible as a
+    change;
+  * it derives its image list from the repository's pins (it had kept SeaweedFS 4.53 and node-exporter 1.12.1 after
+    both were upgraded);
+  * it runs the OSV cross-check;
+  * test: `scripts/security/test_go_stdlib_crosscheck.py` (10/10).

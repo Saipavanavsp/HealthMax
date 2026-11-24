@@ -24,40 +24,45 @@ jobs:
       - name: Build the patched proxy image (E10)
         run: docker build -q -f infrastructure/docker/proxy.Dockerfile -t healthmax-proxy:local infrastructure/docker
       - name: Scan pinned images
+        # Phase 10: the image list comes from the repository's own pins (docker-compose*.yml and the cosign verifier),
+        # so the weekly re-scan cannot drift from what is deployed (it had kept SeaweedFS 4.53 and node-exporter
+        # 1.12.1 after both were upgraded). Reports keep ALL severities: a HIGH->MEDIUM re-rating (CVE-2026-97054,
+        # 2026-11-23) must be visible as a change, not silently vanish from a HIGH-only report.
         run: |
           mkdir -p rescan
-          images=(
-            "E10|healthmax-proxy:local"
-            "E4|pgvector/pgvector:pg16@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f"
-            "E5|chrislusf/seaweedfs:4.53@sha256:ccad23e18639c8b98cee17e7100b95830a06077b56d8e5b006d6dcf8ec5e94a0"
-            "E11|prom/prometheus:v3.16.0@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06"
-            "E11|prom/alertmanager:v0.35.0@sha256:e638797febd034838eca8b98cdbd46f951e9bf7f178777aa8669167406a9946c"
-            "E11|prom/node-exporter:v1.12.1@sha256:1b4e4438faca4dd7e001dd445d161a4a2091b0fededa84093b3a8dfeae1f1be0"
-            "E13|grafana/grafana:13.2.6@sha256:b21409d7951ddcfd63a4b49083e4ef2cc35bc1437d071813bf82bfb238b00bca"
-            "-|redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe"
-          )
+          { python3 scripts/security/go_stdlib_crosscheck.py --list-images; echo "healthmax-proxy:local"; } > rescan/images.txt
           i=0
-          for entry in "${images[@]}"; do
-            id="${entry%%|*}"; img="${entry#*|}"; i=$((i+1))
+          while read -r img; do
+            i=$((i+1))
             docker run --rm -v /var/run/docker.sock:/var/run/docker.sock "$TRIVY" image --quiet --scanners vuln \
-              --severity HIGH,CRITICAL --format json "$img" > "rescan/$i.json"
-            echo "$id|$img|rescan/$i.json" >> rescan/index.txt
-          done
+              --format json "$img" > "rescan/$i.json"
+            echo "$img|rescan/$i.json" >> rescan/index.txt
+          done < rescan/images.txt
+      - name: Independent Go stdlib cross-check (OSV; P93-02)
+        run: |
+          args=()
+          while read -r img; do args+=(--image "$img"); done < rescan/images.txt
+          python3 scripts/security/go_stdlib_crosscheck.py "${args[@]}" --trivy-dir rescan --json rescan/go-stdlib.json \
+            > rescan/go-stdlib.md
       - name: Summary
         run: |
           python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
           import json
-          print("| Exception | Image | CRITICAL (fixable) | HIGH (fixable) | Fix now available for |")
+          print("| Image | CRITICAL (fixable) | HIGH (fixable) | MEDIUM | Fix now available for |")
           print("|---|---|---|---|---|")
           for line in open("rescan/index.txt"):
-              ex, img, path = line.strip().split("|")
+              img, path = line.strip().split("|")
               vulns = [v for r in json.load(open(path)).get("Results", []) for v in (r.get("Vulnerabilities") or [])]
+              med = sum(v["Severity"] == "MEDIUM" for v in vulns)
+              vulns = [v for v in vulns if v["Severity"] in ("HIGH", "CRITICAL")]
               c = {s: [sum(v["Severity"] == s for v in vulns), sum(v["Severity"] == s and bool(v.get("FixedVersion")) for v in vulns)]
                    for s in ("CRITICAL", "HIGH")}
               fixed = sorted({f"{v['PkgName']}>={v['FixedVersion']}" for v in vulns if v.get("FixedVersion")})
-              print(f"| {ex} | `{img.split('@')[0]}` | {c['CRITICAL'][0]} ({c['CRITICAL'][1]}) | {c['HIGH'][0]} ({c['HIGH'][1]}) | "
+              print(f"| `{img.split('@')[0]}` | {c['CRITICAL'][0]} ({c['CRITICAL'][1]}) | {c['HIGH'][0]} ({c['HIGH'][1]}) | {med} | "
                     f"{', '.join(fixed[:6]) + (' …' if len(fixed) > 6 else '') or '–'} |")
-          print("\nReassess the register entries listed above; upgrade where a fixed upstream release exists.")
+          print("\nReassess the register entries (docs/residual-risk-register.md); upgrade where a fixed upstream release exists.\n")
+          print("### Go standard library, cross-checked against OSV\n")
+          print(open("rescan/go-stdlib.md").read())
           PY
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
