@@ -8,6 +8,7 @@ import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { ANATOMY_LAYOUT, BODY_SCALE } from "./anatomy-layout";
 import { LoadingReporter, ModelErrorBoundary, OrganModel, tissueMaterial, useAnatomyGltf, type ModelStatus, type Quality } from "./anatomy-model";
 import { CameraCommands, CameraProbe, type CameraCommand } from "./camera-commands";
+import { LIGHT_MODE_AMBIENT, usesEnvironmentLighting } from "./gpu";
 import { ANATOMY_HOTSPOT, BODY_MODEL, HOTSPOT_OFFSET, PARTS, partById, type BodyPart, type PartId } from "./parts";
 import { useThemeColor } from "./theme-color";
 
@@ -67,11 +68,15 @@ export default function BodyScene(props: SceneProps) {
       <hemisphereLight args={["#ffffff", "#d8cfcc", 0.75]} />
       <directionalLight position={[2, 3, 2.5]} intensity={1.35} />
       <directionalLight position={[-2, 1, -2.5]} intensity={0.6} color="#cfe3ee" />
-      <Environment resolution={128} frames={1}>
-        <Lightformer form="rect" intensity={2.2} position={[0, 2, 3]} scale={[4, 2, 1]} />
-        <Lightformer form="rect" intensity={1.1} color="#cfe3ee" position={[-3, 0, 1]} scale={[2, 4, 1]} />
-        <Lightformer form="rect" intensity={0.8} color="#ffe1da" position={[3, -1, -1]} scale={[2, 4, 1]} />
-      </Environment>
+      {usesEnvironmentLighting(quality) ? (
+        <Environment resolution={128} frames={1}>
+          <Lightformer form="rect" intensity={2.2} position={[0, 2, 3]} scale={[4, 2, 1]} />
+          <Lightformer form="rect" intensity={1.1} color="#cfe3ee" position={[-3, 0, 1]} scale={[2, 4, 1]} />
+          <Lightformer form="rect" intensity={0.8} color="#ffe1da" position={[3, -1, -1]} scale={[2, 4, 1]} />
+        </Environment>
+      ) : (
+        <ambientLight intensity={LIGHT_MODE_AMBIENT} />
+      )}
       {anatomical && !bodyFailed ? (
         <ModelErrorBoundary
           fallback={null}

@@ -70,5 +70,14 @@ Details and scan evidence: [supply-chain.md](supply-chain.md); latest scans in `
 | --- | --- | --- |
 | P10-01 | The weekly `security-rescan.yml` scanned a hard-coded image list that had drifted from the deployed pins (SeaweedFS 4.53 and node-exporter 1.12.1 after both were upgraded; no Grafana candidate, cosign or backup tools), and kept only HIGH/CRITICAL, so severity re-ratings vanished silently (the cause of the P93-02 misreading) | **Fixed:** the list is derived from `docker-compose*.yml` and the verifier pin, reports keep all severities with MEDIUM counts, and an OSV Go-stdlib cross-check runs; guarded by `scripts/security/test_go_stdlib_crosscheck.py` (10/10, in CI) |
 
+### Added for PR #1 CI (2026-11-24; details in pr1-ci-failure-analysis.md)
+
+| ID | Finding | Status |
+| --- | --- | --- |
+| PR1-01 | Live stream: a reading saved right after a care-team grant could be filtered against the old patient set and its signal dropped (the REST API was always correct) | **Fixed** in `a8b0d8f` (broker applies access changes before later events); regression tests; green on GitHub |
+| PR1-02 | Live stream over Redis: a revocation published while a backend's listener was reconnecting was lost (pub/sub does not buffer), so the revoked caregiver kept receiving "new readings" signals (IDs and counts, never values) for up to 30 s | **Fixed** in `a8b0d8f` (fail-closed resync after reconnect; versioned access reads; listener connections closed). Real-Redis tests, green on GitHub |
+| PR1-03 | Software WebGL (no GPU, e.g. CI runners and some virtual desktops): the 3D image-based lighting blocked the page's main thread for ~7 s each time the dashboard was shown, so it stayed frozen showing stale data. Caused 2 flaky end-to-end tests on GitHub | **Fixed** in the seventh PR #1 commit (`fix(frontend): avoid main-thread freeze…`); GitHub verification is the CI run on that commit. Light quality (software WebGL or phone-sized viewports) uses direct and ambient light instead; desktop GPU rendering is unchanged. The longest block measured at 1 CPU drops from 7.1–7.3 s to ≤ 1.3 s. Measured with software WebGL only, not on a real GPU |
+| PR1-04 | `main` has no enforceable branch protection or required checks: the private repository's current GitHub plan returns HTTP 403 for branch protection and rulesets | **Open (governance).** The owner must either upgrade the plan or make the repository public, then require the CI checks and reviews before any merge. Until then, merges rely on process |
+
 False positives (not risks): F1 synthetic test password and public example JWT (Gitleaks); F2 "GCP service account"
 pattern in Anthropic SDK docstrings (Trivy secrets); F3 `setuptools 70.3.0` listed in pip's `vendor.txt` (Trivy).

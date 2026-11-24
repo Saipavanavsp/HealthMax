@@ -36,8 +36,8 @@ deployed.
 | 12 | Monitoring and alerting | **BLOCKED** | Rules and tests PASS (18 rules), Grafana 18/18 locally; real e-mail delivery untested (S7, S8) |
 | 13 | Incident response | **BLOCKED** | Runbooks exist (docs/phase9-observability.md, operations runbook); no on-call owner or exercised process |
 | 14 | E-mail verification and password recovery | **FAIL** | Not implemented (P7-10) |
-| 15 | CI/CD security | **BLOCKED** | Workflows pinned, least privilege, fail-closed (actionlint clean); CI has never run on GitHub |
-| 16 | Image signing and provenance | **BLOCKED** | Local tests 13/13 and 48/48; keyless path unproven (S14) |
+| 15 | CI/CD security | **BLOCKED** | Workflows pinned, least privilege, fail-closed (actionlint clean); ~~CI has never run on GitHub~~ **2026-11-24:** CI ran on GitHub for PR #1 (run 45361382801, `a8b0d8f`, all 5 jobs green; 2 end-to-end tests passed only on retry, pr1-ci-failure-analysis.md §7). Still BLOCKED: deploy workflows never run; `main` has no enforceable branch protection on the current plan |
+| 16 | Image signing and provenance | **BLOCKED** | Local tests 13/13 and 48/48; **2026-11-24:** 14/14 on the GitHub Linux runner (key-privacy check added); keyless path unproven (S14) |
 | 17 | Vulnerability management | **BLOCKED** | Weekly re-scan with the OSV cross-check (fixed in Phase 10); open exceptions E2–E4, E6–E11, E13, E14 without an accepting authority; **E10 decision required** (Internet-facing proxy HIGH) |
 | 18 | Human-reviewed RAG and agent evaluations | **BLOCKED** | 30 RAG and 92 agent cases are developer-labelled drafts (14.4) |
 | 19 | ML validation | **BLOCKED** | Activity model: public-dataset results only; fall model: synthetic only; UP-Fall incomplete (14.3) |

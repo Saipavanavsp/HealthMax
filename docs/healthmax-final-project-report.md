@@ -68,7 +68,12 @@ docs/retrieval-evaluation.md.
   * a weekly security re-scan derives its image list from the pins, keeps all severities and runs an OSV
     cross-check.
 * **Static validation:** actionlint clean.
-* **Has never run on GitHub.**
+* ~~**Has never run on GitHub.**~~ **Update 2026-11-24:**
+  * CI has run on GitHub for PR #1.
+  * The first run, on `cf4f0d1`, failed (4 tests, 1 ops step).
+  * After the fixes, run 45361382801 on `a8b0d8f` passed all 5 jobs. Two end-to-end tests passed only on retry; the
+    cause was found and fixed in the seventh commit (see [pr1-ci-failure-analysis.md](pr1-ci-failure-analysis.md)).
+  * The deploy and re-scan workflows have never run.
 
 ## 6. Test evidence
 

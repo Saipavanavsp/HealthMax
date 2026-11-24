@@ -1,7 +1,17 @@
 # HealthMax — Test evidence (current state, 2026-11-23)
 
-All results are **local** (Windows 11, Docker Desktop) against synthetic data. **No result comes from a deployed
-environment, and none is independent.**
+All results are against synthetic data. Since 2026-11-24 some come from GitHub Actions (the section below); the rest
+are **local** (Windows 11, Docker Desktop). **No result comes from a deployed environment, and none is
+independent.**
+
+### Update 2026-11-24: GitHub Actions (PR #1)
+
+| Run | Commit | Result |
+|---|---|---|
+| 45319059879 | `cf4f0d1` | **Failed.** Backend: 4 tests failed (PostgreSQL step). Ops: image-signing step failed. End-to-end: skipped. Root causes and fixes: [pr1-ci-failure-analysis.md](pr1-ci-failure-analysis.md) |
+| 45361382801 | `a8b0d8f` | **All 5 jobs green.**<br>Backend: SQLite 311 passed / 2 skipped, PostgreSQL 313 passed (including 7 real-Redis tests), `pip-audit` 0.<br>ML: 30 passed / 1 skipped (PyTorch only in the training image).<br>Frontend: Vitest 62/62, build, `npm audit` 0.<br>Ops: signing 14/14, verifier 48/48, re-scan 10/10, preflight pass.<br>End-to-end: Gitleaks clean, Trivy fixable HIGH/CRITICAL pass on 3 images, SBOMs uploaded. Playwright **16 passed, 2 flaky**: `auth-flow` and `ml` passed only on retry. Cause: a ~7 s main-thread block from 3D image-based lighting under software WebGL; fixed in the seventh commit, whose CI run is recorded on PR #1 (§7 of the analysis) |
+
+The table below is the local evidence from 2026-11-23, kept as recorded.
 
 | Area | Latest result | Date | Source |
 |---|---|---|---|

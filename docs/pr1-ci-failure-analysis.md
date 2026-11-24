@@ -244,7 +244,9 @@ Command:
 
 ## 5. Remaining uncertainties
 
-* **GitHub CI is not confirmed green.** All evidence above is local. The next PR run is the real test.
+* ~~**GitHub CI is not confirmed green.** All evidence above is local. The next PR run is the real test.~~
+  **Update 2026-11-24:** run 45361382801 on `a8b0d8f` passed all 5 jobs, with 2 end-to-end tests passing only on
+  retry; see §7.
 * The `e2e` job's Trivy gate runs on freshly built images. Locally 0 fixable HIGH/CRITICAL (2026-11-24), but
   advisory databases change daily.
 * The Redis service is new in the backend job. Its health check (`redis-cli ping`) and `TEST_REDIS_URL`
@@ -260,3 +262,101 @@ The fixes are **ready for a separate sixth-commit review**: 10 files (9 earlier,
 tests and lint green locally, no secrets. Proposed message:
 
 `fix(ci,realtime): isolate deployed-config tests from CI database URL, fix care-team stream races incl. Redis reconnect, Linux-safe signing test, CI Redis service`
+
+## 7. Post-push GitHub run on `a8b0d8f` (2026-11-24)
+
+The authoritative evidence is GitHub Actions run **45361382801** (`pull_request` event), head
+`a8b0d8fe3e8d1e548488a43a1a5e3434c8bc93c4`, base `main` at `7e31e75`.
+
+| Job | Result | Evidence from the job log |
+|---|---|---|
+| ML package | success | ruff and format clean (38 files); mypy 0 issues (24 files); **30 passed, 1 skipped** (`test_nn_training.py:14`: PyTorch exists only in the training image); model checksums OK for `har` and `fall` |
+| Backend | success | ruff clean, 169 files formatted, mypy 0 issues (135 files). SQLite: **311 passed, 2 skipped**. PostgreSQL: **313 passed**. Both counts include the 7 Redis integration tests, so they ran against the Redis service and were not skipped. Alembic round-trip and least-privilege path passed. `pip-audit`: no known vulnerabilities |
+| Frontend | success | lint, typecheck, Vitest **62/62**, production build, the client-bundle secret-name check, `npm audit` **0** |
+| Operations config | success | Alertmanager and Caddy configs valid; Compose base, monitoring and production valid; script lint clean; preflight pass; verifier **48/48**; re-scan **10/10**; image signing **14/14** on the Linux runner |
+| Docker build, supply chain, end-to-end | success | stack healthy with `LLM_PROVIDER=none`; API is not a superuser; Gitleaks (full history) **no leaks**; Trivy fixable HIGH/CRITICAL passed on backend, frontend and proxy; CycloneDX SBOMs uploaded (artifact 14906785249). Playwright: **16 passed, 2 flaky** (8.3 min). The two "on failure" steps were skipped because the job passed |
+
+### 7.1 The two flaky end-to-end tests: CONFIRMED application performance defect
+
+* **On GitHub:**
+  * `auth-flow.spec.ts:36` timed out after 5 s waiting for `67%` once the profile was saved and the user returned to
+    the dashboard;
+  * `ml.spec.ts:19` timed out after 5 s waiting for the consent notice after a sidebar click;
+  * both passed on the automatic retry. No traces were uploaded, because Playwright keeps traces only when the job
+    fails.
+* **Reproduced** in the CI-equivalent stack (Docker-in-Docker, same `.env` steps, `LLM_PROVIDER=none`, Playwright
+  1.65.0, `CI=true`) throttled to **1 CPU**. This is about half the runner's speed: GitHub took 8.3 min, against
+  4.6 min locally at 2 CPUs.
+  * Before the fix, `auth-flow` failed in 3 of 4 attempts and `ml` in 4 of 4.
+  * No 429 responses: rate limiting is ruled out.
+* **Diagnosis, from traces and in-page measurements:**
+  * The profile save (`PATCH /users/me`) stored height 171 and date of birth 1988-04-12. The dashboard refetch that
+    followed returned `profile_completion: 67` within 0.3 s, so the data was correct.
+  * The page still showed **"0% complete"**. With Cache Components, Next.js keeps visited pages in React `<Activity>`
+    and shows them again on return. The dashboard's 3D canvas is created again at that point.
+  * In-page `PerformanceObserver` and timer-lag probes found **one main-thread task of 7.1–7.3 s** on every return.
+    The fresh value appeared only when it ended (`0@0.6s → 67@7.8s`, `67@8.1s`, `67@8.2s`).
+  * An A/B build without drei's `<Environment>` (image-based lighting: a cube-map render plus PMREM pre-filtering on
+    the main thread, very slow with software WebGL) removed the 7 s task.
+* **Impact:**
+  * any user without a usable GPU (software WebGL: CI runners, some virtual desktops, older machines) had the page
+    frozen for several seconds each time the dashboard or body explorer was shown, with stale data on screen and no
+    input response;
+  * no data was wrong, and nothing was exposed.
+* **Fix (seventh commit on `phase9-integration`; its GitHub run was still pending when this was written):**
+  * `usesEnvironmentLighting(quality)` in `components/body-explorer/gpu.ts`. Light quality (software WebGL or
+    phones) uses the scene's direct lights plus an ambient fill (`LIGHT_MODE_AMBIENT`) instead of `<Environment>`.
+  * Desktop rendering with a real GPU (high quality) is unchanged. Phone-sized viewports already used light quality
+    (`isMobile || gpu === "software"`), so on phones the model is now also lit without image-based lighting.
+  * Not validated on a real GPU: none was available, so only software WebGL (SwiftShader) was measured.
+  * The visual-regression baselines mask the canvas, so they are unaffected.
+* **Regression tests:**
+  * `tests/unit/anatomy-lighting.test.ts` (3 tests): the helper's decision, and that each scene renders its single
+    `<Environment>` only behind the check, with the ambient fill otherwise;
+  * behaviourally, the unchanged `auth-flow` and `ml` end-to-end assertions.
+* **Verification (local; not GitHub):**
+
+| Condition | Before the fix | After the fix |
+|---|---|---|
+| Longest main-thread task on return to the dashboard (1 CPU) | 7,077 / 7,203 / 7,301 ms | none over 200 ms / 1,278 / 1,005 ms |
+| Time until "67%" shows (1 CPU) | 7.8 / 8.1 / 8.2 s | 0.7 / 2.0 / 2.3 s |
+| Full suite, 1 CPU, run 1 | 3 failed, 9 passed | **18 passed** (6.5 min) |
+| Full suite, 1 CPU, run 2 | 1 failed, 2 flaky, 15 passed | **17 passed, 1 flaky** (7.0 min) |
+| Full suite, 2 CPUs | (GitHub: 16 passed, 2 flaky) | **18 passed** (3.0 min) |
+| Vitest, tsc, ESLint | 62/62, clean, clean | **65/65**, clean, clean |
+| Trivy on the rebuilt frontend image | — | **0 findings at any severity**; CI gate exit 0 |
+
+* **Remaining 1-CPU flake (not a defect; no timeout changed):**
+  * In the second 1-CPU run, `ml.spec.ts` exceeded Playwright's default **30 s per-test budget** (31.3 s; the retry
+    passed in 30.0 s). The flow runs real activity recognition, fall detection, 90 days of simulated data and
+    anomaly analysis against a backend limited to 1 CPU.
+  * At the runner size it takes **14.3 s** locally and 21.3 s on GitHub.
+  * The budget was **not** raised; the 1-CPU condition is deliberately harsher than CI.
+  * **Re-check before the seventh commit** (fresh CI-equivalent stack, same build, traces on every test):
+    * at 2 CPUs: **18 passed** (3.5 min), `ml` 18.8 s;
+    * at 1 CPU, run 1: **18 passed** (6.5 min), `ml` 30.8 s;
+    * at 1 CPU, run 2: **17 passed, 1 failed**, because `ml` exceeded the 30 s budget on both attempts (31.2 s,
+      31.6 s). The backend logged 0 tracebacks, 0 5xx and 0 429 responses.
+  * **Where the time goes** (Playwright traces; 135–141 steps per attempt):
+    * No single step dominates. The whole flow is about 1.6× slower than at 2 CPUs (18.8 s → 30.9–31.7 s).
+    * The slowest step is waiting for the activity-recognition result: 4.0–5.3 s against 2.8 s at 2 CPUs. It is
+      CPU-bound ML inference (`POST /ml/activity/predict` 1.2–2.0 s, plus rendering).
+    * The remaining time is spread over `/health/simulate` (1.2–2.0 s), `/ml/anomaly/analyze` (0.8–1.5 s) and page
+      rendering.
+    * No fixed sleeps, retried requests, errors or unbounded waits were seen.
+  * **Conclusion:**
+    * The cause is **resource contention**: Chromium with software WebGL, the Next.js server and CPU-bound model
+      inference share one CPU.
+    * It is not an application defect and not a test synchronisation fault.
+    * The activity-result assertion (default 5 s) is also near its limit at 1 CPU.
+    * No assertion or timeout was changed. The limitation applies only to runners slower than GitHub's.
+* **GitHub verification:** the results above are local. The authoritative check is the CI run on the seventh
+  commit, recorded in the PR #1 description and the checks tab.
+
+### 7.2 Other observations
+
+* **Branch protection:** branch protection and rulesets return **HTTP 403** on this private repository's current
+  plan. `main` therefore has no enforceable required checks or reviews (register entry PR1-04).
+* **Registered workflows:** only `CI` is registered on GitHub. `deploy-staging`, `deploy-production`,
+  `deploy-reusable` and `security-rescan` exist only on this branch until it is merged, and **have never run**.
+* **Earlier run:** run 45319059879 (on `cf4f0d1`) remains failed and is historical.

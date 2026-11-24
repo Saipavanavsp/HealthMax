@@ -28,7 +28,10 @@
 
 * No staging or production deployment yet.
 * No encryption at rest for live data; only backups are encrypted.
-* CI has never run on GitHub; the keyless signing path is unproven.
+* ~~CI has never run on GitHub~~ **Update 2026-11-24:** CI has run on GitHub for PR #1. Run 45361382801 on
+  `a8b0d8f`: all 5 jobs green, with 2 end-to-end tests passing only on retry (see
+  [pr1-ci-failure-analysis.md](pr1-ci-failure-analysis.md) §7). The keyless signing path is still unproven: the
+  deploy workflows have never run.
 * **Open vulnerability exceptions** (no upstream fix; see the register):
   * E10, the proxy's go-jose HIGH, which is Internet-facing;
   * E11, monitoring images;
