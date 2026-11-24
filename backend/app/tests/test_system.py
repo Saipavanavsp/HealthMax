@@ -54,7 +54,7 @@ def test_openapi_documents_v1_routes(client: TestClient) -> None:
         assert p in paths
 
 
-def test_login_rate_limited(client: TestClient, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+def test_login_rate_limited(client: TestClient, monkeypatch, pinned_rate_limit_clock) -> None:  # type: ignore[no-untyped-def]
     monkeypatch.setattr(get_settings(), "rate_limit_auth_requests", 3)
     body = {"email": "rl@example.org", "password": DEFAULT_PASSWORD}
     codes = [client.post("/api/v1/auth/login", json=body).status_code for _ in range(5)]
@@ -62,3 +62,17 @@ def test_login_rate_limited(client: TestClient, monkeypatch) -> None:  # type: i
     assert codes[3:] == [429, 429]
     r = client.post("/api/v1/auth/login", json=body)
     assert r.headers["retry-after"]
+
+
+def test_fixed_window_restarts_at_the_boundary(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """Documents the limiter's fixed-window behaviour (PR #1 CI flake, risk PR1-05): requests in one window share a
+    counter, and the counter restarts in the next window, so a burst across a boundary can reach twice the limit."""
+    from app.core import rate_limit
+
+    store = rate_limit._MemoryStore()
+    now = {"t": 1_800_000_059.0}
+    monkeypatch.setattr(rate_limit, "_now", lambda: now["t"])
+    assert [store.hit("k", 60) for _ in range(3)] == [1, 2, 3]  # one window
+    now["t"] = 1_800_000_060.0  # next window
+    assert store.hit("k", 60) == 1
+    assert store.hit("other", 60) == 1  # keys are independent

@@ -21,13 +21,21 @@ from app.core.logging import get_logger
 log = get_logger(__name__)
 
 
+def _now() -> float:
+    """The limiter's clock (a seam so tests can pin it to one window without freezing time for the whole process).
+
+    Windows are fixed (``int(now) // window``): a burst that straddles a boundary can reach up to twice the limit,
+    and a counter restarts at each boundary (see the PR1-05 entry in docs/residual-risk-register.md)."""
+    return time.time()
+
+
 class _MemoryStore:
     def __init__(self) -> None:
         self._data: dict[str, tuple[int, int]] = {}
         self._lock = threading.Lock()
 
     def hit(self, key: str, window: int) -> int:
-        bucket = int(time.time()) // window
+        bucket = int(_now()) // window
         with self._lock:
             stored_bucket, count = self._data.get(key, (bucket, 0))
             if stored_bucket != bucket:
@@ -54,7 +62,7 @@ class RateLimiter:
     def hit(self, key: str, window: int) -> int:
         if self._redis is not None:
             try:
-                bucket_key = f"rl:{key}:{int(time.time()) // window}"
+                bucket_key = f"rl:{key}:{int(_now()) // window}"
                 pipe = self._redis.pipeline()
                 pipe.incr(bucket_key)
                 pipe.expire(bucket_key, window + 1)

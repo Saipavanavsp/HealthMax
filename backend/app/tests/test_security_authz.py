@@ -244,7 +244,9 @@ def test_unverified_professionals_do_not_get_write_access_when_required(
     assert r.status_code == 201, r.text
 
 
-def test_forwarded_for_header_is_not_trusted_by_default(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_forwarded_for_header_is_not_trusted_by_default(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, pinned_rate_limit_clock: None
+) -> None:
     monkeypatch.setattr(get_settings(), "rate_limit_auth_requests", 3)
     codes = [
         client.post(

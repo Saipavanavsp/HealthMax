@@ -360,3 +360,45 @@ The authoritative evidence is GitHub Actions run **45361382801** (`pull_request`
 * **Registered workflows:** only `CI` is registered on GitHub. `deploy-staging`, `deploy-production`,
   `deploy-reusable` and `security-rescan` exist only on this branch until it is merged, and **have never run**.
 * **Earlier run:** run 45319059879 (on `cf4f0d1`) remains failed and is historical.
+
+## 8. GitHub run on the seventh commit `60077b1` (2026-11-24)
+
+Run **45391858322** (`pull_request`), head `60077b1ba53545ed58ede7e50198142c6df3b9e4`: **failure**.
+
+| Job | Result | Evidence |
+|---|---|---|
+| ML package | success | 30 passed, 1 skipped (PyTorch); checksums OK |
+| Frontend | success | Vitest **65/65**, including the 3 new `anatomy-lighting` tests; production build compiled; `npm audit` 0 |
+| Operations config | success | preflight pass; verifier 48/48; re-scan 10/10; signing 14/14 |
+| Backend | **failure** | ruff and mypy passed. **Tests (SQLite): 1 failed, 310 passed, 2 skipped.** The PostgreSQL tests (with Redis), migrations, least-privilege path and `pip-audit` were **skipped** because an earlier step failed |
+| Docker build, supply chain, end-to-end | **skipped** | depends on the backend job, so it did not run on this commit |
+
+### 8.1 `test_system.py::test_login_rate_limited`: CONFIRMED pre-existing timing-dependent test defect
+
+* **Failure:** `assert [401, 429] == [429, 429]`. The fourth login was not limited.
+* **Not caused by the seventh commit:** that commit changed no backend file, and the same test passed on the
+  previous two runs.
+* **Mechanism:**
+  * The limiter uses fixed windows (`int(time.time()) // 60`).
+  * When the test's five logins (argon2 hashing, about 0.3 s each on the runner) straddle a minute boundary, the
+    count restarts mid-test.
+  * That is roughly a 2–3% chance per run.
+* **Reproduced deterministically** with the limiter's clock pinned (scratch copy, unchanged assertions):
+  * inside one window: `[401, 401, 401, 429, 429]`;
+  * across a boundary: `[401, 401, 401, 401, 401]`.
+* **Same weakness:** `test_security_authz.py::test_forwarded_for_header_is_not_trusted_by_default` has it too (5
+  requests split 3 + 2 across a boundary would give no 429).
+* **Fix (proposed eighth change; not staged):**
+  * `app/core/rate_limit.py` reads the time through `_now()`, a test seam with identical behaviour;
+  * the `pinned_rate_limit_clock` fixture pins it to mid-window for the two tests;
+  * no assertion, limit or window changed;
+  * new `test_fixed_window_restarts_at_the_boundary` documents the boundary behaviour.
+* **Product note (risk PR1-05):** a fixed window lets a burst that straddles a boundary reach up to twice the limit
+  (for example 20 sign-ins in about 1 s at the default 10 per minute). This is the existing design, now documented.
+  A sliding window or token bucket would remove it.
+* **Verification (local; not GitHub):**
+  * ruff, format and mypy clean;
+  * the 3 affected tests passed 20 consecutive runs;
+  * full suites: see the PR #1 report.
+* **Still unverified on GitHub for the seventh and eighth changes:** the PostgreSQL and Redis backend step, the
+  migrations, `pip-audit`, the Docker build, Trivy, the SBOMs and Playwright. They need a new run.

@@ -80,6 +80,16 @@ def _fresh_db() -> Iterator[None]:
 
 
 @pytest.fixture
+def pinned_rate_limit_clock(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Rate-limit tests count requests inside one fixed window. On the real clock, a run that straddled a window
+    boundary restarted the count mid-test (PR #1 CI run 45391858322: ``[401, 429]`` instead of ``[429, 429]``). Pin
+    the limiter's clock to the middle of a window so the outcome does not depend on when the test runs."""
+    from app.core import rate_limit
+
+    monkeypatch.setattr(rate_limit, "_now", lambda: 1_800_000_030.0)
+
+
+@pytest.fixture
 def db() -> Iterator[Session]:
     session = get_sessionmaker()()
     try:
