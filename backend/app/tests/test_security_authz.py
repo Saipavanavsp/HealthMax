@@ -331,6 +331,10 @@ def test_production_configuration_guard() -> None:
         database_url="postgresql+psycopg://healthmax_app:synthetic-db-pw-8Wm@db.internal/healthmax",  # gitleaks:allow
         allowed_hosts="api.example.org",
         metrics_token="m" * 32,  # type: ignore[arg-type]
+        require_email_verification=True,  # P7-10
+        mail_backend="smtp",
+        smtp_host="smtp.provider.invalid",
+        app_public_url="https://app.example.org",
         **base,
     )
     assert ok.is_production

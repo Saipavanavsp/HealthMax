@@ -71,6 +71,13 @@ def main() -> int:
         "ALERT_SMTP_USERNAME": "am",
         "ALERT_SMTP_PASSWORD": hx(),
         "ALERT_SMTP_REQUIRE_TLS": "true",
+        # P7-10 account e-mail (synthetic provider)
+        "SMTP_HOST": "smtp.healthmax-mail.test",
+        "SMTP_PORT": "587",
+        "SMTP_SECURITY": "starttls",
+        "SMTP_USERNAME": "apimail",
+        "SMTP_PASSWORD": hx(),
+        "MAIL_FROM": "HealthMax <no-reply@healthmax-mail.test>",
     }
     recipients = tmp / "recipients.txt"
     recipients.write_text(f"{fake_age_recipient()}\n{fake_age_recipient()}\n")
@@ -94,7 +101,7 @@ def main() -> int:
 
     # 1) complete synthetic configuration
     code, rep = run("--environment", "staging", "--env-file", str(env), "--offsite-config", str(offsite))
-    sts = {r["status"] for r in rep["results"] if r["section"] in ("Configuration", "Alert e-mail")}
+    sts = {r["status"] for r in rep["results"] if r["section"] in ("Configuration", "Alert e-mail", "Account e-mail")}
     expect("complete config: no FAIL in configuration or e-mail", "FAIL" not in sts)
     expect("complete config: recipients PASS", status(rep, "age recipients file") == "PASS")
     expect("complete config: off-host local checks PASS", status(rep, "off-host destination (local checks)") == "PASS")
@@ -103,6 +110,11 @@ def main() -> int:
         status(rep, "off-host versioning / object lock / retention") == "BLOCKED",
     )
     expect("complete config: real e-mail delivery stays BLOCKED", status(rep, "real delivery test") == "BLOCKED")
+    expect("complete config: account e-mail settings PASS", status(rep, "SMTP_HOST") == "PASS")
+    expect(
+        "complete config: account e-mail delivery test stays BLOCKED",
+        status(rep, "real delivery test (account e-mail)") == "BLOCKED",
+    )
     expect(
         "complete config: GitHub environment BLOCKED",
         status(rep, "GitHub environment 'staging', secrets, variables, reviewers") == "BLOCKED",
@@ -133,6 +145,9 @@ def main() -> int:
             "TLS_MODE",
             "LOG_JSON",
             "REQUIRE_VERIFIED_PROFESSIONALS",
+            "SMTP_HOST",
+            "SMTP_SECURITY",
+            "MAIL_FROM",
         )
         and v in json.dumps(rep)
     ]
@@ -156,6 +171,9 @@ def main() -> int:
         "ALERT_SMTP_REQUIRE_TLS": "false",
         "TLS_MODE": "internal",
         "ENVIRONMENT": "production",
+        "SMTP_SECURITY": "none",
+        "MAIL_FROM": "no-reply@example.org",
+        "SMTP_PASSWORD": "change-this-smtp-password",
     }
     code, rep = run(
         "--environment",
@@ -175,9 +193,24 @@ def main() -> int:
         "ALERT_SMTP_REQUIRE_TLS",
         "TLS_MODE",
         "off-host destination",
+        "SMTP_SECURITY is starttls or tls",
+        "MAIL_FROM",
+        "SMTP authentication (account e-mail)",
     ):
         expect(f"misconfiguration detected: {check}", status(rep, check) == "FAIL")
     expect("misconfiguration: exit 1", code == 1)
+    enc = "live data volumes encrypted (database, documents, TLS key, logs)"
+    code, rep = run("--environment", "staging", "--env-file", str(env), "--offsite-config", str(offsite))
+    expect("encryption at rest without evidence -> BLOCKED", status(rep, enc) == "BLOCKED")
+    attested = write(tmp / "attested.env", {**good, "ENCRYPTION_AT_REST_EVIDENCE": "OPS-123 host_check 2026-12-01"})
+    code, rep = run("--environment", "staging", "--env-file", str(attested), "--offsite-config", str(offsite))
+    expect("encryption at rest with evidence -> WARNING, never PASS", status(rep, enc) == "WARNING")
+    sse = write(tmp / "sse.env", {**good, "S3_SERVER_SIDE_ENCRYPTION": "rot13"})
+    code, rep = run("--environment", "staging", "--env-file", str(sse), "--offsite-config", str(offsite))
+    expect("unknown S3 server-side encryption -> FAIL", status(rep, "S3_SERVER_SIDE_ENCRYPTION") == "FAIL")
+    nomail = write(tmp / "nomail.env", {k: v for k, v in good.items() if k != "SMTP_HOST"})
+    code, rep = run("--environment", "staging", "--env-file", str(nomail), "--offsite-config", str(offsite))
+    expect("no SMTP provider -> account e-mail BLOCKED", status(rep, "SMTP_HOST") == "BLOCKED")
 
     # 2a) Phase 9.4: secrets never reused from development or the other environment; object-store keys JSON-safe
     dev = write(tmp / "dev.env", {"JWT_SECRET_KEY": good["JWT_SECRET_KEY"], "POSTGRES_PASSWORD": hx()})

@@ -13,6 +13,15 @@ export const authService = {
   login: (email: string, password: string) =>
     api.post<TokenResponse>("/auth/login", { email, password }, { auth: false }),
   logout: () => api.post<{ message: string }>("/auth/logout", undefined, { auth: false }),
+  // P7-10. The request endpoints answer the same way whether or not an account exists.
+  requestVerification: (email: string) =>
+    api.post<{ message: string }>("/auth/verify-email/request", { email }, { auth: false }),
+  confirmEmail: (token: string) =>
+    api.post<{ message: string }>("/auth/verify-email/confirm", { token }, { auth: false }),
+  requestPasswordReset: (email: string) =>
+    api.post<{ message: string }>("/auth/password-reset/request", { email }, { auth: false }),
+  confirmPasswordReset: (token: string, new_password: string) =>
+    api.post<{ message: string }>("/auth/password-reset/confirm", { token, new_password }, { auth: false }),
   sessions: () => api.get<Session[]>("/auth/sessions"),
   revokeSession: (id: string) => api.delete<{ message: string }>(`/auth/sessions/${id}`),
 };

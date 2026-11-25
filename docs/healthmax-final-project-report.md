@@ -1,4 +1,4 @@
-# HealthMax — Final project report (current state, 2026-11-23)
+# HealthMax — Final project report (current state, 2026-11-25)
 
 > **Status: NOT READY FOR PRODUCTION.** Locally validated demonstration with synthetic data only; staging never
 > deployed; no independent security, clinical, ML or privacy validation. See
@@ -68,13 +68,26 @@ docs/retrieval-evaluation.md.
   * a weekly security re-scan derives its image list from the pins, keeps all severities and runs an OSV
     cross-check.
 * **Static validation:** actionlint clean.
-* ~~**Has never run on GitHub.**~~ **Update 2026-11-24:**
-  * CI has run on GitHub for PR #1.
-  * The first run, on `cf4f0d1`, failed (4 tests, 1 ops step).
-  * After the fixes, run 45361382801 on `a8b0d8f` passed all 5 jobs. Two end-to-end tests passed only on retry; the
-    cause was found and fixed in the seventh commit (see [pr1-ci-failure-analysis.md](pr1-ci-failure-analysis.md)).
-  * The deploy and re-scan workflows have never run.
+* **GitHub CI (PR #1):**
+  * run 45319059879 on `cf4f0d1` failed (4 tests, 1 ops step); fixed in `a8b0d8f`;
+  * run 45361382801 on `a8b0d8f`: green, 2 E2E tests passed only on retry (software-WebGL freeze, fixed in `60077b1`);
+  * run 45391858322 on `60077b1`: a fixed-window rate-limit test flake (fixed in `6a0a231`);
+  * **run 45426299673 on `6a0a231`, attempt 2 (2026-11-25): all 5 jobs green** - backend SQLite 312/2 skipped and
+    PostgreSQL 314, ML 30/1 skipped, frontend 65/65 + build, signing 14/14, Gitleaks clean, Trivy gate, SBOM,
+    Playwright 18/18 with 0 flaky. Attempt 1 failed only on a transient proxy-build download;
+  * the Phase 13 commit that follows `6a0a231` needs its own green run before any merge.
+* The deploy workflows and the scheduled re-scan have **never run** (they register only on `main`).
 
+## 5a. Phase 13 completion pass (2026-11-25, local)
+
+* **E-mail verification and password reset (P7-10):** [email-verification-and-password-reset.md](email-verification-and-password-reset.md).
+* **Sliding-window rate limiter (PR1-05)**, shared across replicas via an atomic Redis script.
+* **Multi-replica safety (P7-19 partial, P7-23):** work leases, takeover sweep, Redis LLM semaphore, race-safe
+  registration - [multi-replica.md](multi-replica.md).
+* **Hash-pinned backend dependencies (E8)**; cosign re-pinned to 3.1.5 (E14); proxy Alpine updates; full-severity
+  re-scan ([image-vulnerability-rescan-2026-11-25.md](image-vulnerability-rescan-2026-11-25.md)).
+* **Prepared, not executed:** staging prerequisites, deployment review, external validation package, E10 decision
+  record, production release checklist, readiness re-assessment (**NOT READY**).
 ## 6. Test evidence
 
 [healthmax-final-test-evidence.md](healthmax-final-test-evidence.md).
@@ -82,7 +95,7 @@ docs/retrieval-evaluation.md.
 ## 7. Deployment history
 
 * None: no staging or production deployment has ever happened.
-* Integration commits `b1fa684`, `3d8d173` and `2ce8bbb` exist locally and are not pushed.
+* Integration work is on `phase9-integration` (PR #1, draft, not merged); `main` is unchanged at `7e31e75`.
 
 ## 8. Known limitations and residual risks
 

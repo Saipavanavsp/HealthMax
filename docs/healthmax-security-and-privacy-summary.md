@@ -47,12 +47,15 @@ docs/phase9-3-independent-security-audit.md, docs/residual-risk-register.md.
 * **Monitoring of vulnerabilities:**
   * weekly re-scan of the actual pins with all severities, plus an OSV Go cross-check;
   * alerts for sign-in abuse and authorization probing.
+* **Added 2026-11-25 (local, Phase 13):** e-mail verification and password reset (P7-10), sliding-window rate
+  limits (PR1-05), work leases and shared limits for replicas (P7-23, P7-19 partial), hash-pinned backend
+  dependencies (E8), cosign 3.1.5 (E14).
 * **Open:**
-  * E10 (Internet-facing proxy HIGH, no fix);
-  * E3, E4, E11, E13, E14;
-  * E8 (hash pinning);
-  * P7-10 (account recovery and verification);
-  * multi-replica recovery.
+  * E10 (Internet-facing proxy HIGH, no fix; owner decision - [decisions/E10-proxy-go-jose-decision-record.md](decisions/E10-proxy-go-jose-decision-record.md));
+  * E3, E4, E11, E13 (upstream images);
+  * real e-mail delivery (no provider) and registration enumeration (409 on sign-up);
+  * multi-replica operation unverified on infrastructure;
+  * encryption at rest (P7-13).
 
 ## Privacy gaps before any real data
 

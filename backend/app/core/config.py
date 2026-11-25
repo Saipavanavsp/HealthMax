@@ -141,6 +141,10 @@ class Settings(BaseSettings):
     agent_execution: Literal["background", "inline"] = "background"
     # Re-queue running/queued workflows at startup. Safe with one backend process; disable when replicas share a DB.
     agent_recover_on_startup: bool = True
+    # Multi-replica work ownership (P7-19 / P7-23): a worker's claim on a workflow or document job lasts this long
+    # and is renewed by a heartbeat; every replica sweeps for expired claims and takes the work over.
+    work_lease_seconds: int = Field(default=90, ge=15, le=3600)
+    work_sweep_interval_seconds: float = Field(default=30.0, ge=1.0, le=3600.0)
     agent_max_concurrent_runs: int = Field(default=4, ge=1, le=32)
     agent_run_timeout_seconds: int = Field(default=300, ge=10, le=3600)  # whole workflow
     agent_tool_timeout_seconds: float = Field(default=60.0, ge=0.1, le=600.0)  # one tool call (LLM tools: +LLM timeout)
@@ -217,10 +221,38 @@ class Settings(BaseSettings):
     trust_proxy_headers: bool = False
     trusted_proxy_hops: int = Field(default=1, ge=1, le=5)
 
-    # Rate limiting (requests per window per client IP)
+    # Rate limiting (requests per sliding window per client IP; PR1-05)
     rate_limit_enabled: bool = True
     rate_limit_auth_requests: int = 10
     rate_limit_auth_window_seconds: int = 60
+    # E-mail verification / password-reset requests: per client IP and, separately, per target address.
+    rate_limit_email_requests: int = Field(default=5, ge=1, le=1000)
+    rate_limit_email_window_seconds: int = Field(default=900, ge=60, le=86_400)
+
+    # E-mail verification and password reset (P7-10). Required (and SMTP with TLS) in staging and production.
+    require_email_verification: bool = False
+    email_verification_ttl_hours: int = Field(default=24, ge=1, le=168)
+    password_reset_ttl_minutes: int = Field(default=30, ge=5, le=240)
+    # The browser origin used in e-mail links (the token travels in the URL fragment, which browsers never send to a
+    # server, so it does not reach proxy or access logs).
+    app_public_url: str = "http://localhost:3000"
+    # none: no e-mail (requests are accepted but nothing is sent; logged as mail.unavailable).
+    # memory: kept in process (tests). file: one .eml file per message in MAIL_FILE_DIR (local development sink).
+    # smtp: a real provider (deployed environments; TLS required).
+    mail_backend: Literal["none", "memory", "file", "smtp"] = "none"
+    mail_from: str = "HealthMax <no-reply@localhost>"
+    mail_file_dir: str = str(Path(__file__).resolve().parents[3] / "storage" / "mail-sink")
+    smtp_host: str | None = None
+    smtp_port: int = Field(default=587, ge=1, le=65_535)
+    smtp_security: Literal["starttls", "tls"] = "starttls"  # no plaintext option
+    smtp_username: str | None = None
+    smtp_password: SecretStr | None = None
+    smtp_timeout_seconds: float = Field(default=10.0, ge=1.0, le=60.0)
+
+    @field_validator("smtp_host", "smtp_username", "smtp_password", mode="before")
+    @classmethod
+    def _blank_mail_is_none(cls, v: object) -> object:
+        return None if isinstance(v, str) and v.strip() == "" else v
 
     @property
     def cors_origin_list(self) -> list[str]:
@@ -261,14 +293,22 @@ class Settings(BaseSettings):
                 problems.append("METRICS_TOKEN must be set (at least 24 characters)")
             if self.storage_backend == "s3" and (self.s3_access_key_id is None or self.s3_secret_access_key is None):
                 problems.append("S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY must be set for STORAGE_BACKEND=s3")
+            # P7-10: accounts must prove control of their address; links must use HTTPS; mail must leave over TLS.
+            if not self.require_email_verification:
+                problems.append("REQUIRE_EMAIL_VERIFICATION must be true")
+            if self.mail_backend != "smtp" or not self.smtp_host:
+                problems.append("MAIL_BACKEND must be smtp with SMTP_HOST set (e-mail verification and password reset)")
+            if not self.app_public_url.startswith("https://"):
+                problems.append("APP_PUBLIC_URL must be an https:// origin")
             # Template values from .env.example (or CI) left in place. Names only; values are never printed.
-            s3_secret, metrics = self.s3_secret_access_key, self.metrics_token
+            s3_secret, metrics, smtp_pw = self.s3_secret_access_key, self.metrics_token, self.smtp_password
             secrets = {
                 "JWT_SECRET_KEY": self.jwt_secret_key,
                 "DATABASE_URL password": _url_password(self.database_url),
                 "REDIS_URL password": _url_password(self.redis_url or ""),
                 "S3_SECRET_ACCESS_KEY": s3_secret.get_secret_value() if s3_secret else "",
                 "METRICS_TOKEN": metrics.get_secret_value() if metrics else "",
+                "SMTP_PASSWORD": smtp_pw.get_secret_value() if smtp_pw else "",
             }
             placeholders = [name for name, value in secrets.items() if _looks_like_placeholder(value)]
             if placeholders:

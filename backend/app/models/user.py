@@ -49,7 +49,14 @@ class User(TimestampMixin, Base):
     locked_until: Mapped[datetime | None] = mapped_column(UTCDateTime())
     last_login_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
     password_changed_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    # Set when the user proved control of the address (P7-10). Enforced at sign-in and on every authenticated request
+    # when REQUIRE_EMAIL_VERIFICATION is on (required in staging and production).
+    email_verified_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
     deleted_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+
+    @property
+    def email_verified(self) -> bool:
+        return self.email_verified_at is not None
 
     patient_profile: Mapped[PatientProfile | None] = relationship(
         back_populates="user", uselist=False, cascade="all, delete-orphan", lazy="selectin"

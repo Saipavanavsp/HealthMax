@@ -9,4 +9,7 @@ RUN xcaddy build v2.11.9 --output /usr/bin/caddy-patched \
  && /usr/bin/caddy-patched version
 
 FROM caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+# Alpine security updates at build time, as in the frontend and backend images (2026-11-25 re-scan: OpenSSL 3.5.9-r1
+# and zlib 1.4 fix five MEDIUM / two LOW findings that the pinned base image still carries).
+RUN apk upgrade --no-cache
 COPY --from=build /usr/bin/caddy-patched /usr/bin/caddy

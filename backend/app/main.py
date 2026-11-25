@@ -22,7 +22,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app import __version__
 from app.api.v1.router import api_router
-from app.core import metrics
+from app.core import leases, metrics
 from app.core.config import get_settings
 from app.core.exceptions import AppError, error_response
 from app.core.logging import configure_logging, get_logger
@@ -260,13 +260,47 @@ def _check_database_role() -> None:
         log.warning("db.superuser_connection", environment=s.environment)
 
 
+_sweeper: leases.Sweeper | None = None
+
+
+def _sweep() -> None:
+    """Every replica, periodically: take over background work whose owner stopped (expired lease; P7-23)."""
+    s = get_settings()
+    if not s.rag_process_inline:
+        from app.rag import jobs
+
+        jobs.recover()
+    if s.agent_recover_on_startup and s.agent_execution != "inline":
+        from app.agents import runner
+
+        runner.recover_interrupted()
+
+
+def _start_sweeper() -> None:
+    global _sweeper
+    s = get_settings()
+    if s.rag_process_inline and s.agent_execution == "inline":
+        return  # tests: nothing runs in the background
+    _sweeper = leases.Sweeper(s.work_sweep_interval_seconds, _sweep)
+    _sweeper.start()
+
+
 def _shutdown() -> None:
     """Graceful stop: cancel queued background work (re-queued at the next start), close pools."""
     from app.agents import graph as graph_mod
     from app.agents import runner
     from app.rag import jobs
 
-    for name, fn in (("documents", jobs.shutdown), ("agents", runner.shutdown), ("checkpoints", graph_mod.close)):
+    global _sweeper
+    if _sweeper is not None:
+        _sweeper.stop()
+        _sweeper = None
+    for name, fn in (
+        ("documents", jobs.shutdown),
+        ("agents", runner.shutdown),
+        ("leases", leases.shutdown),
+        ("checkpoints", graph_mod.close),
+    ):
         try:
             fn()
         except Exception as exc:  # noqa: BLE001 - shutdown continues with the next resource
@@ -304,6 +338,7 @@ async def _lifespan(_: FastAPI) -> AsyncIterator[None]:
             runner.recover_interrupted()
         except Exception as exc:  # noqa: BLE001
             log.warning("agents.recovery_failed", error_type=type(exc).__name__)
+    _start_sweeper()
     yield
     _shutdown()
 

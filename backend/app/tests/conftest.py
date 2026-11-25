@@ -17,6 +17,9 @@ os.environ["DATABASE_URL"] = os.environ.get("TEST_DATABASE_URL", "sqlite://")
 os.environ["REDIS_URL"] = ""
 os.environ["COOKIE_SECURE"] = "false"
 os.environ["RATE_LIMIT_AUTH_REQUESTS"] = "1000"
+os.environ["RATE_LIMIT_EMAIL_REQUESTS"] = "1000"
+os.environ["MAIL_BACKEND"] = "none"  # tests that check e-mail switch to the in-memory outbox explicitly
+os.environ["REQUIRE_EMAIL_VERIFICATION"] = "false"
 os.environ["LOG_JSON"] = "false"
 os.environ["LOG_LEVEL"] = "WARNING"
 os.environ["CORS_ORIGINS"] = "http://localhost:3000"
@@ -73,8 +76,10 @@ def _fresh_db() -> Iterator[None]:
     Base.metadata.create_all(engine)
     reset_limiter()
     from app.agents.tools import circuit
+    from app.core.mailer import clear_outbox
 
     circuit.reset()
+    clear_outbox()
     yield
     Base.metadata.drop_all(engine)
 

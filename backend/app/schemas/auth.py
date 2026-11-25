@@ -35,6 +35,26 @@ class LoginRequest(BaseModel):
     password: str = Field(min_length=1, max_length=PASSWORD_MAX)
 
 
+class EmailRequest(BaseModel):
+    """Ask for a verification or password-reset e-mail. The answer is the same whether or not the account exists."""
+
+    email: EmailStr
+
+
+class TokenConfirm(BaseModel):
+    token: str = Field(min_length=1, max_length=128)
+
+
+class PasswordResetConfirm(BaseModel):
+    token: str = Field(min_length=1, max_length=128)
+    new_password: str
+
+    @field_validator("new_password")
+    @classmethod
+    def _pw(cls, v: str) -> str:
+        return validate_password_strength(v)
+
+
 class TokenResponse(BaseModel):
     access_token: str
     token_type: Literal["bearer"] = "bearer"

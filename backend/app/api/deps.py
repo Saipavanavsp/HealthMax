@@ -11,7 +11,8 @@ from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
-from app.core.exceptions import AuthenticationError, PermissionDeniedError
+from app.core.config import get_settings
+from app.core.exceptions import AuthenticationError, EmailNotVerifiedError, PermissionDeniedError
 from app.core.security import decode_access_token
 from app.db.session import get_db
 from app.models.user import Role, User
@@ -49,6 +50,9 @@ def get_current_user(
         raise AuthenticationError("Account is unavailable.")
     if not session_is_active(db, session_id):
         raise AuthenticationError("Session has ended. Please sign in again.")
+    # P7-10: one rule for every authenticated endpoint (including sessions that began before the flag was enabled).
+    if get_settings().require_email_verification and user.email_verified_at is None:
+        raise EmailNotVerifiedError()
 
     request.state.user_id = str(user.id)
     request.state.session_id = session_id

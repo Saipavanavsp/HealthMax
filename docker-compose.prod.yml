@@ -92,6 +92,11 @@ services:
       TRUST_PROXY_HEADERS: "true"
       TRUSTED_PROXY_HOPS: "1"
       REQUIRE_VERIFIED_PROFESSIONALS: "true"
+      # P7-10: accounts confirm their e-mail address; reset/confirmation links point at the public HTTPS origin.
+      # SMTP_HOST, SMTP_PORT, SMTP_SECURITY, SMTP_USERNAME, SMTP_PASSWORD and MAIL_FROM come from the env file.
+      REQUIRE_EMAIL_VERIFICATION: "true"
+      MAIL_BACKEND: smtp
+      APP_PUBLIC_URL: https://${PUBLIC_HOSTNAME}
       S3_PUBLIC_ENDPOINT_URL: https://${FILES_HOSTNAME:-files.${PUBLIC_HOSTNAME}}
     # Uvicorn waits for in-flight requests on SIGTERM; the app then cancels queued background work (re-queued at
     # the next start) and closes its pools.

@@ -64,15 +64,55 @@ def test_login_rate_limited(client: TestClient, monkeypatch, pinned_rate_limit_c
     assert r.headers["retry-after"]
 
 
-def test_fixed_window_restarts_at_the_boundary(monkeypatch) -> None:  # type: ignore[no-untyped-def]
-    """Documents the limiter's fixed-window behaviour (PR #1 CI flake, risk PR1-05): requests in one window share a
-    counter, and the counter restarts in the next window, so a burst across a boundary can reach twice the limit."""
+def test_sliding_window_has_no_boundary_burst(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """PR1-05: the old fixed window admitted 2x the limit across a boundary (3 at :59 + 3 at :60). The sliding window
+    admits at most ``limit`` in ANY ``window``-second interval, and Retry-After says when the next slot opens."""
     from app.core import rate_limit
 
     store = rate_limit._MemoryStore()
     now = {"t": 1_800_000_059.0}
     monkeypatch.setattr(rate_limit, "_now", lambda: now["t"])
-    assert [store.hit("k", 60) for _ in range(3)] == [1, 2, 3]  # one window
-    now["t"] = 1_800_000_060.0  # next window
-    assert store.hit("k", 60) == 1
-    assert store.hit("other", 60) == 1  # keys are independent
+    assert [store.check("k", 3, 60).allowed for _ in range(3)] == [True, True, True]
+    now["t"] = 1_800_000_060.0  # where the fixed window used to reset
+    refused = store.check("k", 3, 60)
+    assert not refused.allowed and refused.retry_after == 59
+    assert store.check("other", 3, 60).allowed  # keys are independent
+    now["t"] = 1_800_000_119.0  # exactly one window after the first hits: they leave the window
+    assert [store.check("k", 3, 60).allowed for _ in range(4)] == [True, True, True, False]
+
+
+def test_sliding_window_counts_only_admitted_requests(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from app.core import rate_limit
+
+    store = rate_limit._MemoryStore()
+    now = {"t": 1_000.0}
+    monkeypatch.setattr(rate_limit, "_now", lambda: now["t"])
+    assert store.check("k", 2, 10).allowed and store.check("k", 2, 10).allowed
+    for step in range(1, 10):  # a client retrying every second while limited is not pushed further back
+        now["t"] = 1_000.0 + step
+        assert store.check("k", 2, 10).retry_after == 10 - step
+    now["t"] = 1_010.0
+    assert store.check("k", 2, 10).allowed
+
+
+def test_sliding_window_is_thread_safe() -> None:
+    import threading
+
+    from app.core import rate_limit
+
+    store = rate_limit._MemoryStore()
+    admitted: list[bool] = []
+    lock = threading.Lock()
+
+    def worker() -> None:
+        for _ in range(50):
+            ok = store.check("shared", 25, 60).allowed
+            with lock:
+                admitted.append(ok)
+
+    threads = [threading.Thread(target=worker) for _ in range(8)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert sum(admitted) == 25 and len(admitted) == 400

@@ -51,6 +51,7 @@ SECRET_KEYS = (
     "METRICS_TOKEN",
     "GRAFANA_ADMIN_PASSWORD",
     "ALERT_SMTP_PASSWORD",
+    "SMTP_PASSWORD",
 )
 # The object store's identity file is JSON written with printf: quotes, backslashes or whitespace would corrupt it.
 JSON_UNSAFE = re.compile(r'["\\\s]')
@@ -417,6 +418,113 @@ class Preflight:
             "After approval, trigger a test alert (docs/phase9-1-email-validation.md, 'Authorized delivery test').",
         )
 
+    def app_mail(self) -> None:
+        """P7-10: the API sends e-mail-verification and password-reset links. Without a provider nobody can register
+        or recover an account in staging/production (the API refuses to start without SMTP_HOST)."""
+        s = "Account e-mail"
+        host = self.val("SMTP_HOST")
+        if not host:
+            self.add(
+                s,
+                "SMTP_HOST",
+                "BLOCKED",
+                "missing: verification and password-reset e-mail cannot be sent (the API will not start)",
+                "Choose a transactional e-mail provider for this environment; set SMTP_HOST, SMTP_PORT, SMTP_SECURITY, "
+                "SMTP_USERNAME, SMTP_PASSWORD and MAIL_FROM in the env file (docs/email-verification-and-password-"
+                "reset.md).",
+            )
+            return
+        placeholder = any(p in host.lower() for p in PLACEHOLDERS)
+        self.add(s, "SMTP_HOST", "FAIL" if placeholder else "PASS", "template placeholder" if placeholder else "set")
+        sec = (self.val("SMTP_SECURITY") or "starttls").lower()
+        self.add(
+            s,
+            "SMTP_SECURITY is starttls or tls",
+            "PASS" if sec in ("starttls", "tls") else "FAIL",
+            sec,
+            "Plaintext SMTP is not supported: use starttls (587) or tls (465).",
+        )
+        port = self.val("SMTP_PORT") or "587"
+        self.add(
+            s,
+            "SMTP_PORT",
+            "PASS" if port.isdigit() and 0 < int(port) < 65536 else "FAIL",
+            port,
+            "A TCP port number (587 for starttls, 465 for tls).",
+        )
+        frm = self.val("MAIL_FROM")
+        m = re.search(r"<([^>]+)>\s*$", frm)
+        addr = (m.group(1) if m else frm).strip()
+        ok_from = bool(ADDR.match(addr)) and not any(p in addr.lower() for p in PLACEHOLDERS)
+        self.add(
+            s,
+            "MAIL_FROM",
+            "PASS" if ok_from else "FAIL",
+            "valid sender address" if ok_from else "missing, malformed or a template placeholder",
+            "Use an address on a domain the provider is authorised to send for (SPF/DKIM).",
+        )
+        user, pw = self.val("SMTP_USERNAME"), self.val("SMTP_PASSWORD")
+        if pw and any(p in pw.lower() for p in PLACEHOLDERS):
+            self.add(
+                s,
+                "SMTP authentication (account e-mail)",
+                "FAIL",
+                "template placeholder",
+                "Set the provider credential.",
+            )
+        else:
+            self.add(
+                s,
+                "SMTP authentication (account e-mail)",
+                "PASS" if user and pw else "WARNING",
+                "username and password set" if user and pw else "no authentication configured",
+                "Most providers require authentication; set SMTP_USERNAME / SMTP_PASSWORD.",
+            )
+        self.add(
+            s,
+            "real delivery test (account e-mail)",
+            "BLOCKED",
+            "sending a test e-mail needs explicit authorization and an approved test recipient",
+            "After approval, register a synthetic account with the approved test address and confirm the link "
+            "arrives (docs/email-verification-and-password-reset.md, 'Staging verification').",
+        )
+
+    def encryption_at_rest(self) -> None:
+        """P7-13 / S13: the application does not encrypt live data; the host or provider must. Nothing here can prove
+        provider-level encryption, so recorded evidence turns BLOCKED into WARNING (human-verified), never PASS."""
+        s = "Encryption at rest"
+        evidence = self.val("ENCRYPTION_AT_REST_EVIDENCE")
+        if not evidence:
+            self.add(
+                s,
+                "live data volumes encrypted (database, documents, TLS key, logs)",
+                "BLOCKED",
+                "no evidence recorded",
+                "Encrypt the disks or volumes (LUKS, provider block-storage encryption, or managed PostgreSQL/S3 with "
+                "storage encryption), run scripts/deployment/host_check.sh on the host, record the evidence in "
+                "docs/phase9-4-encryption-at-rest.md and set ENCRYPTION_AT_REST_EVIDENCE to its reference.",
+            )
+        else:
+            self.add(
+                s,
+                "live data volumes encrypted (database, documents, TLS key, logs)",
+                "WARNING",
+                "evidence referenced; not machine-verifiable - a reviewer must confirm it",
+                "Check the referenced evidence before the first deployment.",
+            )
+        sse = self.val("S3_SERVER_SIDE_ENCRYPTION")
+        endpoint = self.val("S3_ENDPOINT_URL")
+        if sse and sse not in ("AES256", "aws:kms"):
+            self.add(s, "S3_SERVER_SIDE_ENCRYPTION", "FAIL", sse, "Use AES256 or aws:kms (or leave empty).")
+        elif endpoint and "objectstore" not in endpoint and not sse:
+            self.add(
+                s,
+                "S3_SERVER_SIDE_ENCRYPTION",
+                "WARNING",
+                "external object store without server-side encryption requested",
+                "Set AES256 or aws:kms, or record the provider's default-encryption evidence.",
+            )
+
     def images_and_migrations(self) -> None:
         s = "Images and migrations"
         for svc, var, local in (
@@ -630,10 +738,10 @@ class Preflight:
             (REPO / ".github" / "workflows" / f).read_text() for f in ("deploy-staging.yml", "deploy-production.yml")
         ]
         checks = {
-            "cosign installer pinned to a commit SHA (cosign v3.1.4)": bool(
+            "cosign installer pinned to a commit SHA (cosign v3.1.5)": bool(
                 re.search(r"sigstore/cosign-installer@[0-9a-f]{40}", reus)
             )
-            and "cosign-release: v3.1.4" in reus,
+            and "cosign-release: v3.1.5" in reus,
             "build job may request an OIDC token (keyless signing)": "id-token: write" in build,
             "deploy job cannot sign (no id-token permission)": "id-token" not in deploy,
             "callers grant id-token to the reusable workflow": all("id-token: write" in c for c in callers),
@@ -750,6 +858,8 @@ class Preflight:
             self.configuration,
             self.backups,
             self.smtp,
+            self.app_mail,
+            self.encryption_at_rest,
             self.images_and_migrations,
             self.edge_and_health,
             self.monitoring,

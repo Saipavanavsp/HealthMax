@@ -1,8 +1,36 @@
-# HealthMax — Test evidence (current state, 2026-11-23)
+# HealthMax — Test evidence (current state, 2026-11-25)
 
 All results are against synthetic data. Since 2026-11-24 some come from GitHub Actions (the section below); the rest
 are **local** (Windows 11, Docker Desktop). **No result comes from a deployed environment, and none is
 independent.**
+
+### Update 2026-11-25: GitHub Actions on `6a0a231`
+
+Run **45426299673**: attempt 1 failed on a transient proxy-image download; **attempt 2: all 5 jobs green** - backend
+SQLite 312 passed / 2 skipped, PostgreSQL 314 passed, `pip-audit` 0; ML 30 / 1 skipped; frontend Vitest 65/65, build,
+`npm audit` 0; ops verifier, re-scan, preflight, signing 14/14; Gitleaks clean, Trivy fixable HIGH/CRITICAL gate,
+SBOM, **Playwright 18/18, 0 flaky**.
+
+### Update 2026-11-25: local evidence for the Phase 13 commit (CI pending on that commit)
+
+| Area | Result |
+|---|---|
+| Backend lint / format / types | ruff clean, 175 files formatted, mypy clean (139 files) |
+| Backend, PostgreSQL 16 + real Redis 7 | **365 passed, 1 skipped** (needs the repository mounted; runs in CI) |
+| Backend, SQLite | **360 passed, 6 skipped** (PostgreSQL-only concurrency tests and pool test, named in the output) |
+| New: e-mail verification / password reset | 33 tests ([email-verification-and-password-reset.md](email-verification-and-password-reset.md)) |
+| New: multi-replica (leases, takeover, shared limits, Redis) | 17 tests ([multi-replica.md](multi-replica.md)) |
+| New: sliding-window limiter | 3 unit tests + 4 Redis tests |
+| Migrations | upgrade to `0010` -> `alembic check` (no drift) -> downgrade base -> upgrade (PostgreSQL) |
+| Least-privilege path with the new tables | runtime role not superuser; DML on `account_tokens` and lease columns; CREATE/DROP/TRUNCATE/ALTER denied |
+| Hash-pinned install (E8) | dev and runtime images build with `--require-hashes`; `pip check` OK; installed set identical to the previous image (121); `pip-audit --require-hashes` 0 / 0 |
+| ML package | ruff, mypy clean; 30 passed / 1 skipped; artifact checksums and metadata verified (har, fall) |
+| Frontend | ESLint, tsc clean; Vitest **76/76** (11 new); production build 33 routes; `npm audit` 0 |
+| CI-equivalent E2E (Docker-in-Docker, 2 CPUs / 7 GB, `LLM_PROVIDER=none`, `CI=true`) | stack built from scratch; API non-superuser; Trivy gate PASS on backend, frontend, proxy; SBOMs; **Playwright 18/18**; backend log scan: 0 tracebacks, 0 warnings/errors |
+| Ops | preflight self-test (new account e-mail and encryption cases) **pass, 0 failures** (after rebuilding the local image to migration head `0010`); verifier 48/48; re-scan test 10/10; actionlint clean; Caddy validate (acme, internal); Compose config (local, monitoring, production overlay); scripts ruff clean |
+| Image signing with cosign 3.1.5 | 13/13 locally (cosign image signature verified against Sigstore's identity) |
+| Secret scanning | Gitleaks: 75 changed/new files and 13-commit history clean |
+| Image re-scan (all severities) | [image-vulnerability-rescan-2026-11-25.md](image-vulnerability-rescan-2026-11-25.md) |
 
 ### Update 2026-11-24: GitHub Actions (PR #1)
 
@@ -47,5 +75,6 @@ The table below is the local evidence from 2026-11-23, kept as recorded.
 * off-host backup;
 * performance on staging;
 * rollback;
-* CI on GitHub;
-* keyless signing.
+* keyless signing;
+* real e-mail delivery of verification and reset links;
+* separate API processes behind a load balancer (multi-replica on infrastructure).

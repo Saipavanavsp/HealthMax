@@ -2,8 +2,9 @@
 
 For every call: agent-level permission (a tool outside the agent's list is refused and logged as a security event,
 never retried), strict argument validation (unknown fields such as a smuggled ``patient_id`` are rejected), the
-circuit breaker, a process-wide limit on concurrent LLM calls (one GPU), a timeout per attempt, bounded retries with
-exponential back-off for transient failures only, the run deadline and cancellation, and a trace row per attempt.
+circuit breaker, a limit on concurrent LLM calls shared by all replicas (one GPU), a timeout per attempt, bounded
+retries with exponential back-off for transient failures only, the run deadline and cancellation, and a trace row per
+attempt.
 """
 
 from __future__ import annotations
@@ -24,20 +25,31 @@ from app.agents.tracing import Tracer
 from app.core.config import get_settings
 from app.core.exceptions import AppError
 from app.core.logging import get_logger
+from app.core.semaphore import SemaphoreLike, SharedSemaphore
 
 log = get_logger("app.agents.security")
 
 # Bounded pool shared by all workflows: a hung tool cannot exhaust the API's request threads.
 _pool = ThreadPoolExecutor(max_workers=8, thread_name_prefix="agent-tool")
 _llm_lock = threading.Lock()
-_llm_sem: threading.BoundedSemaphore | None = None
+_llm_sem: SemaphoreLike | None = None
 
 
-def llm_semaphore() -> threading.BoundedSemaphore:
+def llm_semaphore() -> SemaphoreLike:
+    """The concurrent-LLM-call limit: shared by all replicas through Redis when REDIS_URL is set (P7-19), otherwise
+    per process."""
     global _llm_sem
     with _llm_lock:
         if _llm_sem is None:
-            _llm_sem = threading.BoundedSemaphore(max(1, get_settings().agent_max_concurrent_llm_calls))
+            s = get_settings()
+            limit = max(1, s.agent_max_concurrent_llm_calls)
+            if s.redis_url:
+                import redis
+
+                client = redis.Redis.from_url(s.redis_url, socket_timeout=2, socket_connect_timeout=2)
+                _llm_sem = SharedSemaphore(client, "llm", limit, hold_seconds=s.llm_timeout_seconds + 60)
+            else:
+                _llm_sem = threading.BoundedSemaphore(limit)
         return _llm_sem
 
 

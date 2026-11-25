@@ -46,6 +46,11 @@ export function RegisterForm() {
       });
       router.replace("/dashboard");
     } catch (err) {
+      // The account exists but must confirm its address first (REQUIRE_EMAIL_VERIFICATION): check-your-inbox page.
+      if (err instanceof ApiError && err.code === "email_not_verified") {
+        router.replace("/verify-email");
+        return;
+      }
       const fields = fieldErrors(err);
       for (const [name, message] of Object.entries(fields)) setError(name as keyof RegisterValues, { message });
       if (!Object.keys(fields).length)

@@ -141,7 +141,7 @@ jobs:
           done
       - uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
         with:
-          cosign-release: v3.1.4
+          cosign-release: v3.1.5
       - name: Sign images and attest SBOM + provenance (keyless, public transparency log)
         env:
           BACKEND: ${{ steps.digests.outputs.backend }}
@@ -215,7 +215,7 @@ jobs:
           persist-credentials: false
       - uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
         with:
-          cosign-release: v3.1.4
+          cosign-release: v3.1.5
       - name: Verify image signatures, SBOM and provenance (fail closed, before any host contact)
         env:
           BACKEND: ${{ needs.build.outputs.backend }}
@@ -279,8 +279,14 @@ jobs:
           URL: ${{ vars.PUBLIC_URL }}
         run: |
           curl --fail --silent --show-error --max-time 15 -o /dev/null "$URL/"
-          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$URL/metrics")
-          [[ "$code" == "404" ]] || { echo "/metrics is publicly reachable ($code)"; exit 1; }
+          curl --fail --silent --show-error --max-time 15 -o /dev/null "$URL/login"
+          # Internal endpoints must not be reachable through the public proxy (Caddyfile @internal -> 404).
+          for path in /metrics /readyz /docs /openapi.json; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$URL$path")
+            [[ "$code" == "404" ]] || { echo "$path is publicly reachable ($code)"; exit 1; }
+          done
+          curl -sSI --max-time 15 "$URL/" | grep -qi '^strict-transport-security:' \
+            || { echo "HSTS header missing"; exit 1; }
       - name: Remove key
         if: always()
         run: rm -f ~/.ssh/deploy_key

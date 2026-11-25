@@ -21,6 +21,11 @@ _DEPLOYED = {
     "allowed_hosts": "api.healthmax.internal",
     "metrics_token": "t" * 32,
     "jwt_secret_key": "k" * 48,
+    # P7-10: verified addresses, e-mail over TLS, HTTPS links.
+    "require_email_verification": True,
+    "mail_backend": "smtp",
+    "smtp_host": "smtp.provider.invalid",
+    "app_public_url": "https://app.example.org",
 }
 
 _CI_PLACEHOLDER_DB = "postgresql+psycopg://healthmax:ci-only-password@localhost:5432/healthmax_test"  # gitleaks:allow

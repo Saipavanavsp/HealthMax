@@ -49,6 +49,7 @@ class UserRead(ORMModel):
     full_name: str
     role: Role
     is_active: bool
+    email_verified: bool = False
     created_at: datetime
     last_login_at: datetime | None
     patient_profile: PatientProfileRead | None = None

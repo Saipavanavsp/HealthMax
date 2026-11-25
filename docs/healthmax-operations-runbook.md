@@ -40,9 +40,20 @@ on-call owner is named.
 5. **Record** the timeline, impact and actions. Breach notification follows the privacy assessment's procedure
    (still outstanding, 14.5).
 
+## Troubleshooting (added 2026-11-25)
+
+| Symptom | Check | Action |
+|---|---|---|
+| Users say confirmation or reset e-mails never arrive | Backend logs: `mail.unavailable` (with `purpose` and an error type) vs `mail.sent` | Provider credentials, TLS (`SMTP_SECURITY`), sender domain (SPF/DKIM). Requests are throttled to 3 e-mails per address per 15 min by design |
+| `403 email_not_verified` at sign-in | Expected until the address is confirmed (`REQUIRE_EMAIL_VERIFICATION`) | User resends the link from `/verify-email`; administrators created with the CLI are verified |
+| A workflow or document stays `queued`/`processing` | `agent_runs` / `documents`: `lease_owner`, `lease_expires_at` | A live lease means a replica is working on it; an expired one is taken over by the next sweep (every `WORK_SWEEP_INTERVAL_SECONDS`, 30 s). Logs: `agents.recovered`, `documents.recovered`, `*.claim_skipped` |
+| `rate_limiter.redis_unavailable` or `semaphore.redis_unavailable` in logs | Redis health | Limits fall back to per-replica while Redis is down; restore Redis |
+| 429 with `Retry-After` on sign-in | Sliding window: 10 requests per 60 s per client IP | Wait for `Retry-After`; check `TRUSTED_PROXY_HOPS` if many users share one IP |
+
 ## Secrets
 
 * Secrets live only in the secret manager and the host env file (mode 600).
+* `SMTP_PASSWORD` (account e-mail) is per environment like every other secret; the preflight refuses reuse.
 * Rotate each one by generating a new value, updating the env file, `docker compose up -d`, then confirming the
   preflight passes.
 * The preflight refuses values shared with development or with the other environment.

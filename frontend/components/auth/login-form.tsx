@@ -27,6 +27,10 @@ export function LoginForm() {
       await login(values.email, values.password);
       router.replace("/dashboard");
     } catch (err) {
+      if (err instanceof ApiError && err.code === "email_not_verified") {
+        router.replace("/verify-email");
+        return;
+      }
       setFormError(err instanceof ApiError ? err.message : "Could not reach the server. Check your connection.");
     }
   }
@@ -45,6 +49,9 @@ export function LoginForm() {
       <Button type="submit" loading={isSubmitting} className="mt-2 w-full">
         Sign in
       </Button>
+      <Link href="/forgot-password" className="text-sm font-medium text-trace hover:underline">
+        Forgot your password?
+      </Link>
       <p className="text-sm text-muted">
         New to HealthMax AI?{" "}
         <Link href="/register" className="font-medium text-trace hover:underline">

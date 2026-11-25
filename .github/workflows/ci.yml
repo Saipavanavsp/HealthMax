@@ -95,7 +95,12 @@ jobs:
           cache-dependency-path: backend/requirements*.lock
       - name: Tesseract OCR (for the OCR tests)
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng
-      - run: pip install -r requirements-dev.txt -c requirements-dev.lock
+      - name: Install (hash-pinned, E8)
+        run: |
+          python -m pip install --require-hashes -r build-tools.lock
+          python -m pip install --require-hashes --no-deps -r requirements-dev.lock
+          python -m pip install --no-deps --no-build-isolation -e ../ml
+          python -m pip check
       - name: Ruff
         run: ruff check app migrations && ruff format --check app migrations
       - name: Mypy
@@ -142,8 +147,8 @@ jobs:
           echo "runtime role: DML only (DDL, TRUNCATE and migration bookkeeping denied)"
       - name: Dependency vulnerability audit
         run: |
-          pip-audit -r requirements.lock --no-deps --disable-pip
-          pip-audit -r requirements-dev.lock --no-deps --disable-pip
+          pip-audit -r requirements.lock --require-hashes --disable-pip
+          pip-audit -r requirements-dev.lock --require-hashes --disable-pip
 
   frontend:
     name: Frontend (lint, types, unit tests, build)

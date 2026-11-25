@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from sqlalchemy import select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -14,6 +15,7 @@ from app.core.exceptions import (
     AccountLockedError,
     AuthenticationError,
     ConflictError,
+    EmailNotVerifiedError,
     NotFoundError,
     PermissionDeniedError,
 )
@@ -82,7 +84,11 @@ def register_user(db: Session, data: RegisterRequest, ctx: RequestContext) -> Us
     elif role is Role.PROFESSIONAL:
         user.professional_profile = ProfessionalProfile(verification_status=VerificationStatus.UNVERIFIED)
     db.add(user)
-    db.flush()
+    try:
+        db.flush()
+    except IntegrityError:  # a concurrent registration (another request or replica) won the unique e-mail
+        db.rollback()
+        raise ConflictError("An account with this email already exists.") from None
     audit_service.record(
         db,
         "auth.register",
@@ -106,6 +112,8 @@ def create_admin(db: Session, *, email: str, password: str, full_name: str) -> U
         full_name=full_name,
         role=Role.ADMIN,
         password_changed_at=utcnow(),
+        # Created by an operator on the server (CLI), not self-registered: the operator vouches for the address.
+        email_verified_at=utcnow(),
     )
     db.add(user)
     db.flush()
@@ -192,6 +200,15 @@ def login(db: Session, email: str, password: str, ctx: RequestContext) -> Issued
         )
         db.commit()
         raise AuthenticationError("This account is disabled. Contact an administrator.")
+
+    # P7-10: checked only after the password, so it reveals nothing to someone who does not know the password.
+    if settings.require_email_verification and user.email_verified_at is None:
+        audit_service.record(
+            db, "auth.login", ctx=ctx, actor_id=user.id, status="failure", details={"reason": "email_not_verified"}
+        )
+        user.failed_login_attempts = 0
+        db.commit()
+        raise EmailNotVerifiedError()
 
     if password_needs_rehash(user.hashed_password):
         user.hashed_password = hash_password(password)

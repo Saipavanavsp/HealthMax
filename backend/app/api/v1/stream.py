@@ -22,7 +22,8 @@ from fastapi.responses import StreamingResponse
 from fastapi.security import HTTPAuthorizationCredentials
 
 from app.api.deps import _bearer
-from app.core.exceptions import AuthenticationError, RateLimitedError
+from app.core.config import get_settings
+from app.core.exceptions import AuthenticationError, EmailNotVerifiedError, RateLimitedError
 from app.core.security import decode_access_token
 from app.db.session import get_sessionmaker
 from app.models.user import Role, User
@@ -39,7 +40,13 @@ MAX_STREAMS_PER_USER = 5
 def _state(user_id: uuid.UUID, session_id: uuid.UUID) -> tuple[bool, set[str]]:
     with get_sessionmaker()() as db:
         user = db.get(User, user_id)
-        if user is None or not user.is_active or user.deleted_at is not None or not session_is_active(db, session_id):
+        if (
+            user is None
+            or not user.is_active
+            or user.deleted_at is not None
+            or not session_is_active(db, session_id)
+            or _unverified(user)
+        ):
             return False, set()
         if user.role is Role.ADMIN:
             return True, set()  # administrators get their own events only, never patient events
@@ -68,7 +75,14 @@ def _authenticate(token: str) -> tuple[uuid.UUID, uuid.UUID, float]:
             raise AuthenticationError("Account is unavailable.")
         if not session_is_active(db, session_id):
             raise AuthenticationError("Session has ended. Please sign in again.")
+        if _unverified(user):
+            raise EmailNotVerifiedError()
     return user_id, session_id, expires_at
+
+
+def _unverified(user: User) -> bool:
+    """P7-10: the same rule as app.api.deps.get_current_user."""
+    return get_settings().require_email_verification and user.email_verified_at is None
 
 
 @router.get("/stream", response_class=StreamingResponse)

@@ -40,6 +40,45 @@ device and whether swap is active. It reports **WARNING**, not PASS, when none i
 encryption is invisible from inside the VM. A WARNING must then be closed with the provider's evidence. The script
 alone cannot prove provider encryption.
 
+## Key ownership and rotation (P7-13 requirements, added 2026-11-25)
+
+| Key | Protects | Owner | Rotation | Recovery / two-custodian rule |
+|---|---|---|---|---|
+| Disk / volume key (LUKS) or provider-managed key (KMS) | Database, documents, TLS key, logs on the host | Operator (LUKS) or provider + owner (KMS) | Provider/KMS: yearly or on compromise; LUKS: add a new key slot, then remove the old one | LUKS header backup and unlock passphrase held by two named people in separate locations; KMS: key deletion protection on, two administrators |
+| Managed PostgreSQL / S3 storage encryption | Database files and object versions | Provider; owner chooses provider- or customer-managed keys | Provider policy; customer-managed keys yearly | Customer-managed keys: two key administrators, deletion window enabled |
+| Backup age keys (two recipients) | Encrypted backups, off-host copies | Two custodians (S2) | New pair if a custodian leaves or a key may be exposed; re-encrypt retained backups or keep the old private key under custody until those backups expire | Either private key alone restores (tested); both stored offline on encrypted media at different sites |
+| TLS private key | HTTPS | Caddy (automatic, `caddydata` volume) | Automatic with the certificate | Re-issued automatically; protected by disk encryption |
+
+## What happens when keys are unavailable
+
+* **Disk/volume key missing at boot (LUKS):** the data volume does not mount; Docker starts without data and the API
+  health check fails (`/readyz` reports the database). Nothing is served from an empty database by mistake because the
+  migrate job and the API need the existing schema. Recovery: unlock with a custodian's passphrase.
+* **KMS key disabled or deleted (managed services):** the provider refuses reads; the API returns 503
+  (`service_unavailable`) without details. A deleted key within its deletion window can be restored; after it, the
+  data is unrecoverable - restore from backup into new encrypted storage.
+* **Backup age keys:** backups cannot be decrypted with neither private key; this is why two custodians hold
+  independent keys. The deploy workflow refuses to proceed without the recipients file (no unencrypted backups).
+
+## How encryption is verified on staging (S13)
+
+1. Run `scripts/deployment/host_check.sh` on the host and keep its output (dm-crypt device under the Docker data
+   directory, swap state).
+2. If the provider encrypts block storage or managed services: export the console/API evidence that encryption is on
+   for each volume/instance and the key-management model.
+3. Record the evidence and date in this document, then set `ENCRYPTION_AT_REST_EVIDENCE` in the staging env file to
+   its reference. The preflight then reports **WARNING** (a reviewer confirms), never PASS: provider encryption is
+   invisible from inside the VM.
+4. Reboot drill: confirm the volume unlocks through the documented procedure and the stack becomes healthy.
+
+## What the application does (and does not) do
+
+* No application-level encryption of live data; adding it (e.g. envelope encryption of documents) would need a KMS
+  and is out of scope until the infrastructure is chosen.
+* `S3_SERVER_SIDE_ENCRYPTION=AES256|aws:kms` is supported for managed S3; the preflight fails on any other value and
+  warns when an external store is configured without it (2026-11-25).
+* No encryption key exists in the repository or in this pass; none was generated.
+
 ## Status
 
 | Item | Status |
@@ -47,3 +86,4 @@ alone cannot prove provider encryption.
 | Backup encryption | PASS (verified locally) |
 | PostgreSQL, documents, volumes, host disk, logs | **BLOCKED** (S13) |
 | Temporary files in containers | PASS (tmpfs, read-only roots); host swap **BLOCKED** |
+| Preflight enforcement (no evidence -> BLOCKED; evidence -> WARNING) | DONE (local, 2026-11-25) |
