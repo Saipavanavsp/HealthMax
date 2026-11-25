@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { signInSlot } from "./sign-in-budget";
 
 /*
  * Phase 8.1: a browser without WebGL. The 3D views are replaced by the flat illustration and the list of parts,
@@ -15,6 +16,7 @@ test("without WebGL: flat illustration, list alternative, no model downloads", a
   await page.getByLabel("Password", { exact: true }).fill("Correct-Horse-42");
   await page.getByLabel("Confirm password").fill("Correct-Horse-42");
   await page.getByRole("checkbox").check();
+  await signInSlot();
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
   expect(await page.evaluate(() => !!document.createElement("canvas").getContext("webgl"))).toBe(false);

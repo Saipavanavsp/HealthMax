@@ -11,7 +11,14 @@ SQLite 312 passed / 2 skipped, PostgreSQL 314 passed, `pip-audit` 0; ML 30 / 1 s
 `npm audit` 0; ops verifier, re-scan, preflight, signing 14/14; Gitleaks clean, Trivy fixable HIGH/CRITICAL gate,
 SBOM, **Playwright 18/18, 0 flaky**.
 
-### Update 2026-11-25: local evidence for the Phase 13 commit (CI pending on that commit)
+### Update 2026-11-25: GitHub Actions on `a42af57` (Phase 13 commit)
+
+Run **45580291223**: backend, ML, frontend and ops **green**; end-to-end **failed**: Playwright 17 passed, 1 failed
+(sign-ins answered 429 - the stricter sliding-window limit exceeded by the suite's own sign-in rate on a fast
+runner; [pr1-ci-failure-analysis.md](pr1-ci-failure-analysis.md) §9). Fixed test-side in the follow-up commit (sign-in
+pacing, limit unchanged); its run is recorded on PR #1.
+
+### Update 2026-11-25: local evidence for the Phase 13 commit
 
 | Area | Result |
 |---|---|

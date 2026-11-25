@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { signInSlot } from "./sign-in-budget";
 
 const password = "Correct-Horse-42";
 
@@ -10,6 +11,7 @@ test("ML features: consent gate, activity recognition, fall-like event review, u
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByLabel("Confirm password").fill(password);
   await page.getByRole("checkbox").check();
+  await signInSlot();
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByText("No unusual-change analysis has been run yet.")).toBeVisible();

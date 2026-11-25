@@ -402,3 +402,18 @@ Run **45391858322** (`pull_request`), head `60077b1ba53545ed58ede7e50198142c6df3
   * full suites: see the PR #1 report.
 * **Still unverified on GitHub for the seventh and eighth changes:** the PostgreSQL and Redis backend step, the
   migrations, `pip-audit`, the Docker build, Trivy, the SBOMs and Playwright. They need a new run.
+
+## 9. GitHub runs on `6a0a231` and `a42af57` (2026-11-25)
+
+* **Run 45426299673 (`6a0a231`)**: attempt 1 failed on a transient proxy-image download; **attempt 2: all 5 jobs
+  green** (Playwright 18/18, 0 flaky).
+* **Run 45580291223 (`a42af57`, the Phase 13 commit)**: backend, ML, frontend and ops **green**; end-to-end:
+  Playwright **17 passed, 1 failed** (`regression.spec.ts`, both attempts). Cause, from the job log: sign-in requests
+  answered **429**. The new sliding-window limiter (PR1-05) admits at most 10 sign-ins per client IP in *any* 60 s;
+  the whole suite signs in from one address, and on GitHub's faster runner it exceeded that budget. The old fixed
+  window had hidden this by resetting at minute boundaries - the very flaw PR1-05 removed. The local CI-equivalent run
+  (slower) stayed under the budget and passed 18/18.
+* **Fix (test-side; the limit is not relaxed):** `frontend/tests/e2e/sign-in-budget.ts` - every sign-up and sign-in
+  in the suite waits for a free slot in the same 10-per-60 s window (shared across spec files in the single worker) and
+  extends the current test's timeout by the time waited, as a real client honouring `Retry-After` would. 12 call sites
+  in 10 spec files; no assertion changed. Verification: the next CI run on the follow-up commit (recorded on PR #1).

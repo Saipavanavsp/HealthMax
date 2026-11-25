@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type BrowserContext, type Frame, type Page, type Request } from "@playwright/test";
+import { signInSlot } from "./sign-in-budget";
 
 /*
  * Phase 8.1: anatomical 3D models in the body explorer, the dashboard stage and the organ pages, against the real
@@ -36,6 +37,7 @@ test.beforeAll(async ({ browser }) => {
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByLabel("Confirm password").fill(password);
   await page.getByRole("checkbox").check();
+  await signInSlot();
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 });
