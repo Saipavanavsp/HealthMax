@@ -6,7 +6,7 @@ import secrets
 import uuid
 from typing import Any
 
-from sqlalchemy import or_, select
+from sqlalchemy import delete, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import ConflictError, InvalidPasswordError, NotFoundError, PermissionDeniedError
@@ -233,6 +233,10 @@ def delete_account(db: Session, user: User, password: str, ctx: RequestContext) 
     from app.services import notification_service
 
     notification_service.purge_user(db, user.id)
+    from app.models.auth import AccountToken
+
+    # Outstanding links (and a pending new address for an e-mail change) go with the personal data.
+    db.execute(delete(AccountToken).where(AccountToken.user_id == user.id))
     user.patient_profile = None
     user.professional_profile = None
     user.email = f"deleted-{user.id.hex}@deleted.invalid"

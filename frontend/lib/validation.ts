@@ -52,6 +52,12 @@ export const passwordChangeSchema = z
   });
 export type PasswordChangeValues = z.infer<typeof passwordChangeSchema>;
 
+export const emailChangeSchema = z.object({
+  new_email: z.email("Enter a valid email address."),
+  current_password: z.string().min(1, "Enter your current password."),
+});
+export type EmailChangeValues = z.infer<typeof emailChangeSchema>;
+
 export const emailOnlySchema = z.object({ email: z.email("Enter a valid email address.") });
 export type EmailOnlyValues = z.infer<typeof emailOnlySchema>;
 

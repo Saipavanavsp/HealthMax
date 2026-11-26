@@ -19,6 +19,7 @@ from app.core.config import get_settings
 from app.core.exceptions import AuthenticationError, error_response
 from app.core.rate_limit import allow_quietly, rate_limit
 from app.schemas.auth import (
+    EmailChangeRequest,
     EmailRequest,
     LoginRequest,
     PasswordResetConfirm,
@@ -167,6 +168,53 @@ def confirm_password_reset(data: PasswordResetConfirm, db: DbSession, ctx: Ctx) 
     """Set a new password with a reset link. Signs out every session of the account."""
     account_service.reset_password(db, data.token, data.new_password, ctx)
     return Message(message="Password changed. Every device was signed out; sign in with the new password.")
+
+
+EMAIL_CHANGE_ACCEPTED = (
+    "If the new address can be used, we have sent a confirmation link to it. Your address changes only when you "
+    "open that link; it expires and works once."
+)
+
+
+@router.post(
+    "/email-change/request",
+    response_model=Message,
+    status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[Depends(_email_limit)],
+    responses={400: {"model": ErrorResponse}, 409: {"model": ErrorResponse}, 429: {"model": ErrorResponse}},
+)
+def request_email_change(
+    data: EmailChangeRequest, background: BackgroundTasks, user: CurrentUser, db: DbSession, ctx: Ctx
+) -> Message:
+    """Send a confirmation link to a new address (signed in, current password required). Same answer whether or
+    not another account already uses the new address."""
+    s = get_settings()
+    # Per account and per target address as well; over the limit the request is dropped with the same answer.
+    if allow_quietly(
+        f"email:change_email:{user.id}", EMAILS_PER_ADDRESS, s.rate_limit_email_window_seconds
+    ) and allow_quietly(
+        f"email:change_email:{account_service.email_hash(str(data.new_email))}",
+        EMAILS_PER_ADDRESS,
+        s.rate_limit_email_window_seconds,
+    ):
+        mail = account_service.request_email_change(db, user, str(data.new_email), data.current_password, ctx)
+        if mail is not None:
+            background.add_task(mailer.send_quietly, mail, "change_email")
+    return Message(message=EMAIL_CHANGE_ACCEPTED)
+
+
+@router.post(
+    "/email-change/confirm",
+    response_model=Message,
+    dependencies=[Depends(rate_limit("auth:token"))],
+    responses={400: {"model": ErrorResponse}, 429: {"model": ErrorResponse}},
+)
+def confirm_email_change(data: TokenConfirm, background: BackgroundTasks, db: DbSession, ctx: Ctx) -> Message:
+    """Apply an e-mail change with the link sent to the new address. Signs out every session of the account and
+    notifies the previous address."""
+    notice = account_service.confirm_email_change(db, data.token, ctx)
+    background.add_task(mailer.send_quietly, notice, "email_changed_notice")
+    return Message(message="E-mail address changed. Every device was signed out; sign in with the new address.")
 
 
 @router.post(

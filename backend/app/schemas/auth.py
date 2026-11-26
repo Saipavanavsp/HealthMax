@@ -55,6 +55,14 @@ class PasswordResetConfirm(BaseModel):
         return validate_password_strength(v)
 
 
+class EmailChangeRequest(BaseModel):
+    """Ask to move the account to a new address. A link is sent to the new address; nothing changes until it is
+    opened. Requires the current password."""
+
+    new_email: EmailStr
+    current_password: str = Field(min_length=1, max_length=PASSWORD_MAX)
+
+
 class TokenResponse(BaseModel):
     access_token: str
     token_type: Literal["bearer"] = "bearer"

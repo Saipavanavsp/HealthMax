@@ -1,4 +1,4 @@
-"""E-mail verification and password reset (P7-10).
+"""E-mail verification, password reset (P7-10) and e-mail change.
 
 Tokens
     ``secrets.token_urlsafe(32)`` (256 bits). Only the SHA-256 hash is stored. A token is single use: redemption is
@@ -24,13 +24,14 @@ import secrets
 from datetime import timedelta
 
 from sqlalchemy import select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
-from app.core.exceptions import InvalidTokenError
+from app.core.exceptions import ConflictError, InvalidPasswordError, InvalidTokenError
 from app.core.logging import get_logger
 from app.core.mailer import OutgoingMail
-from app.core.security import hash_password, hash_token, utcnow
+from app.core.security import hash_password, hash_token, utcnow, verify_password
 from app.models.auth import AccountToken, AccountTokenPurpose
 from app.models.user import User
 from app.services import audit_service
@@ -50,12 +51,12 @@ def _eligible(user: User | None) -> bool:
     return user is not None and user.is_active and user.deleted_at is None
 
 
-def _issue(db: Session, user: User, purpose: AccountTokenPurpose, ttl: timedelta) -> str:
+def _issue(db: Session, user: User, purpose: AccountTokenPurpose, ttl: timedelta, new_email: str | None = None) -> str:
     now = utcnow()
     db.execute(
         update(AccountToken)
         .where(AccountToken.user_id == user.id, AccountToken.purpose == purpose, AccountToken.used_at.is_(None))
-        .values(used_at=now)
+        .values(used_at=now, new_email=None)
     )
     raw = secrets.token_urlsafe(32)
     db.add(
@@ -64,6 +65,7 @@ def _issue(db: Session, user: User, purpose: AccountTokenPurpose, ttl: timedelta
             purpose=purpose,
             token_hash=hash_token(raw),
             email_hash=email_hash(user.email),
+            new_email=new_email,
             created_at=now,
             expires_at=now + ttl,
         )
@@ -224,3 +226,125 @@ def reset_password(db: Session, raw: str, new_password: str, ctx: RequestContext
     )
     db.commit()
     log.info("auth.password_reset", user_id=str(user.id), sessions_revoked=revoked)
+
+
+# ------------------------------------------------------------------ e-mail change
+
+
+def email_change_mail(new_email: str, raw: str) -> OutgoingMail:
+    minutes = get_settings().email_change_ttl_minutes
+    return OutgoingMail(
+        to=new_email,
+        subject="Confirm your new HealthMax e-mail address",
+        text=(
+            "Someone signed in to a HealthMax account asked to use this e-mail address for it.\n\n"
+            f"Confirm the change by opening this link (valid for {minutes} minutes, single use):\n"
+            f"{_link('/confirm-email-change', raw)}\n\n"
+            "Confirming signs out every device. If this was not you, ignore this message; nothing changes.\n"
+        ),
+    )
+
+
+def email_changed_notice(old_email: str) -> OutgoingMail:
+    return OutgoingMail(
+        to=old_email,
+        subject="Your HealthMax e-mail address was changed",
+        text=(
+            "The e-mail address of the HealthMax account that used this address has been changed, and every device "
+            "was signed out.\n\n"
+            "If you did not make this change, contact the HealthMax operator immediately.\n"
+        ),
+    )
+
+
+def request_email_change(
+    db: Session, user: User, new_email: str, current_password: str, ctx: RequestContext
+) -> OutgoingMail | None:
+    """Re-authenticate, then send a link to the new address. Returns the message to send, or None.
+
+    The caller answers identically whether or not the new address already belongs to another account, so the
+    endpoint cannot be used to find out which addresses are registered.
+    """
+    if not verify_password(current_password, user.hashed_password):
+        audit_service.record(
+            db,
+            "auth.email_change_requested",
+            ctx=ctx,
+            actor_id=user.id,
+            status="failure",
+            details={"reason": "invalid_password"},
+        )
+        db.commit()
+        raise InvalidPasswordError("Current password is incorrect.")
+    target = normalize_email(new_email)
+    if target == user.email:
+        raise ConflictError("This is already your e-mail address.")
+    if get_user_by_email(db, target) is not None:
+        audit_service.record(
+            db,
+            "auth.email_change_requested",
+            ctx=ctx,
+            actor_id=user.id,
+            status="ignored",
+            details={"reason": "address_in_use"},
+        )
+        db.commit()
+        return None
+    raw = _issue(
+        db,
+        user,
+        AccountTokenPurpose.CHANGE_EMAIL,
+        timedelta(minutes=get_settings().email_change_ttl_minutes),
+        new_email=target,
+    )
+    audit_service.record(
+        db, "auth.email_change_requested", ctx=ctx, actor_id=user.id, resource_type="user", resource_id=user.id
+    )
+    db.commit()
+    return email_change_mail(target, raw)
+
+
+def confirm_email_change(db: Session, raw: str, ctx: RequestContext) -> OutgoingMail:
+    """Apply the change; returns the notice for the previous address. Every failure is the same 400."""
+    token = _redeem(db, raw, AccountTokenPurpose.CHANGE_EMAIL)
+    user = db.get(User, token.user_id)
+    target = token.new_email
+    if not _eligible(user) or user is None or not target or email_hash(user.email) != token.email_hash:
+        db.rollback()
+        raise InvalidTokenError()
+    if get_user_by_email(db, target) is not None:  # taken since the request
+        db.rollback()
+        raise InvalidTokenError()
+    old_email = user.email
+    now = utcnow()
+    user.email = target
+    user.email_verified_at = now  # the link reached the new inbox
+    db.execute(  # the pending address is no longer needed once applied
+        update(AccountToken)
+        .where(AccountToken.id == token.id)
+        .values(new_email=None)
+        .execution_options(synchronize_session=False)
+    )
+    db.execute(  # every other outstanding link was issued for the old address
+        update(AccountToken)
+        .where(AccountToken.user_id == user.id, AccountToken.used_at.is_(None))
+        .values(used_at=now, new_email=None)
+        .execution_options(synchronize_session=False)
+    )
+    revoked = revoke_all_user_sessions(db, user.id, "email_change")
+    audit_service.record(
+        db,
+        "auth.email_changed",
+        ctx=ctx,
+        actor_id=user.id,
+        resource_type="user",
+        resource_id=user.id,
+        details={"sessions_revoked": revoked},
+    )
+    try:
+        db.commit()
+    except IntegrityError:  # another account took the address concurrently (unique constraint)
+        db.rollback()
+        raise InvalidTokenError() from None
+    log.info("auth.email_changed", user_id=str(user.id), sessions_revoked=revoked)
+    return email_changed_notice(old_email)

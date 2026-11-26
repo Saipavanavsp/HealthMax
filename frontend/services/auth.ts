@@ -22,6 +22,11 @@ export const authService = {
     api.post<{ message: string }>("/auth/password-reset/request", { email }, { auth: false }),
   confirmPasswordReset: (token: string, new_password: string) =>
     api.post<{ message: string }>("/auth/password-reset/confirm", { token, new_password }, { auth: false }),
+  // E-mail change: signed in, current password required; same answer whether or not the address is in use.
+  requestEmailChange: (new_email: string, current_password: string) =>
+    api.post<{ message: string }>("/auth/email-change/request", { new_email, current_password }),
+  confirmEmailChange: (token: string) =>
+    api.post<{ message: string }>("/auth/email-change/confirm", { token }, { auth: false }),
   sessions: () => api.get<Session[]>("/auth/sessions"),
   revokeSession: (id: string) => api.delete<{ message: string }>(`/auth/sessions/${id}`),
 };

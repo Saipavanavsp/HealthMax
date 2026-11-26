@@ -142,6 +142,57 @@ export function ResetPasswordForm() {
   );
 }
 
+/** Confirms an e-mail change. Unlike address verification this needs a click: confirming signs out every device,
+ *  so a link preview or scanner that runs the page must not trigger it. */
+export function ConfirmEmailChange() {
+  const fromLink = useLinkToken();
+  const [used, setUsed] = useState<string | null>(null);
+  const token = used ?? fromLink;
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
+
+  async function confirm() {
+    if (!token) return;
+    setUsed(token);
+    clearLinkToken();
+    setBusy(true);
+    try {
+      setResult({ ok: true, message: (await authService.confirmEmailChange(token)).message });
+    } catch (err) {
+      setResult({ ok: false, message: err instanceof ApiError ? err.message : OFFLINE });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (token === undefined) return null;
+  if (result?.ok)
+    return (
+      <div className="grid gap-4">
+        <Notice>{result.message}</Notice>
+        <Link href="/login" className="font-medium text-trace hover:underline">Sign in</Link>
+      </div>
+    );
+  if (token === null || result)
+    return (
+      <div className="grid gap-4">
+        <FormError message={result?.message ?? "This link is incomplete or invalid."} />
+        <p className="text-sm text-muted">Sign in with your current address and request the change again in Settings.</p>
+        <Link href="/login" className="font-medium text-trace hover:underline">Sign in</Link>
+      </div>
+    );
+  return (
+    <div className="grid gap-4">
+      <p className="text-sm text-muted">
+        Confirming moves your account to this address and signs you out on every device.
+      </p>
+      <Button type="button" onClick={confirm} loading={busy} className="w-full">
+        Confirm new address
+      </Button>
+    </div>
+  );
+}
+
 export function VerifyEmail() {
   const token = useLinkToken();
   const started = useRef(false); // one confirmation per page load, also under StrictMode's double effects

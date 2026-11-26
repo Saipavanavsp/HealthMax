@@ -42,6 +42,7 @@ class RefreshToken(Base):
 class AccountTokenPurpose(enum.StrEnum):
     VERIFY_EMAIL = "verify_email"
     RESET_PASSWORD = "reset_password"
+    CHANGE_EMAIL = "change_email"
 
 
 class AccountToken(Base):
@@ -54,8 +55,11 @@ class AccountToken(Base):
         str_enum(AccountTokenPurpose, "account_token_purpose"), nullable=False
     )
     token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
-    # SHA-256 of the address the token was sent to: a verification token cannot verify an address changed later.
+    # SHA-256 of the account's address when the token was issued: a token stops working if the address changes.
     email_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    # change_email only: the requested new address (the link is sent there). Cleared once the token is used or
+    # superseded, so a pending address is kept no longer than the link is valid.
+    new_email: Mapped[str | None] = mapped_column(String(320))
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now, nullable=False)
     expires_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
     # Set when the token is redeemed, or when a newer token of the same purpose supersedes it (single use).

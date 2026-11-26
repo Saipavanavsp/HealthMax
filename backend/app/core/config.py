@@ -233,6 +233,7 @@ class Settings(BaseSettings):
     require_email_verification: bool = False
     email_verification_ttl_hours: int = Field(default=24, ge=1, le=168)
     password_reset_ttl_minutes: int = Field(default=30, ge=5, le=240)
+    email_change_ttl_minutes: int = Field(default=60, ge=5, le=1440)
     # The browser origin used in e-mail links (the token travels in the URL fragment, which browsers never send to a
     # server, so it does not reach proxy or access logs).
     app_public_url: str = "http://localhost:3000"
