@@ -53,8 +53,39 @@ concurrency tests and the Redis tests run in CI's PostgreSQL step (Redis service
 PostgreSQL + Redis 365 passed / 1 skipped; SQLite 360 passed / 6 skipped (the PostgreSQL-only tests, stated in the
 output).
 
-**Not tested:** two separate API processes (uvicorn) behind a load balancer, network partitions, Redis failover,
-PostgreSQL failover, clock skew between replicas and the database, load at more than one replica.
+## Local two-replica verification (2026-11-26)
+
+Separate API processes, not simulated identities. `scripts/verification/multi_replica/` (`setup.ps1`, `run.ps1`,
+`teardown.ps1`, `scenarios.py`) starts, from the current `healthmax-backend:local` image:
+* replicas **A** and **B**, sharing one PostgreSQL 16 (pgvector) and one Redis 7;
+* replica **C**, which does not trust the mail certificate;
+* a Mailpit sink that **requires STARTTLS** and presents a throwaway test CA (generated for the run, deleted at
+  teardown).
+
+Each scenario runs from its own tester container with its own IP, because limits are per client IP and are **not**
+relaxed. The lease is 15 s and the sweep 2 s (instead of 90 s / 30 s) so takeover can be observed. Everything is
+synthetic and is removed at teardown. Result on the committed scripts: **34 PASS, 0 FAIL**.
+
+| # | Scenario | Result |
+|---|---|---|
+| 1 | Sign-ins alternating A/B | 10 answered, 11th (A) and 12th (B) refused 429; `Retry-After` 60; admitted again after it elapsed |
+| 2 | 30 simultaneous sign-ins split over A and B | exactly **10** admitted, 20 refused (atomic Lua script on shared Redis) |
+| 3 | 6 simultaneous registrations of one address over A and B | one 201, five 409, no 5xx |
+| 4 | Verification over real SMTP (STARTTLS, certificate verified) | sign-in refused 403 `email_not_verified` before; mail delivered; link token in the URL fragment; confirmed on B; replay on A refused 400 |
+| 5 | Password reset | identical 202 for existing and unknown address; mail only to the existing one; reset on A; the old session is refused on **B** (401); old password refused, new accepted; token replay refused |
+| 6 | Per-address cap | 5 requests from two IPs, all identical 202; exactly 3 mails delivered |
+| 7 | Mail certificate not trusted (replica C) | registration 201 and resend 202 unchanged; nothing delivered; log `mail.unavailable` / `SSLCertVerificationError` |
+| 8 | Redis stopped, then restarted | `/readyz` 503 `degraded` (redis: Timeout) while down; sign-ins still served on A and B (per-process fallback, one `rate_limiter.redis_unavailable` each); after restart both `/readyz` 200 and the shared limit exact again (10 of 30) |
+| 9 | Worker stops while holding a document lease (its row left `processing` with a live lease, as after SIGKILL) | neither replica touched it for 10 s (5 sweeps each); after expiry exactly one replica re-ran it (`documents.recovered` on A only), completed, lease released, chunk count unchanged (4 -> 4, no duplicates) |
+| 10 | Logs of A, B, C | 0 occurrences of any issued token, password, synthetic address or test credential; 0 tracebacks |
+
+What this does **not** show: a load balancer, network partitions, Redis or PostgreSQL failover, clock skew, load
+across replicas, a real process kill during a running job (scenario 9 reproduces the state such a kill leaves
+behind), agent-workflow takeover across processes (covered by the 17 automated tests), or the shared LLM semaphore
+across processes (no LLM in the harness; covered by the Redis tests in CI).
+
+**Not tested:** behind a load balancer, network partitions, Redis failover, PostgreSQL failover, clock skew between
+replicas and the database, load at more than one replica, real infrastructure.
 
 ## Still required (infrastructure and verification)
 

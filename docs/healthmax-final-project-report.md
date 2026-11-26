@@ -1,4 +1,4 @@
-# HealthMax — Final project report (current state, 2026-11-25)
+# HealthMax — Final project report (current state, 2026-11-26)
 
 > **Status: NOT READY FOR PRODUCTION.** Locally validated demonstration with synthetic data only; staging never
 > deployed; no independent security, clinical, ML or privacy validation. See
@@ -75,7 +75,13 @@ docs/retrieval-evaluation.md.
   * **run 45426299673 on `6a0a231`, attempt 2 (2026-11-25): all 5 jobs green** - backend SQLite 312/2 skipped and
     PostgreSQL 314, ML 30/1 skipped, frontend 65/65 + build, signing 14/14, Gitleaks clean, Trivy gate, SBOM,
     Playwright 18/18 with 0 flaky. Attempt 1 failed only on a transient proxy-build download;
-  * the Phase 13 commit that follows `6a0a231` needs its own green run before any merge.
+  * run 45580291223 on `a42af57` (Phase 13): E2E failed (sign-ins exceeded the stricter sliding window); fixed
+    test-side in `6c48772` without relaxing the limit;
+  * **run 45587503573 on `6c48772` (2026-11-25): all 5 jobs green** - backend PostgreSQL + Redis 366, SQLite 361 / 5
+    skipped, hash-pinned install and `pip-audit` 0; ML 30 / 1; frontend 76 + build; signing 14/14 (cosign 3.1.5);
+    Gitleaks, Trivy gate, SBOMs, Playwright 18/18 with 0 flaky;
+  * later documentation-only commits get their own runs, recorded on PR #1.
+* **Local two-replica verification (2026-11-26):** 34/34 - see [multi-replica.md](multi-replica.md).
 * The deploy workflows and the scheduled re-scan have **never run** (they register only on `main`).
 
 ## 5a. Phase 13 completion pass (2026-11-25, local)

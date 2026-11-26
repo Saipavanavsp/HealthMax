@@ -17,7 +17,7 @@ developers on synthetic or public data; labels and evaluation cases are develope
 
 | Review | Pack | Reviewer |
 |---|---|---|
-| 14.1 Security / penetration test | [security-review-pack.md](security-review-pack.md) | Qualified penetration tester (independent of the developers) |
+| 14.1 Security / penetration test | [security-review-pack.md](security-review-pack.md), [penetration-test-checklist.md](penetration-test-checklist.md) | Qualified penetration tester (independent of the developers) |
 | 14.2 Clinical safety | [clinical-safety-pack.md](clinical-safety-pack.md) | Clinicians with patient-safety / hazard-analysis experience |
 | 14.3 ML validation | [ml-validation-plan.md](ml-validation-plan.md) | ML / biomedical-signal specialist with lawful dataset access |
 | 14.4 RAG and agent evaluation review | [rag-agent-blind-review.md](rag-agent-blind-review.md) | At least two independent reviewers (one clinical) |
@@ -38,12 +38,13 @@ developers on synthetic or public data; labels and evaluation cases are develope
 `http://localhost:3000`. Synthetic data: `POST /api/v1/health/simulate` from a patient account, or the UI's "simulate"
 action. Local LLM: Ollama (`LLM_PROVIDER=ollama`) or `LLM_PROVIDER=none` (AI answers disabled, everything else works).
 
-## State of the evidence (2026-11-25)
+## State of the evidence (updated 2026-11-26)
 
 | Kind | Status |
 |---|---|
-| Local verification (developers) | Extensive: backend 365 tests on PostgreSQL + Redis, frontend 76 unit tests, Playwright 18 E2E, live security probes, red-team scripts, recovery drills |
-| GitHub CI | Green on `6a0a231` (run 45426299673, attempt 2). The changes of this pass (P7-10, PR1-05, P7-19/23, E8) are **not yet on GitHub** |
+| Local verification (developers) | Extensive: backend 365-366 tests on PostgreSQL + Redis, frontend 76 unit tests, Playwright 18 E2E, live security probes, red-team scripts, recovery drills |
+| GitHub CI | All 5 jobs green on `6c48772` (run 45587503573), which includes P7-10, PR1-05, P7-19/23 and E8. Later documentation-only commits are listed on PR #1 with their own runs |
+| Two-replica check (local, 2026-11-26) | 34/34: shared limits, registration race, real SMTP/STARTTLS verification and reset, lease takeover, Redis outage ([../multi-replica.md](../multi-replica.md#local-two-replica-verification-2026-11-26)) |
 | External validation | **None** |
 | Staging | **Not deployed** |
 | Production | **Not deployed; prohibited** |

@@ -1,4 +1,4 @@
-# HealthMax - Known limitations (2026-11-25)
+# HealthMax - Known limitations (2026-11-26)
 
 ## Product and clinical
 
@@ -16,11 +16,12 @@
 
 ## Accounts and operations
 
-* ~~No e-mail verification and no password reset~~ **Implemented 2026-11-25 (P7-10)**, locally tested. Limits:
-  no real e-mail has been sent (no provider); registration still answers 409 for an existing address (enumeration
+* ~~No e-mail verification and no password reset~~ **Implemented 2026-11-25 (P7-10)**, tested in CI and over real SMTP with STARTTLS against a local sink
+  (2026-11-26). Limits: no e-mail has been sent through a real provider (none configured); registration still answers 409 for an existing address (enumeration
   through sign-up, rate-limited); there is no e-mail-change flow. Local development keeps verification off.
-* **Multi-replica:** work leases, takeover and shared limits are implemented (P7-23 mitigated in code), but replicas
-  have not been run as separate processes, load-tested or deployed; capacity measured for one process is about 10
+* **Multi-replica:** work leases, takeover and shared limits are implemented (P7-23 mitigated in code), and were
+  verified locally with two separate API processes on shared PostgreSQL and Redis (2026-11-26, 34/34), but not behind a
+  load balancer, load-tested or deployed; capacity measured for one process is about 10
   active users (P7-19). Live-connection caps are per replica. See [multi-replica.md](multi-replica.md).
 * **Rate limits** are now sliding-window (PR1-05 fixed). If Redis is down, each replica limits on its own.
 * **Real time:** an open stream can deliver event signals (ids only) for up to 30 s after a session ends. Data access
@@ -34,10 +35,11 @@
 * No staging or production deployment yet; the deploy workflows and the weekly re-scan have **never run** (they
   register only on `main`).
 * No encryption at rest for live data; only backups are encrypted. The preflight now blocks until evidence exists.
-* **CI:** green on `6a0a231` (run 45426299673, attempt 2). The Phase 13 commit needs its own green run.
+* **CI:** all 5 jobs green on `6c48772` (run 45587503573). Later commits need their own green runs.
 * `main` has no enforceable branch protection on the current GitHub plan (PR1-04).
 * **Open vulnerability exceptions** (no upstream fix; see the register and the 2026-11-25 re-scan):
-  * E10, the proxy's go-jose HIGH (Internet-facing; decision record prepared, owner decision pending);
+  * E10, the proxy's go-jose HIGH (Internet-facing; decision record prepared, owner decision pending; a build without
+    the affected module is not feasible - record §9);
   * E11, monitoring images; E13, Grafana; E3 and E4, the Debian and pgvector images.
   * E14 (cosign) was fixed by re-pinning to v3.1.5.
 * Backend lockfiles are hash-pinned (E8); the offline ML training lock is not.

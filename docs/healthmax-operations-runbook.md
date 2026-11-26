@@ -30,6 +30,8 @@ on-call owner is named.
 
 ## Incidents
 
+Full guide with roles, severities, detection sources and playbooks: [healthmax-incident-response.md](healthmax-incident-response.md).
+
 1. **Triage:** severity, affected component, whether patient data may be exposed.
 2. **Contain:**
    * deactivate an account (Admin → Users; sessions end immediately);

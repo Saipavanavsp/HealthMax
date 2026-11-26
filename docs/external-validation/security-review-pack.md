@@ -75,6 +75,8 @@ Monitoring bound to 127.0.0.1. Details: [../phase9-4-network-security.md](../pha
 
 ## 9. Proposed penetration-test scope (for the tester to confirm)
 
+Item-by-item checklist (26 areas, controls, developer evidence, what to try): [penetration-test-checklist.md](penetration-test-checklist.md).
+
 In scope (isolated staging or a local stack; synthetic accounts only):
 1. Authentication: credential stuffing resistance, lockout, session fixation/revocation, refresh-token reuse, JWT
    handling, e-mail verification and reset (token entropy, replay, enumeration, race conditions, link handling).

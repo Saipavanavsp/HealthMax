@@ -1,8 +1,26 @@
-# HealthMax — Test evidence (current state, 2026-11-25)
+# HealthMax — Test evidence (current state, 2026-11-26)
 
 All results are against synthetic data. Since 2026-11-24 some come from GitHub Actions (the section below); the rest
 are **local** (Windows 11, Docker Desktop). **No result comes from a deployed environment, and none is
 independent.**
+
+### Update 2026-11-26: local two-replica verification and publication checks
+
+| Area | Result |
+|---|---|
+| Two API processes on shared PostgreSQL 16 + Redis 7, real SMTP sink requiring STARTTLS (`scripts/verification/multi_replica/`) | **34 PASS, 0 FAIL** on the committed scripts (run twice: before and after lint fixes). Shared sliding-window limit and `Retry-After`; 10 of 30 concurrent sign-ins admitted; registration race 1 x 201 + 5 x 409; verification, replay refusal, reset with session revoked on the other replica; per-address cap 3; untrusted certificate refused; Redis outage (`/readyz` 503, fallback) and reconnect; lease takeover by exactly one replica with no duplicate chunks; 0 tokens/passwords/addresses/tracebacks in logs. Details: [multi-replica.md](multi-replica.md#local-two-replica-verification-2026-11-26) |
+| Harness lint | ruff 0.17.5 (CI's pinned version) on `scripts/`: format and check clean |
+| Secret scan | Gitleaks 8.30.1: full history on all refs (15 commits, 6.83 MB) and the new harness: no leaks |
+| Publication review | No private keys; addresses synthetic; IPs documentation ranges; screenshots synthetic; findings P1-P6 in [publication-and-merge-review.md](publication-and-merge-review.md) |
+| E10 | Upstream re-checked; scratch build with `go.step.sm/crypto` v0.92.1 fails to compile against `smallstep/certificates` v0.30.2; `caddytls` imports `caddypki` ([record §9](decisions/E10-proxy-go-jose-decision-record.md)) |
+| Local stack | 9 services healthy; `/readyz` ok; migration head `0010`; 1,123 / 1,123 accounts verified |
+
+### Update 2026-11-25: GitHub Actions on `6c48772` (current code head)
+
+Run **45587503573**: **all 5 jobs green** - backend SQLite 361 passed / 5 skipped, PostgreSQL + Redis **366 passed**,
+hash-pinned install, `pip check`, `pip-audit --require-hashes` 0 / 0; ML 30 / 1 skipped; frontend Vitest 76/76, build,
+`npm audit` 0; ops preflight, verifier 48/48, re-scan 10/10, signing 14/14 with cosign 3.1.5; Gitleaks clean, Trivy
+gate, SBOMs, **Playwright 18/18, 0 flaky**.
 
 ### Update 2026-11-25: GitHub Actions on `6a0a231`
 
@@ -15,8 +33,8 @@ SBOM, **Playwright 18/18, 0 flaky**.
 
 Run **45580291223**: backend, ML, frontend and ops **green**; end-to-end **failed**: Playwright 17 passed, 1 failed
 (sign-ins answered 429 - the stricter sliding-window limit exceeded by the suite's own sign-in rate on a fast
-runner; [pr1-ci-failure-analysis.md](pr1-ci-failure-analysis.md) §9). Fixed test-side in the follow-up commit (sign-in
-pacing, limit unchanged); its run is recorded on PR #1.
+runner; [pr1-ci-failure-analysis.md](pr1-ci-failure-analysis.md) §9). Fixed test-side in `6c48772` (sign-in pacing, limit
+unchanged); run 45587503573 above.
 
 ### Update 2026-11-25: local evidence for the Phase 13 commit
 
@@ -83,5 +101,5 @@ The table below is the local evidence from 2026-11-23, kept as recorded.
 * performance on staging;
 * rollback;
 * keyless signing;
-* real e-mail delivery of verification and reset links;
-* separate API processes behind a load balancer (multi-replica on infrastructure).
+* delivery of verification and reset links through a real provider (the SMTP client path is verified against a local sink);
+* API replicas behind a load balancer and on real infrastructure (two local processes verified 2026-11-26).

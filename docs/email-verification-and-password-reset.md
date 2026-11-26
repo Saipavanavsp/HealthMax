@@ -101,6 +101,11 @@ synthetic). Accounts created with the CLI (`create-admin`) are verified by the o
 * Frontend `tests/unit/account-recovery.test.tsx` (11 tests): fragment handling, generic answers, expired links,
   missing tokens, confirmation, sign-in redirect, reset link.
 * Preflight `scripts/deployment/test_preflight.py`: complete, misconfigured and missing provider.
+* **End to end over real SMTP, two replicas (local, 2026-11-26):** STARTTLS with certificate verification against a
+  local Mailpit sink that requires STARTTLS; register, gated sign-in, confirm, replay refusal, reset with session
+  revocation seen on the other replica, identical answers, per-address cap of 3, refusal of an untrusted certificate,
+  and no token, password or address in any log. Scenarios 4-7 and 10 in
+  [multi-replica.md](multi-replica.md#local-two-replica-verification-2026-11-26); scripts in`n  `scripts/verification/multi_replica/`.
 
 ## Staging verification (BLOCKED until S7 is supplied and a test is approved)
 
@@ -116,4 +121,5 @@ synthetic). Accounts created with the CLI (`create-admin`) are verified by the o
   to 10 per minute per IP). Removing it needs a product decision: e.g. always answer 202 "check your inbox" and send
   "you already have an account" mail instead.
 * No e-mail change flow exists (addresses are fixed after registration).
-* Real delivery, spam placement and provider TLS have not been tested.
+* Delivery through a real provider, spam placement, SPF/DKIM/DMARC and the provider's TLS have not been tested (the
+  SMTP client path itself, including STARTTLS and certificate verification, has been - against a local sink).
