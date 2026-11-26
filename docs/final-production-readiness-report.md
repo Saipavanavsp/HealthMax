@@ -32,7 +32,7 @@ No overall percentage is given: the areas are not comparable, and one number wou
 | # | Assessment | Verdict | Why |
 |---|---|---|---|
 | 1 | Demo readiness (local, synthetic data) | **READY (L, CI on `6c48772`)** | 9 services healthy locally on the final runtime code; all CI jobs green; Playwright 18/18, 0 flaky |
-| 2 | Engineering completeness | **PARTIALLY DONE** | Every code-owned item that needs no external party is implemented and tested (P7-10, PR1-05, P7-23, E8, shared limits; two separate API processes verified locally 34/34). Remaining: real-infrastructure replicas and load, registration-enumeration decision, ML training-lock hashes, e-mail change flow |
+| 2 | Engineering completeness | **PARTIALLY DONE** | Every code-owned item that needs no external party is implemented and tested (P7-10, PR1-05, P7-23, E8, shared limits; two separate API processes verified locally 34/34). Remaining: real-infrastructure replicas and load, registration-enumeration decision, object-store sizing (SW-1). ML training-lock hashes, e-mail change flow, P7-16 and the SeaweedFS 4.55 re-pin were completed locally on 2026-11-26 (CI pending) |
 | 3 | Security readiness | **NOT READY** | Strong internal controls and tests; no independent penetration test (checklist prepared); E10 open (option C shown infeasible 2026-11-26); branch protection unavailable (PR1-04); encryption at rest unproven |
 | 4 | Staging readiness | **BLOCKED** | Workflow, preflight and checklists prepared; every external prerequisite (S1-S14) missing - [staging-prerequisites-checklist.md](staging-prerequisites-checklist.md) |
 | 5 | Independent validation readiness | **PACKAGE READY; NOT STARTED** | [external-validation/](external-validation/README.md) for 14.1-14.5; no reviewer engaged |

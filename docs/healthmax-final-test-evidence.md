@@ -4,6 +4,22 @@ All results are against synthetic data. Since 2026-11-24 some come from GitHub A
 are **local** (Windows 11, Docker Desktop). **No result comes from a deployed environment, and none is
 independent.**
 
+### Update 2026-11-26 (later): developer-only items - local, not yet committed or run in CI
+
+| Area | Result |
+|---|---|
+| Backend, PostgreSQL 16 + Redis (`backend-test` image) | **368 passed, 13 skipped** (381 = 366 before + 15 new) |
+| Backend, SQLite | **363 passed, 18 skipped** |
+| Backend lint/types | ruff 0.17.5 check + format clean (`app`, `migrations`); mypy clean (139 files) |
+| Migration `0011` (PostgreSQL scratch database) | upgrade head -> `alembic check` "No new upgrade operations detected" -> downgrade base -> upgrade -> `0011 (head)`; live dev database migrated, CHECK constraint lists `change_email` |
+| Frontend | Vitest **82/82** (76 + 6 new); `tsc --noEmit` clean; eslint clean |
+| Playwright e2e (rebuilt stack, SeaweedFS 4.55) | **18/18** (6.0 min) when run alone. A first run while the backend suite ran in parallel: 17/18 - the agent workflow hit its 180 s report deadline on the CPU-bound local LLM; that spec then passed alone (1/1) and the full suite passed 18/18 |
+| ML CI path (hash-pinned `requirements-ci.lock`, clean pinned container) | `pip check` clean; ruff; mypy; **pytest 33 passed, 1 skipped** (30/1 + 3 new); committed `har` and `fall` artifact checksums verified |
+| ML training image (`ml.Dockerfile`, hash-pinned `requirements.lock` incl. torch) | Built with `--no-cache` (hash-checked installs, `pip check` in the build). Installed set = the lock exactly: 132/132 packages at the locked versions, plus pip 26.3 and setuptools 81.0.0 (`build-tools.lock`); the only other distribution is `wheel 0.46.3`, preinstalled in the pinned `python:3.11-slim` base image. `check_env`: torch 2.11.0+cu128 (CUDA 12.8 build; CPU in this run, no GPU override). **pytest 37 passed** in the image (includes the torch-dependent tests CI skips) |
+| P7-16 reproduction | regenerated synthetic fall data: train/validation/test subjects, test size and the served HGB confusion matrix (690/269/420/0/1) identical -> `sha256:85d32fda6265d1a5` recorded |
+| SeaweedFS 4.55 | Trivy 0.69.3: 0 findings any severity; isolated stores closed 3/3 (352/352 probes 403); least privilege 14/14; upgrade drill 20/20 objects; live store 23/23 objects after a volume backup; `/readyz` ok. New capacity finding SW-1 (volume slots 8/8) |
+| Gitleaks 8.30.1 (new and changed files) | no leaks (two synthetic test passwords marked `gitleaks:allow`, as in the existing tests) |
+
 ### Update 2026-11-26: local two-replica verification and publication checks
 
 | Area | Result |

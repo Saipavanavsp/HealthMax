@@ -71,15 +71,17 @@ Item-by-item list, the exact information required and verification: [staging-pre
 | **PR1-05** | Fixed-window rate limiter | **DONE (L, CI)** | Sliding window, atomic Redis script; exact across two processes (10 of 30 concurrent) |
 | **P7-23** | Single-process recovery | **DONE in code (L, CI)**; staging drill pending | Leases + takeover verified with two processes (L 2026-11-26) |
 | **P7-19** | Multi-replica capacity | **PARTIALLY DONE (L, CI)** | Shared state verified locally; load balancer, HA stores, replica load test outstanding |
-| **E8** | Hash-pinned backend lockfiles | **DONE (L, CI)**; ML training lock pending | `--require-hashes`, `pip check`, `pip-audit` 0 in CI |
+| **E8** | Hash-pinned lockfiles | **DONE**: backend (L, CI); ML image and ML CI job (L, 2026-11-26; CI on next commit) | `--require-hashes`, `pip check`, `pip-audit` 0 in CI; ML: same versions, CI path 33/1 locally |
+| **Email change** | E-mail change flow | **DONE (L, 2026-11-26; CI on next commit)** | 15 backend + 6 frontend tests; migration `0011` round trip; [email-verification-and-password-reset.md](email-verification-and-password-reset.md#e-mail-change-2026-11-26) |
 | **E14** | cosign HIGHs | **DONE (L, CI)** | cosign 3.1.5; signing 14/14 in CI |
 | **E10** | Proxy go-jose HIGH, no fix | **GATE (owner + reviewer)** | Decision report [§9](decisions/E10-proxy-go-jose-decision-record.md#9-decision-report-re-checked-2026-11-26): option C infeasible; upstream fix needs smallstep then Caddy releases |
 | Proxy Alpine findings | OpenSSL/zlib MEDIUM/LOW | DONE (L, CI) | `apk upgrade` in the proxy image |
 | **P7-13** | Encryption at rest | **BLOCKED (S13)**; preflight enforcement DONE (L, CI) | [phase9-4-encryption-at-rest.md](phase9-4-encryption-at-rest.md) |
 | E3, E4, E11, E13 | Upstream image findings | Open, upstream | [image-vulnerability-rescan-2026-11-25.md](image-vulnerability-rescan-2026-11-25.md) |
-| SeaweedFS 4.55 | 0 findings upstream | READY (candidate re-pin; needs the isolated-store tests) | Re-scan report |
+| SeaweedFS 4.55 | Re-pin | **DONE (L, 2026-11-26)** | 0 findings any severity; isolated stores closed 3/3, least privilege 14/14, upgrade drill 20/20, live 23/23 ([supply-chain.md](supply-chain.md#seaweedfs-455-re-pin-2026-11-26)) |
+| **SW-1** | Object-store volume slots 8/8 used (new) | **GATE (operator: disk sizing)** | Register SW-1 |
 | E2, E7, E9 | ML training image | Open (offline image) | Next retraining |
-| P7-16 | Dataset version recorded | Open | With ML validation |
+| P7-16 | Dataset version recorded | **DONE (L, 2026-11-26)** | Served fall artifact `sha256:85d32fda6265d1a5`, reproduction verified; automatic for new runs |
 | Registration enumeration | `register` answers 409 for existing addresses | GATE (product decision) | P7-10 document, "Limitations" |
 | PR1-04 | Branch protection | **BLOCKED** (plan) | Owner: upgrade plan or make public |
 
@@ -97,7 +99,7 @@ Item-by-item list, the exact information required and verification: [staging-pre
 
 | Cat. | Who / what is needed | Items | Status |
 |---|---|---|---|
-| **A** | Developers alone (no external party) | ML training lock hashes (E8 remainder); SeaweedFS 4.55 re-pin with isolated-store tests; e-mail change flow; registration-enumeration change *once decided*; P7-16 dataset versions | READY |
+| **A** | Developers alone (no external party) | ~~ML training lock hashes; SeaweedFS 4.55 re-pin; e-mail change flow; P7-16 dataset versions~~ **done locally 2026-11-26** (commit and CI pending). Remaining: registration-enumeration change *once decided*; SW-1 store sizing *once decided* | READY after decisions |
 | **B** | Owner approval | Merge PR #1; repository visibility and items P1-P5; E10 option (with reviewer); registration-enumeration behaviour; staging deployment go-ahead; production go-ahead (later) | GATE |
 | **C** | Owner's accounts or credentials | GitHub `staging`/`production` environments, scoped secrets and reviewers (S9, S10); branch protection (PR1-04); deployment identity and SSH key (S11); DNS (S12); backup-key custodians (S2-S4) | BLOCKED |
 | **D** | Payment | Server or cloud host; off-host backup storage with object lock; SMTP provider; possibly a GitHub plan upgrade (if the repository stays private and branch protection is wanted); managed PostgreSQL/Redis for HA | BLOCKED |
@@ -110,7 +112,8 @@ Item-by-item list, the exact information required and verification: [staging-pre
 1. **Decide PR #1**: allow the head commit's CI to finish green, mark the PR ready, merge ("Create a merge commit").
 2. **Decide visibility** (independent of 1): public portfolio (decide P1-P5, add a licence, then enable branch
    protection) or private with the case study ([publication-and-merge-review.md](publication-and-merge-review.md)).
-3. **Decide registration enumeration**: keep 409, or change to a uniform "check your inbox" answer.
+3. **Decide registration enumeration**: keep 409, or change to a uniform "check your inbox" answer. Also decide the
+   object-store volume budget (SW-1).
 4. **Staging resources** (C, D): a host (size per [phase9-production-architecture.md](phase9-production-architecture.md)), a domain and DNS, an SMTP provider with SPF/DKIM,
    off-host storage with object lock, two backup-key custodians, GitHub environments and secrets. Supply each item
    exactly as listed in [staging-prerequisites-checklist.md](staging-prerequisites-checklist.md); never paste private
@@ -136,7 +139,7 @@ from.
 | 4 | Local setup guide | [setup.md](setup.md), [../README.md](../README.md) | 2026-11-26 | Local stack (9 services healthy) |
 | 5 | Environment configuration | `.env.example`, [phase9-4-staging-environment.md](phase9-4-staging-environment.md) | 2026-11-25 | Preflight self-test (CI) |
 | 6 | Docker deployment guide | [deployment.md](deployment.md) | 2026-11-25 | Compose config checks (CI) |
-| 7 | Database migration guide | [database-schema.md](database-schema.md) | 2026-11-25 | Migration round trip and drift check (CI); head `0010` |
+| 7 | Database migration guide | [database-schema.md](database-schema.md) | 2026-11-26 | Migration round trip and drift check (CI to `0010`; local to `0011`); head `0011` |
 | 8 | Authentication and authorisation | [security.md](security.md), [email-verification-and-password-reset.md](email-verification-and-password-reset.md) | 2026-11-26 | Tests (CI); two-replica run (L) |
 | 9 | ML model documentation | [MODEL_CARD.md](MODEL_CARD.md), [ml.md](ml.md) | 2026-11-25 | ML tests and artifact checksums (CI) |
 | 10 | RAG documentation | [rag-architecture.md](rag-architecture.md), [document-processing.md](document-processing.md) | 2026-11-25 | Tests (CI) |

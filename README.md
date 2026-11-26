@@ -190,9 +190,9 @@ passing Trivy gate means no *fixable* HIGH/CRITICAL findings, not zero vulnerabi
   vendor integrations (Fitbit, Apple Health, etc.) are not implemented.
 - Trends aggregate in Python, which is fine for a year of 30-minute readings per metric. Very high-frequency
   data would need SQL-side aggregation or a time-series extension.
-- E-mail verification and password reset are implemented and tested against a local mail sink; delivery through a real
-  provider has not been tested. Registration still reveals whether an address is registered (409). There is no
-  e-mail change flow.
+- E-mail verification, password reset and e-mail change are implemented and tested against a local mail sink;
+  delivery through a real provider has not been tested. Registration still reveals whether an address is registered
+  (409).
 - Professional credentials are self-reported until an administrator marks them verified. The platform does not check licences against any registry.
 - `docker-compose.yml` is for local and demo use and binds ports to `127.0.0.1` only. The production overlay, proxy and
   deployment workflow exist but have never been run against a real host.
