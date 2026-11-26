@@ -38,9 +38,14 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
-          cache-dependency-path: ml/requirements.lock
-      # Tests need only the inference dependencies (no PyTorch / MLflow / datasets).
-      - run: pip install -e ".[dev]" -c requirements.lock   # exact versions verified locally (Phase 7)
+          cache-dependency-path: ml/requirements-ci.lock
+      # Tests need only the inference dependencies (no PyTorch / MLflow / datasets): the hashed subset lock (E8).
+      - name: Install (hash-pinned, E8)
+        run: |
+          python -m pip install --require-hashes -r build-tools.lock
+          python -m pip install --require-hashes --no-deps -r requirements-ci.lock
+          python -m pip install --no-deps --no-build-isolation -e .
+          python -m pip check
       - run: ruff check healthmax_ml tests && ruff format --check healthmax_ml tests
       - run: mypy healthmax_ml --exclude 'healthmax_ml/training/'
       - run: pytest
