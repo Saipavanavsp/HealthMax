@@ -72,7 +72,7 @@ services:
   # Private S3-compatible object storage for uploaded documents (SeaweedFS; the MinIO community image is no
   # longer published). Credentials come from .env; the S3 port is bound to localhost only.
   objectstore:
-    image: chrislusf/seaweedfs:4.54@sha256:4b42c212543a0acd4c0e675215ecdcaf62a186ef98def76c7e12701871222d15 # Phase 9.2: 0 HIGH/CRITICAL (4.53: 1 HIGH, E5)
+    image: chrislusf/seaweedfs:4.55@sha256:7ca46aeae2f223b37e5d91593c17ab37738eec6df6ab69b48a0487f7643342b9 # 2026-11-26: Trivy 0 findings at any severity (4.54: 6 MEDIUM, 4 LOW); isolated-store tests in docs/supply-chain.md
     # Phase 9 hardening: the image's seaweed user (uid 1000, owner of a fresh /data volume), no capabilities, read-only
     # root filesystem. Volumes created before Phase 9 may hold root-owned files: migrate them once with
     #   docker run --rm -v healthmax_objectdata:/data --entrypoint chown <this image> -R 1000:1000 /data
