@@ -34,7 +34,8 @@ assessments) and [docs/healthmax-master-completion-tracker.md](docs/healthmax-ma
 
 Taken on 7 December 2026 from the app running locally (Docker backend, Next.js frontend). The demo patient
 "Alex Morgan" has 60 days of **simulated** device readings, AI consent turned on, the unusual-changes analysis run,
-and the bundled demo recordings sent through the activity and fall-like-event models. The app labels every simulated
+the bundled demo recordings sent through the activity and fall-like-event models, and one request sent to the AI
+assistant. The app labels every simulated
 value as such. To retake them: [frontend/scripts/readme-screenshots.mjs](frontend/scripts/readme-screenshots.mjs).
 
 **Dashboard**: latest vitals on the anatomy view and the 30-day heart-rate trend with personal thresholds
@@ -54,6 +55,15 @@ value as such. To retake them: [frontend/scripts/readme-screenshots.mjs](fronten
 
 **Activity recognition**: a 60-second public UCI HAR recording analysed by the 1-D CNN model, with the model card
 ![Activity recognition](docs/screenshots/activity.png)
+
+**AI assistant**: "Generate my weekly report". The health-monitoring and ML agents run in parallel, the local
+language model (qwen3:8b via Ollama, 2,978 tokens) writes the summary, and the safety agent checks every statement
+against the data. Here it removed a sentence whose number did not match and had the summary rewritten once.
+![AI assistant](docs/screenshots/assistant.png)
+
+**Execution trace**: every agent step and tool call for that request with its timing, including the two language-model
+calls (`compose_narrative`, `llm_safety_review`)
+![Execution trace](docs/screenshots/assistant-trace.png)
 
 **Notifications**: alerts generated from the data above
 ![Notifications](docs/screenshots/notifications.png)

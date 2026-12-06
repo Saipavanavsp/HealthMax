@@ -75,5 +75,24 @@ for (const [path, name] of [
   await shot(name, { fullPage: name === "activity" }); // its results sit below the model card
 }
 
+// AI assistant: a report request, so the data agents gather the readings, the local LLM (Ollama) writes the summary
+// and reviews it for safety. The first request also loads the model into memory, so allow a few minutes.
+await page.goto(`${WEB}/assistant`);
+await page.getByLabel("Your request").fill("Generate my weekly report");
+await page.getByRole("button", { name: "Send" }).click();
+await page.waitForURL(/conversation=/);
+await page.getByText("Completed").first().waitFor({ timeout: 360_000 });
+// The composer sticks to the bottom of the viewport; in a full-page capture it would cover the answer.
+await page.getByRole("form", { name: "Ask the agents" }).evaluate((form) => {
+  for (let el = form; el && el !== document.body; el = el.parentElement) {
+    if (["sticky", "fixed"].includes(getComputedStyle(el).position)) el.style.position = "static";
+  }
+});
+await shot("assistant", { fullPage: true });
+
+await page.getByRole("link", { name: "Open the execution trace" }).first().click();
+await page.getByRole("heading", { name: "Execution trace" }).first().waitFor();
+await shot("assistant-trace", { fullPage: true });
+
 await browser.close();
 console.log("demo account:", email);
