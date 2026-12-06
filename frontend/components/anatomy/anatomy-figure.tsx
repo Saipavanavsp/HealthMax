@@ -14,7 +14,7 @@ import { buildBranches, smoothPath, TRUNKS } from "./vessels";
  */
 
 interface Region {
-  id: "head" | "lungs" | "heart" | "body";
+  id: "lungs" | "heart" | "body";
   label: string;
   metrics: MetricType[];
   /** Hotspot position as a percentage of the figure box. */
@@ -23,7 +23,6 @@ interface Region {
 }
 
 const REGIONS: Region[] = [
-  { id: "head", label: "Head: sleep", metrics: ["sleep_duration"], x: 50, y: 11 },
   { id: "lungs", label: "Lungs: oxygen and breathing", metrics: ["spo2", "respiratory_rate"], x: 36, y: 50 },
   { id: "heart", label: "Heart: heart rate and blood pressure", metrics: ["heart_rate", "systolic_bp", "diastolic_bp"], x: 54, y: 48 },
   { id: "body", label: "Body: temperature, weight and activity", metrics: ["body_temperature", "weight", "steps"], x: 50, y: 78 },
@@ -119,11 +118,10 @@ export function AnatomyFigure({ items }: { items: OverviewItem[] }) {
             <path d={BODY} fill="url(#hm-glass)" />
 
             <g clipPath="url(#hm-clip)">
-              {/* Lungs and brain: faint darker glass, lit when selected */}
+              {/* Lungs: faint darker glass, lit when selected */}
               {LUNGS.map((d) => (
                 <path key={d} d={d} fill={selected === "lungs" ? "#6d8ba0" : "#2b3846"} opacity={selected === "lungs" ? 0.55 : 0.45} />
               ))}
-              <ellipse cx="150" cy="46" rx="25" ry="21" fill={selected === "head" ? "#8aa0b8" : "#2b3846"} opacity={selected === "head" ? 0.5 : 0.4} />
 
               {/* Chest glow behind the vessels */}
               <circle cx="152" cy="200" r="110" fill="url(#hm-chest)" className="heart-glow" />
@@ -205,7 +203,7 @@ export function AnatomyFigure({ items }: { items: OverviewItem[] }) {
                     {i.latest && <SourceBadge source={i.latest.source} />}
                   </dt>
                   <dd className="mt-0.5">
-                    <span className="font-display text-2xl font-light tabular-nums">{i.latest ? value : "—"}</span>{" "}
+                    <span className="font-display text-2xl font-semibold tabular-nums">{i.latest ? value : "—"}</span>{" "}
                     <span className="text-xs text-muted">{i.metric.unit}</span>
                     {i.latest && <span className="block text-xs text-muted">{formatDateTime(i.latest.measured_at)}</span>}
                   </dd>

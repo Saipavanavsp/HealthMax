@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { TrendChart, TrendTable } from "@/components/charts/trend-chart";
-import { Button } from "@/components/ui/button";
 import { Badge, EmptyState, Panel } from "@/components/ui/panel";
+import { Segmented } from "@/components/ui/segmented";
 import { formatValue, SOURCE_SHORT } from "@/lib/metrics";
 import { cn, formatDateTime } from "@/lib/utils";
 import type { MeasurementSource, TrendResponse } from "@/types/health";
@@ -12,7 +12,7 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
   return (
     <div>
       <dt className="text-xs text-muted">{label}</dt>
-      <dd className="mt-0.5 font-display text-2xl font-light tracking-tight tabular-nums">{value}</dd>
+      <dd className="type-metric mt-0.5 text-2xl">{value}</dd>
       {hint && <dd className="text-xs text-muted">{hint}</dd>}
     </div>
   );
@@ -35,14 +35,13 @@ export function TrendPanel({ trend, days, refetching }: { trend: TrendResponse; 
         isSum ? "" : "Shaded band: lowest to highest reading that day.",
       ].join(" ")}
       actions={
-        <div className="flex gap-1" role="group" aria-label="Display as">
-          <Button size="sm" variant={view === "chart" ? "secondary" : "ghost"} aria-pressed={view === "chart"} onClick={() => setView("chart")}>
-            Chart
-          </Button>
-          <Button size="sm" variant={view === "table" ? "secondary" : "ghost"} aria-pressed={view === "table"} onClick={() => setView("table")}>
-            Table
-          </Button>
-        </div>
+        <Segmented
+          kind="toggle"
+          label="Display as"
+          options={[{ value: "chart", label: "Chart" }, { value: "table", label: "Table" }]}
+          value={view}
+          onChange={setView}
+        />
       }
     >
       {trend.includes_simulated && (

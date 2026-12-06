@@ -37,7 +37,12 @@ from healthmax_ml.inference.fall import scan
 from healthmax_ml.inference.fall_rules import RuleThresholds, evaluate
 from healthmax_ml.models.registry import new_version, write_version
 from healthmax_ml.training import tracking
-from healthmax_ml.training.splits import assert_disjoint, dataset_version, subject_split
+from healthmax_ml.training.splits import (
+    assert_disjoint,
+    dataset_version,
+    subject_split,
+    synthetic_dataset_version,
+)
 
 ARTIFACTS = Path(__file__).resolve().parents[2] / "models" / "artifacts"
 SEED = 7
@@ -101,13 +106,18 @@ def load_data() -> tuple[
     if mobiact.available():
         X, y, groups, kinds = mobiact.load_fall_windows()
         return {"name": "MobiAct v2 (Vavoulas et al., 2016)", "synthetic": False}, X, y, groups, kinds, [], None
-    s = synthetic_falls.generate(n_participants=60, per_kind=6, seed=SEED)
+    generator = "healthmax_ml.datasets.synthetic_falls.generate"
+    params = {"n_participants": 60, "per_kind": 6, "seed": SEED}
+    s = synthetic_falls.generate(**params)
     ds = {
         "name": "HealthMax synthetic fall/ADL signals",
         "synthetic": True,
         "warning": "SYNTHETIC DEMONSTRATION DATA. Metrics describe generated signals only.",
+        "generator": generator,
+        "generator_params": params,
     }
-    return ds, s.X, s.y, s.groups, s.kinds, [], None
+    version = synthetic_dataset_version(generator, params, s.X, s.y, s.groups, s.kinds)  # P7-16
+    return ds, s.X, s.y, s.groups, s.kinds, [], version
 
 
 def main(argv: list[str] | None = None) -> int:

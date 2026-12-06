@@ -1,0 +1,2 @@
+apiVersion: 1
+# Alerting is done by Prometheus + Alertmanager (infrastructure/monitoring); none is provisioned in Grafana.

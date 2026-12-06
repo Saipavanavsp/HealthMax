@@ -38,8 +38,9 @@ describe("ConfusionMatrix", () => {
     expect(within(table).getAllByRole("rowheader").map((h) => h.textContent)).toEqual(["Sitting", "Standing"]);
     const cell = within(table).getByText("8");
     expect(cell).toHaveAttribute("title", "True Sitting, predicted Sitting: 8 (80.0% of Sitting)");
-    expect(cell.getAttribute("style")).toContain("40%"); // 0.8 share * 50% max mix
-    expect(within(table).getByText("2").getAttribute("style")).toContain("10%");
+    // Shading = share of the true class * 42 % (the cap keeps the label at 4.5:1 in the dark theme; Phase 8).
+    expect(cell.getAttribute("style")).toContain("34%"); // 0.8 share
+    expect(within(table).getByText("2").getAttribute("style")).toContain("8%"); // 0.2 share
   });
 
   it("builds the 2x2 fall matrix from window counts", () => {

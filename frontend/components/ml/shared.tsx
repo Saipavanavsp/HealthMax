@@ -59,7 +59,7 @@ export function ModelCard({ name }: { name: "har" | "fall" }) {
   return (
     <Panel title="About this model" description={`Version ${meta.version}. Trained on ${meta.dataset.name}.`}>
       {meta.dataset.synthetic && (
-        <p className="mb-3 flex items-start gap-2 rounded-md border border-warn/40 bg-warn/10 px-3 py-2 text-sm">
+        <p className="mb-3 flex items-start gap-2 rounded-xl border border-warn/40 bg-warn/10 px-3 py-2 text-sm">
           <Badge tone="warn">Synthetic</Badge>
           <span>{meta.dataset.warning}</span>
         </p>
@@ -84,7 +84,7 @@ export function ModelCard({ name }: { name: "har" | "fall" }) {
 
 export function ConsentNotice({ feature }: { feature: string }) {
   return (
-    <div role="note" className="rounded-md border border-line bg-surface px-4 py-3 text-sm">
+    <div role="note" className="rounded-xl border border-line bg-surface px-4 py-3 text-sm">
       <p className="font-medium">AI analysis is turned off for your account</p>
       <p className="mt-1 text-muted">
         {feature} Turn on &ldquo;Let AI features analyse my data&rdquo; in{" "}
@@ -161,10 +161,10 @@ export function SignalSource({
 
   return (
     <form onSubmit={submit} className="grid gap-4" aria-label="Choose motion data">
-      <div role="radiogroup" aria-label="Data source" className="flex w-fit rounded-md border border-line p-0.5">
+      <div role="radiogroup" aria-label="Data source" className="flex w-fit rounded-xl border border-line p-0.5">
         {(["demo", "csv"] as const).map((m) => (
           <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => setMode(m)}
-                  className={`h-8 rounded px-3 text-sm ${mode === m ? "bg-brand font-semibold text-brand-fg" : "text-muted hover:text-fg"}`}>
+                  className={`h-8 rounded-lg px-3 text-sm ${mode === m ? "bg-brand font-semibold text-brand-fg" : "text-muted hover:text-fg"}`}>
             {m === "demo" ? "Demo recording" : "Upload CSV"}
           </button>
         ))}
@@ -191,7 +191,7 @@ export function SignalSource({
           <div className="grid gap-1.5">
             <label htmlFor="sensor-csv" className="text-sm font-medium">CSV with columns acc_x, acc_y, acc_z{requireGyro ? ", gyro_x, gyro_y, gyro_z" : " (gyro_x, gyro_y, gyro_z optional)"}</label>
             <input id="sensor-csv" type="file" accept=".csv,text/csv" onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-                   className="text-sm file:mr-3 file:rounded-md file:border file:border-line file:bg-surface file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-fg" />
+                   className="text-sm file:mr-3 file:rounded-xl file:border file:border-line file:bg-surface file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-fg" />
           </div>
           <div className="grid grid-cols-2 gap-3 sm:max-w-md">
             <Field id="rate" label="Sample rate (Hz)">

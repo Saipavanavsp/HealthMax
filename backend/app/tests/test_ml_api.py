@@ -450,6 +450,26 @@ def test_inference_timeout_returns_504(
     assert r.status_code == 504 and r.json()["error"]["code"] == "inference_timeout"
 
 
+def test_tampered_fall_classifier_falls_back_to_rules_visibly(api: Api, client: TestClient, ml_store: Path) -> None:
+    """Phase 9: a classifier that fails checksum verification is never loaded; detection continues with the
+    documented rules, the response says so, and the failure is counted for alerting."""
+    from app.core import metrics
+
+    (ml_store / "fall" / "test-v1" / "fall_hgb.joblib").write_bytes(b"tampered")
+    runtime.reset()
+    before = metrics.model_loads.value(model="fall_classifier", outcome="error")
+    h, _ = _auth(api, "p@example.org")
+    f = client.post(
+        "/api/v1/ml/fall/predict",
+        headers=h,
+        json={"recorded_at": _now_iso(), "sample_rate_hz": 50, "acc": _fall_signal(), "source": "simulated"},
+    )
+    assert f.status_code == 200, f.text
+    assert f.json()["model"]["variant"] == "rules" and f.json()["model"]["version"] == "rules-v1"  # not test-v1
+    assert metrics.model_loads.value(model="fall_classifier", outcome="error") == before + 1
+    runtime.reset()
+
+
 def test_readiness_reports_model_check(client: TestClient, ml_store: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     import app.main as main_mod
 

@@ -7,6 +7,7 @@ the in-flight state. Inside one run, independent agents run in parallel up to ``
 
 from __future__ import annotations
 
+import threading
 import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
@@ -23,6 +24,7 @@ from app.agents.state import InvalidStateUpdate
 from app.agents.tools import CallContext, RunCancelled
 from app.agents.tools.executor import ToolExecutor
 from app.agents.tracing import Tracer
+from app.core import leases, metrics
 from app.core.config import get_settings
 from app.core.logging import get_logger
 from app.core.telemetry import tracer as otel_tracer
@@ -61,19 +63,52 @@ def _pool() -> ThreadPoolExecutor:
     return _executor
 
 
+def shutdown() -> None:
+    """Graceful stop: cancel queued workflows (they stay ``queued`` and are re-queued at the next start by
+    ``recover_interrupted``); running ones continue from their checkpoint after a restart if they are cut off."""
+    global _executor
+    if _executor is not None:
+        _executor.shutdown(wait=False, cancel_futures=True)
+        _executor = None
+
+
+def queue_depth() -> int:
+    """Workflows waiting for a worker (an operational count for metrics)."""
+    ex = _executor
+    return ex._work_queue.qsize() if ex is not None else 0
+
+
+_queued: set[uuid.UUID] = set()  # runs waiting in this process's pool (no double queueing by the sweeper)
+_queued_lock = threading.Lock()
+
+
+def _execute_queued(run_id: uuid.UUID, resume: dict[str, Any] | None) -> None:
+    try:
+        execute(run_id, resume)
+    finally:
+        with _queued_lock:
+            _queued.discard(run_id)
+
+
 def submit(run_id: uuid.UUID, resume: dict[str, Any] | None = None) -> None:
     if get_settings().agent_execution == "inline":
         execute(run_id, resume)
-    else:
-        _pool().submit(execute, run_id, resume)
+        return
+    with _queued_lock:
+        if resume is None and run_id in _queued:
+            return
+        _queued.add(run_id)
+    _pool().submit(_execute_queued, run_id, resume)
 
 
 def recover_interrupted() -> int:
-    """Startup (single backend process): re-queue workflows that were running or queued when the process stopped.
+    """Re-queue workflows that were running or queued when their worker stopped (startup, and periodically from
+    every replica - P7-23). Only runs whose lease is free or expired are taken, and ``execute`` claims the lease
+    before doing anything, so two replicas never run the same workflow at once.
 
     They continue from their last checkpoint, so finished steps are not repeated (re-executed steps are idempotent:
     the report and approval rows are reused). Runs waiting for an approver are left alone; nothing is approved or
-    released here. Disable with ``AGENT_RECOVER_ON_STARTUP=false`` when several backend processes share a database.
+    released here.
     """
     with get_sessionmaker()() as db:
         ids = list(
@@ -81,6 +116,7 @@ def recover_interrupted() -> int:
                 select(AgentRun.id).where(
                     AgentRun.status.in_([AgentRunStatus.QUEUED, AgentRunStatus.RUNNING]),
                     AgentRun.cancel_requested.is_(False),
+                    leases.available(AgentRun),
                 )
             )
         )
@@ -159,6 +195,28 @@ def _apply(run: AgentRun, out: dict[str, Any], status: AgentRunStatus) -> None:
 
 
 def execute(run_id: uuid.UUID, resume: dict[str, Any] | None = None) -> None:
+    """Run (or continue) one workflow, holding its lease so no other replica runs it at the same time."""
+    if not leases.claim(AgentRun, run_id):
+        log.info("agents.claim_skipped", run_id=str(run_id))  # another worker owns it right now
+        return
+    try:
+        _execute(run_id, resume)
+    finally:
+        leases.release(AgentRun, run_id)
+
+
+def _decided_wakeup(run: AgentRun) -> dict[str, Any] | None:
+    """A run re-queued after its approver decided, whose resume signal was lost with the worker that should have
+    delivered it (crash, or another replica). The signal carries no decision - ``human_approval`` reads the decision
+    from the approval row and re-validates every binding - so re-sending it cannot approve anything."""
+    ap = run.approval
+    decided = (ApprovalStatus.APPROVED, ApprovalStatus.REJECTED, ApprovalStatus.EXPIRED)
+    if run.status in (AgentRunStatus.QUEUED, AgentRunStatus.RUNNING) and ap is not None and ap.status in decided:
+        return {"approval_id": str(ap.id)}
+    return None
+
+
+def _execute(run_id: uuid.UUID, resume: dict[str, Any] | None = None) -> None:
     s = get_settings()
     with get_sessionmaker()() as db:
         run = db.get(AgentRun, run_id)
@@ -166,6 +224,7 @@ def execute(run_id: uuid.UUID, resume: dict[str, Any] | None = None) -> None:
             return
         if resume is None and run.status is AgentRunStatus.AWAITING_APPROVAL:
             return  # waits for the approver
+        wakeup = _decided_wakeup(run) if resume is None else None
         run.status = AgentRunStatus.RUNNING
         run.started_at = run.started_at or datetime.now(UTC)
         run.attempts += 1
@@ -196,7 +255,10 @@ def execute(run_id: uuid.UUID, resume: dict[str, Any] | None = None) -> None:
             out = g.invoke(Command[Any](resume=resume), config)
         else:
             snapshot = g.get_state(config)
-            if snapshot.next:  # crash recovery: continue from the last checkpoint instead of starting again
+            if wakeup is not None and any(t.interrupts for t in snapshot.tasks):
+                tracer.step("supervisor", "router", "resume_after_decision", "ok")
+                out = g.invoke(Command[Any](resume=wakeup), config)
+            elif snapshot.next:  # crash recovery: continue from the last checkpoint instead of starting again
                 tracer.step(
                     "supervisor", "router", "resume_from_checkpoint", "ok", detail={"next": list(snapshot.next)}
                 )
@@ -261,6 +323,8 @@ def execute(run_id: uuid.UUID, resume: dict[str, Any] | None = None) -> None:
         db.commit()
     # Checkpoints hold health data, so they are kept only while needed: a crashed run keeps its checkpoint (for at
     # most 24 h, see agent_service) so it can resume without repeating finished steps.
+    metrics.agent_runs.inc(status=status.value)
+    metrics.agent_duration.observe(time.monotonic() - (deadline - s.agent_run_timeout_seconds), status=status.value)
     if status in TERMINAL_STATUSES and error_code != "workflow_error":
         graph_mod.delete_thread(str(run_id))
     tracer.step("supervisor", "router", "run_status", "ok", detail={"status": status.value})

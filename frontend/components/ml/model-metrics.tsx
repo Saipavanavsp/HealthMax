@@ -72,8 +72,9 @@ export function ConfusionMatrix({ matrix, labels, caption }: { matrix: number[][
                     <td
                       key={labels[j]}
                       title={`True ${classLabel(labels[i])}, predicted ${classLabel(labels[j])}: ${v} (${pct(share)} of ${classLabel(labels[i])})`}
-                      className={`min-w-14 rounded px-2 py-1.5 text-center ${i === j ? "font-semibold" : ""}`}
-                      style={{ background: `color-mix(in oklab, var(--chart-line) ${Math.round(share * 50)}%, var(--bg))` }}
+                      className={`min-w-14 rounded-lg px-2 py-1.5 text-center ${i === j ? "font-semibold" : ""}`}
+                      // Shading stops at 42 % so the cell never reaches mid-grey, where the label would drop below 4.5:1.
+                      style={{ background: `color-mix(in oklab, var(--chart-line) ${Math.round(share * 42)}%, var(--bg))` }}
                     >
                       {v.toLocaleString()}
                     </td>
@@ -91,7 +92,9 @@ export function ConfusionMatrix({ matrix, labels, caption }: { matrix: number[][
 /** Per-class precision / recall / F1 for multi-class models. */
 export function PerClassTable({ test }: { test: TestMetrics }) {
   if (!test.per_class) return null;
+  // Scrolls inside its card on narrow screens instead of widening the page.
   return (
+    <div className="overflow-x-auto">
     <table className="w-full text-left text-sm tabular-nums">
       <caption className="sr-only">Per-class precision, recall and F1 on the test participants</caption>
       <thead className="text-muted">
@@ -115,6 +118,7 @@ export function PerClassTable({ test }: { test: TestMetrics }) {
         ))}
       </tbody>
     </table>
+    </div>
   );
 }
 

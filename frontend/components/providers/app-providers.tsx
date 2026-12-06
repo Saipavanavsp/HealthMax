@@ -2,6 +2,7 @@
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
+import { ToastProvider } from "@/components/ui/toast";
 import { ApiError } from "@/lib/api-client";
 import { AuthProvider } from "./auth-provider";
 import { LiveProvider } from "./live-provider";
@@ -23,7 +24,9 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={client}>
       <AuthProvider>
-        <LiveProvider>{children}</LiveProvider>
+        <LiveProvider>
+          <ToastProvider>{children}</ToastProvider>
+        </LiveProvider>
       </AuthProvider>
     </QueryClientProvider>
   );

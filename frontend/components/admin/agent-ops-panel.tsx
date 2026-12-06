@@ -35,7 +35,7 @@ export function AgentOpsPanel() {
         <Skeleton className="h-24" />
       ) : (
         <div className="grid gap-5">
-          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-3 lg:grid-cols-6">
+          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-3 lg:grid-cols-6">
             {([
               ["Workflows", String(m.data.runs_total)],
               ["Completed", String(m.data.runs_by_status.completed ?? 0)],

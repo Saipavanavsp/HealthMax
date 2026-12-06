@@ -67,7 +67,7 @@ export function DocumentViewer() {
       </nav>
       <FormError message={page.error ? page.error.message : null} />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_26rem]">
-        <div className="relative w-full overflow-hidden rounded-lg border border-line bg-white" style={page.data?.width && page.data?.height ? { aspectRatio: `${page.data.width} / ${page.data.height}` } : undefined}>
+        <div className="relative w-full overflow-hidden rounded-2xl border border-line bg-white" style={page.data?.width && page.data?.height ? { aspectRatio: `${page.data.width} / ${page.data.height}` } : undefined}>
           {image.url ? (
             // eslint-disable-next-line @next/next/no-img-element -- authenticated blob URL, not a static asset
             <img src={image.url} alt={`Page ${pageNum} of ${doc.data?.title ?? "the document"}`} className="block h-full w-full object-contain" />
@@ -114,11 +114,11 @@ function PageText({ p, source, onSelect }: { p: DocumentPage; source: string | n
       <Panel title="Extracted text" description={target ? "The cited passage is highlighted." : undefined}>
         <div className="max-h-[32rem] overflow-auto text-sm leading-relaxed whitespace-pre-line">
           {before}
-          {marked && <mark id="cited-passage" className="rounded bg-warn/30 px-0.5 text-fg">{marked}</mark>}
+          {marked && <mark id="cited-passage" className="rounded-lg bg-warn/30 px-0.5 text-fg">{marked}</mark>}
           {after}
         </div>
         {target && target.start == null && (
-          <div className="mt-3 rounded-md border border-warn/40 bg-warn/10 p-3 text-sm">
+          <div className="mt-3 rounded-xl border border-warn/40 bg-warn/10 p-3 text-sm">
             <p className="font-medium">Cited {target.kind === "table" ? "table" : "passage"}</p>
             <p className="mt-1 whitespace-pre-line">{target.text}</p>
           </div>
@@ -129,7 +129,7 @@ function PageText({ p, source, onSelect }: { p: DocumentPage; source: string | n
           {p.passages.map((x) => (
             <li key={x.id}>
               <button onClick={() => onSelect(x.id)} aria-pressed={x.id === target?.id}
-                      className={cn("w-full rounded-md border px-3 py-2 text-left text-sm hover:bg-surface", x.id === target?.id ? "border-warn" : "border-line")}>
+                      className={cn("w-full rounded-xl border px-3 py-2 text-left text-sm hover:bg-surface", x.id === target?.id ? "border-warn" : "border-line")}>
                 <span className="flex flex-wrap items-center gap-2 text-xs text-muted">
                   {x.section_heading ?? "No section heading"} · {x.kind}
                   {x.extraction_method === "ocr" && <Badge tone="warn">OCR</Badge>}

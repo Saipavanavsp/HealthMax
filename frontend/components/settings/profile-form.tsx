@@ -110,7 +110,7 @@ export function ProfileForm({ user }: { user: User }) {
             <Field id="timezone" label="Time zone" error={err("timezone")} hint="IANA name, for example Europe/London. Used to group daily summaries.">
               <Input id="timezone" value={form.timezone} onChange={(e) => set("timezone", e.target.value)} />
             </Field>
-            <fieldset className="grid gap-3 rounded-md border border-line p-4">
+            <fieldset className="grid gap-3 rounded-xl border border-line p-4">
               <legend className="px-1 text-sm font-medium">Consent</legend>
               <Consent id="consent_ai_processing" checked={form.consent_ai_processing} onChange={(v) => set("consent_ai_processing", v)}
                 label="Let AI features analyse my data" hint="Runs on HealthMax servers. Needed for activity recognition, the learned fall and anomaly models, and later the AI assistant. Without it, only rule-based and statistical checks run." />

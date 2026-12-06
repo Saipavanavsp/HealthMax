@@ -1,0 +1,379 @@
+# promtool unit tests for ../rules/healthmax-alerts.yml: every alert fires on a failure series and stays quiet on a
+# healthy one. Run: promtool test rules healthmax-alerts.test.yml
+rule_files:
+  - ../rules/healthmax-alerts.yml
+
+evaluation_interval: 1m
+
+tests:
+  # ------------------------------------------------------------ availability
+  - interval: 1m
+    input_series:
+      - series: 'up{job="healthmax-api", instance="backend:8000"}'
+        values: "1 1 0 0 0 0"
+      - series: 'healthmax_dependency_up{dependency="database"}'
+        values: "1 0 0 0 0 0"
+      - series: 'healthmax_dependency_up{dependency="redis"}'
+        values: "1 1 1 1 1 1"
+      - series: 'healthmax_dependency_up{dependency="llm"}'
+        values: "0x15"
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: HealthMaxBackendDown
+        exp_alerts:
+          - exp_labels: {severity: critical, component: api, job: healthmax-api, instance: "backend:8000"}
+            exp_annotations:
+              summary: "HealthMax API is not answering metrics scrapes"
+              description: "Prometheus could not scrape the API for 2 minutes. Check `docker compose ps backend` and its logs."
+              runbook: docs/phase9-observability.md#healthmaxbackenddown
+      - eval_time: 1m
+        alertname: HealthMaxBackendDown
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: HealthMaxDependencyDown
+        exp_alerts:
+          - exp_labels: {severity: critical, component: database, dependency: database}
+            exp_annotations:
+              summary: "HealthMax dependency database is unavailable"
+              description: "The API reports database as down for 2 minutes; affected features return 503."
+              runbook: docs/phase9-observability.md#healthmaxdependencydown
+      - eval_time: 9m
+        alertname: HealthMaxLLMUnavailable
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: HealthMaxLLMUnavailable
+        exp_alerts:
+          - exp_labels: {severity: warning, component: llm, dependency: llm}
+            exp_annotations:
+              summary: "Local language model unavailable"
+              description: "Document answers fall back to quotes and AI report text is unavailable until the LLM returns."
+              runbook: docs/phase9-observability.md#healthmaxllmunavailable
+
+  # ------------------------------------------------------------ HTTP errors and latency
+  - interval: 1m
+    input_series:
+      # 10 req/s, of which 1 req/s is 5xx (10%): fires
+      - series: 'healthmax_http_requests_total{method="GET", route="/api/v1/users/me", status="200"}'
+        values: "0+540x20"
+      - series: 'healthmax_http_requests_total{method="GET", route="/api/v1/users/me", status="500"}'
+        values: "0+60x20"
+      # all requests slower than 1 s (bucket le=1 stays 0)
+      - series: 'healthmax_http_request_duration_seconds_bucket{method="GET", route="/api/v1/users/me", le="1"}'
+        values: "0x20"
+      - series: 'healthmax_http_request_duration_seconds_bucket{method="GET", route="/api/v1/users/me", le="2.5"}'
+        values: "0+600x20"
+      - series: 'healthmax_http_request_duration_seconds_bucket{method="GET", route="/api/v1/users/me", le="+Inf"}'
+        values: "0+600x20"
+      # slow AI answers are excluded from the latency alert
+      - series: 'healthmax_http_request_duration_seconds_bucket{method="POST", route="/api/v1/rag/query", le="+Inf"}'
+        values: "0+100x20"
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: HealthMaxHighErrorRate
+        exp_alerts:
+          - exp_labels: {severity: critical, component: api}
+            exp_annotations:
+              summary: "More than 5% of API requests fail with 5xx"
+              description: "5xx ratio 10% over 5 minutes."
+              runbook: docs/phase9-observability.md#healthmaxhigherrorrate
+      - eval_time: 16m
+        alertname: HealthMaxHighLatency
+        exp_alerts:
+          - exp_labels: {severity: warning, component: api}
+            exp_annotations:
+              summary: "API p95 latency above 1 s"
+              description: "p95 2.425s for interactive routes (excludes AI answers, streams, uploads)."
+              runbook: docs/phase9-observability.md#healthmaxhighlatency
+
+  - interval: 1m
+    input_series:  # healthy: 0.1% errors, fast responses -> no alerts
+      - series: 'healthmax_http_requests_total{method="GET", route="/healthz", status="200"}'
+        values: "0+999x20"
+      - series: 'healthmax_http_requests_total{method="GET", route="/healthz", status="503"}'
+        values: "0+1x20"
+      - series: 'healthmax_http_request_duration_seconds_bucket{method="GET", route="/healthz", le="0.1"}'
+        values: "0+1000x20"
+      - series: 'healthmax_http_request_duration_seconds_bucket{method="GET", route="/healthz", le="+Inf"}'
+        values: "0+1000x20"
+    alert_rule_test:
+      - {eval_time: 20m, alertname: HealthMaxHighErrorRate, exp_alerts: []}
+      - {eval_time: 20m, alertname: HealthMaxHighLatency, exp_alerts: []}
+
+  # ------------------------------------------------------------ authentication abuse (Phase 9.3)
+  - interval: 1m
+    input_series:
+      # 8 refused sign-ins per minute (credential stuffing) and 15 forbidden requests per minute (probing)
+      - series: 'healthmax_http_requests_total{method="POST", route="/api/v1/auth/login", status="401"}'
+        values: "0+6x20"
+      - series: 'healthmax_http_requests_total{method="POST", route="/api/v1/auth/login", status="429"}'
+        values: "0+2x20"
+      - series: 'healthmax_http_requests_total{method="GET", route="/api/v1/health/measurements", status="403"}'
+        values: "0+15x20"
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: HealthMaxAuthAbuse
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: HealthMaxAuthAbuse
+        exp_alerts:
+          - exp_labels: {severity: warning, component: auth}
+            exp_annotations:
+              summary: "Many failed or rate-limited sign-in requests"
+              description: "80 sign-in, refresh or registration requests were refused (401/429) in 10 minutes: possible credential stuffing or token abuse."
+              runbook: docs/phase9-observability.md#healthmaxauthabuse
+      - eval_time: 3m
+        alertname: HealthMaxAuthorizationProbing
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: HealthMaxAuthorizationProbing
+        exp_alerts:
+          - exp_labels: {severity: warning, component: auth}
+            exp_annotations:
+              summary: "Many forbidden API requests"
+              description: "150 requests were refused with 403 in 10 minutes: possible probing of other users' records."
+              runbook: docs/phase9-observability.md#healthmaxauthorizationprobing
+
+  - interval: 1m
+    input_series:  # normal use: a few wrong passwords and an occasional 403 -> no alerts
+      - series: 'healthmax_http_requests_total{method="POST", route="/api/v1/auth/login", status="401"}'
+        values: "0+1x20"
+      - series: 'healthmax_http_requests_total{method="POST", route="/api/v1/auth/login", status="200"}'
+        values: "0+20x20"
+      - series: 'healthmax_http_requests_total{method="GET", route="/api/v1/patients/{patient_id}", status="403"}'
+        values: "0+2x20"
+    alert_rule_test:
+      - {eval_time: 20m, alertname: HealthMaxAuthAbuse, exp_alerts: []}
+      - {eval_time: 20m, alertname: HealthMaxAuthorizationProbing, exp_alerts: []}
+
+  # ------------------------------------------------------------ database, workers, AI
+  - interval: 1m
+    input_series:
+      - series: 'healthmax_db_pool_connections{state="checkedout"}'
+        values: "19x10"
+      - series: 'healthmax_background_jobs_total{kind="document_processing", outcome="failed"}'
+        values: "0 1 2 3 4"
+      - series: 'healthmax_background_jobs_total{kind="document_processing", outcome="completed"}'
+        values: "0+5x4"
+      - series: 'healthmax_background_queue_depth{kind="documents"}'
+        values: "25x20"
+      - series: 'healthmax_agent_runs_total{status="failed"}'
+        values: "0 1 2 3"
+      - series: 'healthmax_agent_runs_total{status="blocked"}'
+        values: "0+10x3"
+      - series: 'healthmax_llm_failures_total{component="rag", reason="ConnectionError"}'
+        values: "0+2x5"
+      - series: 'healthmax_circuit_open_total{component="rag_llm"}'
+        values: "0 0 1 1"
+      - series: 'healthmax_ml_model_loads_total{model="har", outcome="error"}'
+        values: "0 0 1"
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: HealthMaxDBPoolSaturated
+        exp_alerts:
+          - exp_labels: {severity: warning, component: database, state: checkedout}
+            exp_annotations:
+              summary: "Database connection pool nearly exhausted"
+              description: "19 of 20 pooled connections in use for 5 minutes (DB_POOL_SIZE + DB_MAX_OVERFLOW)."
+              runbook: docs/phase9-observability.md#healthmaxdbpoolsaturated
+      - eval_time: 4m
+        alertname: HealthMaxBackgroundJobsFailing
+        exp_alerts:
+          - exp_labels: {severity: warning, component: workers}
+            exp_annotations:
+              summary: "Document processing jobs are failing"
+              description: "4 document jobs failed in 30 minutes."
+              runbook: docs/phase9-observability.md#healthmaxbackgroundjobsfailing
+      - eval_time: 16m
+        alertname: HealthMaxQueueBacklog
+        exp_alerts:
+          - exp_labels: {severity: warning, component: workers, kind: documents}
+            exp_annotations:
+              summary: "documents queue backlog"
+              description: "25 documents jobs waiting for 15 minutes."
+              runbook: docs/phase9-observability.md#healthmaxqueuebacklog
+      - eval_time: 3m
+        alertname: HealthMaxAgentRunsFailing
+        exp_alerts:
+          - exp_labels: {severity: warning, component: agents}
+            exp_annotations:
+              summary: "Agent workflows are failing"
+              description: "3 workflows failed in 30 minutes (safety blocks and rejections are not counted)."
+              runbook: docs/phase9-observability.md#healthmaxagentrunsfailing
+      - eval_time: 5m
+        alertname: HealthMaxAIFailures
+        exp_alerts:
+          - exp_labels: {severity: warning, component: rag}
+            exp_annotations:
+              summary: "Language model failures in rag"
+              description: "10 failures in 15 minutes; answers degrade to quotes."
+              runbook: docs/phase9-observability.md#healthmaxaifailures
+      - eval_time: 3m
+        alertname: HealthMaxCircuitOpen
+        exp_alerts:
+          - exp_labels: {severity: warning, component: rag_llm}
+            exp_annotations:
+              summary: "Circuit breaker opened for rag_llm"
+              description: "Calls are short-circuited during the cool-down."
+              runbook: docs/phase9-observability.md#healthmaxcircuitopen
+      - eval_time: 2m
+        alertname: HealthMaxMLInferenceProblems
+        exp_alerts:
+          - exp_labels: {severity: warning, component: ml}
+            exp_annotations:
+              summary: "ML inference timeouts/errors or a model failed to load"
+              description: "Check model artifacts (checksums) and inference timeouts."
+              runbook: docs/phase9-observability.md#healthmaxmlinferenceproblems
+
+  # ------------------------------------------------------------ host and backup
+  - interval: 1m
+    input_series:
+      - series: 'node_filesystem_avail_bytes{mountpoint="/", fstype="ext4"}'
+        values: "10e9x20"
+      - series: 'node_filesystem_size_bytes{mountpoint="/", fstype="ext4"}'
+        values: "100e9x20"
+      # a small read-only image that is always full (WSL2 kernel headers): must NOT alert
+      - series: 'node_filesystem_avail_bytes{mountpoint="/usr/src/linux-headers", fstype="ext4"}'
+        values: "0x20"
+      - series: 'node_filesystem_size_bytes{mountpoint="/usr/src/linux-headers", fstype="ext4"}'
+        values: "1e8x20"
+      - series: 'healthmax_backup_last_success_timestamp_seconds'
+        values: "0x30"
+      - series: 'healthmax_backup_last_run_success'
+        values: "0x30"
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: HealthMaxDiskSpaceLow
+        exp_alerts:
+          - exp_labels: {severity: warning, component: host, mountpoint: "/", fstype: ext4}
+            exp_annotations:
+              summary: "Less than 15% disk space left on /"
+              description: "Database, object storage and backups need free space."
+              runbook: docs/phase9-observability.md#healthmaxdiskspacelow
+      # last success at t=0; time() at 26h+16m is past the 26 h threshold; but series covers 30m only, so the
+      # "old timestamp" case is tested by the absent() branch below and the failed-run alert here.
+      - eval_time: 1m
+        alertname: HealthMaxBackupFailed
+        exp_alerts:
+          - exp_labels: {severity: critical, component: backup}
+            exp_annotations:
+              summary: "The last backup run failed"
+              description: "The newest backup folder is marked .FAILED; see the backup log."
+              runbook: docs/phase9-observability.md#healthmaxbackupfailed
+
+  - interval: 1m
+    input_series: []  # no backup metric at all (never ran / textfile missing)
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: HealthMaxBackupMissing
+        exp_alerts:
+          - exp_labels: {severity: critical, component: backup}
+            exp_annotations:
+              summary: "No successful backup in the last 26 hours"
+              description: "Run scripts/backup/backup.py and check the schedule (docs/phase9-backup-restore.md)."
+              runbook: docs/phase9-observability.md#healthmaxbackupmissing
+
+  - interval: 1m
+    input_series:  # off-host copy succeeded at t=0, nothing since (scraped every minute for 30 h)
+      - series: 'healthmax_backup_offsite_last_success_timestamp_seconds'
+        values: "0x1800"
+    alert_rule_test:
+      - {eval_time: 25h, alertname: HealthMaxOffsiteBackupStale, exp_alerts: []}
+      - eval_time: 28h
+        alertname: HealthMaxOffsiteBackupStale
+        exp_alerts:
+          - exp_labels: {severity: critical, component: backup}
+            exp_annotations:
+              summary: "No verified off-host backup copy in the last 26 hours"
+              description: "Run scripts/backup/offsite.py --latest and check the backup account (docs/phase9-backup-restore.md)."
+              runbook: docs/phase9-observability.md#healthmaxoffsitebackupstale
+
+  - interval: 1m
+    input_series: []  # off-host never configured: no metric, no alert
+    alert_rule_test:
+      - {eval_time: 2h, alertname: HealthMaxOffsiteBackupStale, exp_alerts: []}
+
+  - interval: 1h
+    input_series:  # last success at t=0, still reported 30 h later -> stale -> fires
+      - series: 'healthmax_backup_last_success_timestamp_seconds'
+        values: "0x30"
+    alert_rule_test:
+      - eval_time: 25h
+        alertname: HealthMaxBackupMissing
+        exp_alerts: []
+      - eval_time: 28h
+        alertname: HealthMaxBackupMissing
+        exp_alerts:
+          - exp_labels: {severity: critical, component: backup}
+            exp_annotations:
+              summary: "No successful backup in the last 26 hours"
+              description: "Run scripts/backup/backup.py and check the schedule (docs/phase9-backup-restore.md)."
+              runbook: docs/phase9-observability.md#healthmaxbackupmissing
+
+  # ------------------------------------------------------------ object-store capacity (SW-1)
+  - interval: 1m
+    input_series:  # remaining 20 % with warning 25 % / critical 10 % -> warning only
+      - series: 'healthmax_objectstore_bucket_remaining_ratio'
+        values: "0.2x30"
+      - series: 'healthmax_objectstore_capacity_warning_ratio'
+        values: "0.25x30"
+      - series: 'healthmax_objectstore_capacity_critical_ratio'
+        values: "0.1x30"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: HealthMaxObjectStoreCapacityLow
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: HealthMaxObjectStoreCapacityLow
+        exp_alerts:
+          - exp_labels: {severity: warning, component: storage}
+            exp_annotations:
+              summary: "Document storage below the warning threshold"
+              description: "The document bucket can grow only into its own volumes and the free volume slots. Plan more slots (SEAWEEDFS_VOLUME_MAX) or disk before it fills."
+              runbook: docs/phase9-observability.md#healthmaxobjectstorecapacitylow
+      - {eval_time: 20m, alertname: HealthMaxObjectStoreCapacityCritical, exp_alerts: []}
+
+  - interval: 1m
+    input_series:  # remaining 5 % -> critical, and the warning rule stays quiet
+      - series: 'healthmax_objectstore_bucket_remaining_ratio'
+        values: "0.05x30"
+      - series: 'healthmax_objectstore_capacity_warning_ratio'
+        values: "0.25x30"
+      - series: 'healthmax_objectstore_capacity_critical_ratio'
+        values: "0.1x30"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: HealthMaxObjectStoreCapacityCritical
+        exp_alerts:
+          - exp_labels: {severity: critical, component: storage}
+            exp_annotations:
+              summary: "Document storage almost full"
+              description: "Uploads will fail once the bucket's volumes are full. Raise SEAWEEDFS_VOLUME_MAX (with disk) now."
+              runbook: docs/phase9-observability.md#healthmaxobjectstorecapacitylow
+      - {eval_time: 20m, alertname: HealthMaxObjectStoreCapacityLow, exp_alerts: []}
+
+  - interval: 1m
+    input_series:  # healthy: 80 % left -> no alert
+      - series: 'healthmax_objectstore_bucket_remaining_ratio'
+        values: "0.8x30"
+      - series: 'healthmax_objectstore_capacity_warning_ratio'
+        values: "0.25x30"
+      - series: 'healthmax_objectstore_capacity_critical_ratio'
+        values: "0.1x30"
+    alert_rule_test:
+      - {eval_time: 20m, alertname: HealthMaxObjectStoreCapacityLow, exp_alerts: []}
+      - {eval_time: 20m, alertname: HealthMaxObjectStoreCapacityCritical, exp_alerts: []}
+
+  - interval: 1m
+    input_series:  # last check at t=0, still the value 5 h later -> stale
+      - series: 'healthmax_objectstore_capacity_check_timestamp_seconds'
+        values: "0x360"
+    alert_rule_test:
+      - {eval_time: 2h, alertname: HealthMaxObjectStoreCapacityCheckStale, exp_alerts: []}
+      - eval_time: 5h
+        alertname: HealthMaxObjectStoreCapacityCheckStale
+        exp_alerts:
+          - exp_labels: {severity: warning, component: storage}
+            exp_annotations:
+              summary: "Object-store capacity check has not run for 3 hours"
+              description: "Run scripts/backup/storage_capacity.py on its schedule."
+              runbook: docs/phase9-observability.md#healthmaxobjectstorecapacitylow

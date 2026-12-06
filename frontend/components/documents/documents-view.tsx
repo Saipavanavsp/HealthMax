@@ -10,6 +10,7 @@ import { NoPatients, PatientPicker, usePatientScope } from "@/components/patient
 import { Button } from "@/components/ui/button";
 import { Field, FormError, Input, Select } from "@/components/ui/form";
 import { Badge, EmptyState, Panel, Skeleton } from "@/components/ui/panel";
+import { useToast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/api-client";
 import { cn, formatDateTime } from "@/lib/utils";
 import { ACTIVE, documentService } from "@/services/documents";
@@ -120,7 +121,8 @@ function DocList({ docs, loading, user, empty }: { docs: DocumentRecord[]; loadi
   const [confirm, setConfirm] = useState<string | null>(null);
   const done = () => void qc.invalidateQueries({ queryKey: ["documents"] });
   const fail = (e: Error) => setError(e instanceof ApiError ? e.message : "The action failed.");
-  const remove = useMutation({ mutationFn: documentService.remove, onSuccess: () => { setConfirm(null); done(); }, onError: fail });
+  const toast = useToast();
+  const remove = useMutation({ mutationFn: documentService.remove, onSuccess: () => { setConfirm(null); done(); toast("Document deleted"); }, onError: fail });
   const reindex = useMutation({ mutationFn: documentService.reindex, onSuccess: done, onError: fail });
   if (loading) return <Skeleton className="h-24" />;
   if (docs.length === 0) return <EmptyState title={empty} />;
@@ -252,7 +254,7 @@ function UploadPanel({ allowPrivate, allowLibrary, patientId }: { allowPrivate: 
           onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
           onDragLeave={() => setDragging(false)}
           onDrop={(e) => { e.preventDefault(); setDragging(false); add(e.dataTransfer.files); }}
-          className={cn("grid place-items-center gap-2 rounded-lg border-2 border-dashed px-4 py-6 text-center text-sm",
+          className={cn("grid place-items-center gap-2 rounded-2xl border-2 border-dashed px-4 py-6 text-center text-sm",
                         dragging ? "border-trace bg-trace/5" : "border-line")}
         >
           <UploadCloud className="size-6 text-muted" aria-hidden />
@@ -264,7 +266,7 @@ function UploadPanel({ allowPrivate, allowLibrary, patientId }: { allowPrivate: 
         {queue.length > 0 && (
           <ul className="grid gap-2" aria-label="Files to upload">
             {queue.map((x) => (
-              <li key={x.key} className="rounded-md border border-line p-2 text-sm">
+              <li key={x.key} className="rounded-xl border border-line p-2 text-sm">
                 <div className="flex items-center gap-2">
                   <Input aria-label={`Title for ${x.file.name}`} className="h-8 flex-1" value={x.title} maxLength={300}
                          disabled={x.state === "uploading" || x.state === "uploaded"} onChange={(e) => update(x.key, { title: e.target.value })} />
@@ -275,9 +277,9 @@ function UploadPanel({ allowPrivate, allowLibrary, patientId }: { allowPrivate: 
                     </button>
                   )}
                 </div>
-                <div className="mt-1.5 h-1.5 overflow-hidden rounded bg-surface" role="progressbar" aria-label={`Upload progress for ${x.title}`}
+                <div className="mt-1.5 h-1.5 overflow-hidden rounded-lg bg-surface" role="progressbar" aria-label={`Upload progress for ${x.title}`}
                      aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(x.progress * 100)}>
-                  <div className={cn("h-full rounded transition-[width]", x.state === "failed" ? "bg-danger" : "bg-trace")} style={{ width: `${Math.round(x.progress * 100)}%` }} />
+                  <div className={cn("h-full rounded-lg transition-[width]", x.state === "failed" ? "bg-danger" : "bg-trace")} style={{ width: `${Math.round(x.progress * 100)}%` }} />
                 </div>
                 <p className={cn("mt-1 text-xs", x.state === "failed" ? "text-danger" : "text-muted")}>
                   {{ waiting: "Ready to upload", uploading: `Uploading ${Math.round(x.progress * 100)}%`, uploaded: "Uploaded; processing in the list", failed: x.error }[x.state]}

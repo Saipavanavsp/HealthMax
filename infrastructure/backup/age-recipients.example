@@ -1,0 +1,10 @@
+# age PUBLIC keys that can decrypt HealthMax backups (docs/phase9-backup-restore.md, "Encryption keys").
+# Copy to a file outside the repository (e.g. /etc/healthmax/age-recipients.txt) and point
+# BACKUP_AGE_RECIPIENTS_FILE at it. At least TWO distinct keys are required:
+#   1. the primary recovery key   (private half kept OFFLINE, e.g. encrypted media in a safe)
+#   2. the separate recovery copy (private half kept offline in a different place / custodian)
+# Generate each pair on an offline machine:  age-keygen -o primary.key   (prints "Public key: age1...")
+# Only the public lines (age1...) go in this file. Never put an AGE-SECRET-KEY line here: backup.py refuses it.
+#
+# age1<primary public key>
+# age1<recovery public key>

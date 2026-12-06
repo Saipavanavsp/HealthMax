@@ -19,9 +19,57 @@ citation-grounded document Q&A, and a LangGraph multi-agent system.
 | 5. Agents | LangGraph orchestration: authorization, intent classification, planning, parallel data agents (health monitoring, ML, document intelligence, research), report generation, a fail-closed safety and validation agent with one regeneration, human approval bound to approver, content hash and expiry; per-agent tool permissions with patient binding, timeouts, retries, circuit breakers, idempotency, PostgreSQL checkpoints with crash resume; reports (7 types) with recording and sharing; local OpenTelemetry; AI assistant, workflow dashboard, execution traces, performance, approval center, reports and conversation history pages; evaluation suite | **Done** (evaluation labels are drafts awaiting human review) |
 | 6. Complete application | Unified AI assistant (live workflow progress, answers limited to chosen documents), patient dashboard (Today), live monitoring, caregiver and professional care centre, in-app notifications with preferences (thresholds, fall-like events, unusual changes, approvals, shared reports, documents), Server-Sent Events stream (Redis pub/sub), printable reports, document library links to the assistant, grouped navigation, phone layouts | **Done** |
 | 7. Security & validation | Threat model; authentication, authorization, privacy, AI/RAG, agent and ML audits; load, live-stream and recovery testing; dependency, container and secret scanning with SBOMs; full regression; findings P7-01 to P7-30 and exceptions E1–E9 ([final report](docs/phase7-final-security-report.md)) | **Done** (internal review; independent penetration test outstanding) |
-| 8. Deployment | Production images, cloud deploy, HTTPS | Planned |
+| 8. UI and 3D body explorer | Redesigned pages, anatomical 3D models (CC BY-SA 4.0, see `frontend/public/models/ATTRIBUTION.txt`) with a no-WebGL fallback, accessibility and visual regression tests | **Done** |
+| 9. Hardening | Least-privilege database and object-store roles, encrypted backups with restore drills, monitoring and alerts, TLS reverse proxy, signed images with SBOM and provenance, staging and production separation | **Done locally** (not deployed) |
+| 10. Integration and CI | Integration branch, GitHub Actions (backend, ML, frontend, ops, Docker supply chain and Playwright E2E) | **Done** - all 5 jobs green on `6c48772` |
+| 11-12. Staging | Prerequisite checklist, fail-closed preflight, deployment workflow and smoke tests | **Blocked** - needs a server, secrets, mail provider, backup storage |
+| 13. Security and reliability | E-mail verification and password reset, sliding-window rate limits shared via Redis, multi-replica work leases, hash-pinned dependencies | **Done** (code); verified locally with two API processes; not on real infrastructure |
+| 14. Independent validation | Penetration test, clinical safety, ML, RAG/agent and privacy review packages | **Not started** - packages ready; needs qualified external reviewers |
+| 15-17. Readiness, release, handover | Readiness assessment, release checklist, handover documents | Prepared - **production: NOT READY** |
 
-The sidebar lists only the pages that work. Later modules are added as they are built.
+Where things stand: [docs/final-production-readiness-report.md](docs/final-production-readiness-report.md) (nine
+assessments) and [docs/healthmax-master-completion-tracker.md](docs/healthmax-master-completion-tracker.md).
+
+## Screenshots
+
+Taken on 7 December 2026 from the app running locally (Docker backend, Next.js frontend). The demo patient
+"Alex Morgan" has 60 days of **simulated** device readings, AI consent turned on, the unusual-changes analysis run,
+the bundled demo recordings sent through the activity and fall-like-event models, and one request sent to the AI
+assistant. The app labels every simulated
+value as such. To retake them: [frontend/scripts/readme-screenshots.mjs](frontend/scripts/readme-screenshots.mjs).
+
+**Dashboard**: latest vitals on the anatomy view and the 30-day heart-rate trend with personal thresholds
+![Dashboard](docs/screenshots/dashboard.png)
+
+**Health monitoring**: daily averages, daily range, change against the previous period and readings outside thresholds
+![Health monitoring](docs/screenshots/monitoring.png)
+
+**Body explorer**: readings linked to each body part
+![Body explorer](docs/screenshots/body-explorer.png)
+
+**Unusual changes**: recent days compared with the patient's own 42-day baseline (robust z-score and Isolation Forest), with an explanation for each flagged day
+![Unusual changes](docs/screenshots/anomalies.png)
+
+**Fall-like events**: a demo recording flagged by the model and waiting for a person to review it
+![Fall-like events](docs/screenshots/fall-detection.png)
+
+**Activity recognition**: a 60-second public UCI HAR recording analysed by the 1-D CNN model, with the model card
+![Activity recognition](docs/screenshots/activity.png)
+
+**AI assistant**: "Generate my weekly report". The health-monitoring and ML agents run in parallel, the local
+language model (qwen3:8b via Ollama, 2,978 tokens) writes the summary, and the safety agent checks every statement
+against the data. Here it removed a sentence whose number did not match and had the summary rewritten once.
+![AI assistant](docs/screenshots/assistant.png)
+
+**Execution trace**: every agent step and tool call for that request with its timing, including the two language-model
+calls (`compose_narrative`, `llm_safety_review`)
+![Execution trace](docs/screenshots/assistant-trace.png)
+
+**Notifications**: alerts generated from the data above
+![Notifications](docs/screenshots/notifications.png)
+
+**Sign in**
+![Sign in](docs/screenshots/login.png)
 
 ## Architecture
 
@@ -100,20 +148,21 @@ npm run lint && npm run typecheck && npm test
 npm run test:e2e        # needs the stack running (docker compose up)
 ```
 
-Latest verified results (Phase 7 completion, 2026-11-15; saved in `security-reports/stage11/`): backend 272
-passed on PostgreSQL 16 + pgvector and 270 passed + 2 PostgreSQL-only skips on SQLite; ruff and mypy clean; ML
-package 34 passed and every model artifact verified (CPU and CUDA); frontend 54 unit tests, ESLint, `tsc` and the
-production build clean; 8 Playwright flows passed against the hardened Docker Compose stack with local `qwen3:8b`;
-migrations clean from an empty database and on a copy of the development data. Also: recovery drill 9/9 scenarios,
-AI red-team 8/8, live security probe 10 PASS (+1 expected development finding). No fixable known vulnerabilities in
-the project's images; unfixed upstream items are documented exceptions ([docs/supply-chain.md](docs/supply-chain.md)).
-These are internal results, not an independent penetration test or clinical validation. Evaluation results (draft
-labels, not yet human-reviewed): [docs/agent-evaluation.md](docs/agent-evaluation.md) and
-[docs/retrieval-evaluation.md](docs/retrieval-evaluation.md). Readiness: [docs/deployment-readiness.md](docs/deployment-readiness.md)
-(**not ready for real patients**).
-
+Latest verified results: **GitHub Actions run 45587503573 on `6c48772` - all 5 jobs green**. Backend 366 passed on
+PostgreSQL 16 + real Redis and 361 passed / 5 PostgreSQL-only skips on SQLite, with hash-pinned installs and
+`pip-audit` 0; ML 30 passed / 1 skipped; frontend 76 unit tests, lint, types and build, `npm audit` 0; image signing
+14/14; Gitleaks clean; Trivy gate on fixable HIGH/CRITICAL; SBOMs; Playwright 18/18 with 0 flaky. Locally
+(2026-11-26): two separate API processes on shared PostgreSQL and Redis, 34/34 checks
+([docs/multi-replica.md](docs/multi-replica.md)). These are the developers' own results - not an independent
+penetration test, clinical validation or regulatory assessment. Evaluation labels for RAG and agents are drafts. A
+passing Trivy gate means no *fixable* HIGH/CRITICAL findings, not zero vulnerabilities
+([docs/image-vulnerability-rescan-2026-11-25.md](docs/image-vulnerability-rescan-2026-11-25.md)). Full evidence:
+[docs/healthmax-final-test-evidence.md](docs/healthmax-final-test-evidence.md).
 ## Documentation
 
+- [docs/healthmax-master-completion-tracker.md](docs/healthmax-master-completion-tracker.md): phase status, remaining work, owner actions and the 28-document handover index
+- [docs/final-production-readiness-report.md](docs/final-production-readiness-report.md): nine readiness assessments (production: NOT READY)
+- [docs/portfolio/healthmax-case-study.md](docs/portfolio/healthmax-case-study.md): project case study with verified results and limitations
 - [docs/architecture.md](docs/architecture.md): components, request flow, design decisions
 - [docs/api.md](docs/api.md): endpoint reference (live OpenAPI at `/docs`)
 - [docs/database-schema.md](docs/database-schema.md): tables and migration workflow
@@ -144,6 +193,9 @@ labels, not yet human-reviewed): [docs/agent-evaluation.md](docs/agent-evaluatio
 - [docs/MODEL_CARD.md](docs/MODEL_CARD.md): what each model does, measured results, limitations
 - [docs/setup.md](docs/setup.md): developer environment
 - [docs/deployment.md](docs/deployment.md): container deployment and rollback
+- [docs/healthmax-incident-response.md](docs/healthmax-incident-response.md): incident roles, severities and playbooks (not yet exercised)
+- [docs/publication-and-merge-review.md](docs/publication-and-merge-review.md): public-release and merge review
+- [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md): third-party models, data and licences
 - [CONTRIBUTING.md](CONTRIBUTING.md)
 
 ## Known limitations
@@ -153,8 +205,9 @@ labels, not yet human-reviewed): [docs/agent-evaluation.md](docs/agent-evaluatio
 - Notifications are in-app only (no e-mail, SMS or push) and there is no urgent-event escalation; threshold alerts
   are highlights, not clinical alarms.
 - **Not production-ready**: no independent penetration test, clinical safety review or privacy/regulatory
-  assessment; no backup/restore procedure; open security findings P7-07 (superuser database role) and P7-13 (no
-  encryption at rest); CI has never run (no commits yet). See [docs/production-readiness-checklist.md](docs/production-readiness-checklist.md).
+  assessment; staging never deployed; encryption at rest of live volumes unproven (P7-13; backups are encrypted);
+  the internet-facing proxy carries a HIGH finding with no upstream fix (E10, owner decision pending). See
+  [docs/final-production-readiness-report.md](docs/final-production-readiness-report.md).
 - **Outstanding: real-world validation of the fall-like event model.** The installed model is trained and
   evaluated on synthetic signals only, so its real-world accuracy is unknown; it is labelled synthetic everywhere
   (model pages, agent outputs) and every event requires human review. The UP-Fall pipeline is ready (see below).
@@ -178,6 +231,9 @@ labels, not yet human-reviewed): [docs/agent-evaluation.md](docs/agent-evaluatio
   vendor integrations (Fitbit, Apple Health, etc.) are not implemented.
 - Trends aggregate in Python, which is fine for a year of 30-minute readings per metric. Very high-frequency
   data would need SQL-side aggregation or a time-series extension.
-- Email delivery (verification and password reset) is not implemented yet. Password changes require the current password.
+- E-mail verification, password reset and e-mail change are implemented and tested against a local mail sink;
+  delivery through a real provider has not been tested. Registration still reveals whether an address is registered
+  (409).
 - Professional credentials are self-reported until an administrator marks them verified. The platform does not check licences against any registry.
-- Production deployment (HTTPS, managed DB, CD pipeline) is Phase 8. `docker-compose.yml` is for local and demo use and binds ports to `127.0.0.1` only.
+- `docker-compose.yml` is for local and demo use and binds ports to `127.0.0.1` only. The production overlay, proxy and
+  deployment workflow exist but have never been run against a real host.

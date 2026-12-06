@@ -14,6 +14,9 @@ from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _INSECURE_SECRETS = {"changeme", "change-me", "secret", "dev-secret"}
+# Fragments of the placeholder values in .env.example and of well-known defaults. A staging or production secret
+# containing one of these is a template value that was never replaced.
+_PLACEHOLDER_FRAGMENTS = ("change-this", "changeme", "change-me", "placeholder", "example", "ci-only")
 
 
 class Settings(BaseSettings):
@@ -30,6 +33,15 @@ class Settings(BaseSettings):
     # Database / cache
     database_url: str = "postgresql+psycopg://healthmax:healthmax@localhost:5432/healthmax"
     database_echo: bool = False
+    # Connection pool (PostgreSQL). One API process: pool + overflow bounds its connections; keep the total of all
+    # processes below the server's max_connections (100 by default) minus the checkpoint pool (8) and admin needs.
+    db_pool_size: int = Field(default=10, ge=1, le=100)
+    db_max_overflow: int = Field(default=10, ge=0, le=100)
+    db_pool_timeout_seconds: float = Field(default=10.0, ge=1.0, le=120.0)  # wait for a free connection, then 503
+    db_pool_recycle_seconds: int = Field(default=1800, ge=60, le=86_400)  # replace connections older than this
+    db_connect_timeout_seconds: int = Field(default=5, ge=1, le=60)
+    # Server-side limit for any single statement (0 = none). Long analytics run in background jobs within this.
+    db_statement_timeout_ms: int = Field(default=60_000, ge=0, le=3_600_000)
     redis_url: str | None = None
 
     # Auth
@@ -129,6 +141,10 @@ class Settings(BaseSettings):
     agent_execution: Literal["background", "inline"] = "background"
     # Re-queue running/queued workflows at startup. Safe with one backend process; disable when replicas share a DB.
     agent_recover_on_startup: bool = True
+    # Multi-replica work ownership (P7-19 / P7-23): a worker's claim on a workflow or document job lasts this long
+    # and is renewed by a heartbeat; every replica sweeps for expired claims and takes the work over.
+    work_lease_seconds: int = Field(default=90, ge=15, le=3600)
+    work_sweep_interval_seconds: float = Field(default=30.0, ge=1.0, le=3600.0)
     agent_max_concurrent_runs: int = Field(default=4, ge=1, le=32)
     agent_run_timeout_seconds: int = Field(default=300, ge=10, le=3600)  # whole workflow
     agent_tool_timeout_seconds: float = Field(default=60.0, ge=0.1, le=600.0)  # one tool call (LLM tools: +LLM timeout)
@@ -173,6 +189,7 @@ class Settings(BaseSettings):
         "otel_exporter_otlp_endpoint",
         "anthropic_api_key",
         "openai_api_key",
+        "metrics_token",
         mode="before",
     )
     @classmethod
@@ -192,30 +209,74 @@ class Settings(BaseSettings):
 
     # HTTP
     cors_origins: str = "http://localhost:3000"
+    # Host headers the API answers to (comma-separated; "*" = any). Staging and production must list their hosts:
+    # the public API host if any, and "backend" (the internal name the frontend proxy and Prometheus use).
+    allowed_hosts: str = "*"
+    # Bearer token for GET /metrics. Required in staging and production; when unset elsewhere, /metrics is open
+    # (local development). The endpoint is not proxied by the frontend either way.
+    metrics_token: SecretStr | None = None
     # Trust X-Forwarded-For only behind your own reverse proxy that APPENDS the client address. The client IP is
     # the entry that many hops from the right (1 = the address your outermost proxy appended). Never the left-most
     # entry, which the client controls.
     trust_proxy_headers: bool = False
     trusted_proxy_hops: int = Field(default=1, ge=1, le=5)
 
-    # Rate limiting (requests per window per client IP)
+    # Rate limiting (requests per sliding window per client IP; PR1-05)
     rate_limit_enabled: bool = True
     rate_limit_auth_requests: int = 10
     rate_limit_auth_window_seconds: int = 60
+    # E-mail verification / password-reset requests: per client IP and, separately, per target address.
+    rate_limit_email_requests: int = Field(default=5, ge=1, le=1000)
+    rate_limit_email_window_seconds: int = Field(default=900, ge=60, le=86_400)
+
+    # E-mail verification and password reset (P7-10). Required (and SMTP with TLS) in staging and production.
+    require_email_verification: bool = False
+    email_verification_ttl_hours: int = Field(default=24, ge=1, le=168)
+    password_reset_ttl_minutes: int = Field(default=30, ge=5, le=240)
+    email_change_ttl_minutes: int = Field(default=60, ge=5, le=1440)
+    # The browser origin used in e-mail links (the token travels in the URL fragment, which browsers never send to a
+    # server, so it does not reach proxy or access logs).
+    app_public_url: str = "http://localhost:3000"
+    # none: no e-mail (requests are accepted but nothing is sent; logged as mail.unavailable).
+    # memory: kept in process (tests). file: one .eml file per message in MAIL_FILE_DIR (local development sink).
+    # smtp: a real provider (deployed environments; TLS required).
+    mail_backend: Literal["none", "memory", "file", "smtp"] = "none"
+    mail_from: str = "HealthMax <no-reply@localhost>"
+    mail_file_dir: str = str(Path(__file__).resolve().parents[3] / "storage" / "mail-sink")
+    smtp_host: str | None = None
+    smtp_port: int = Field(default=587, ge=1, le=65_535)
+    smtp_security: Literal["starttls", "tls"] = "starttls"  # no plaintext option
+    smtp_username: str | None = None
+    smtp_password: SecretStr | None = None
+    smtp_timeout_seconds: float = Field(default=10.0, ge=1.0, le=60.0)
+
+    @field_validator("smtp_host", "smtp_username", "smtp_password", mode="before")
+    @classmethod
+    def _blank_mail_is_none(cls, v: object) -> object:
+        return None if isinstance(v, str) and v.strip() == "" else v
 
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
 
     @property
+    def allowed_host_list(self) -> list[str]:
+        return [h.strip() for h in self.allowed_hosts.split(",") if h.strip()] or ["*"]
+
+    @property
     def is_production(self) -> bool:
         return self.environment == "production"
+
+    @property
+    def is_deployed(self) -> bool:
+        """Staging or production: the strict configuration rules apply."""
+        return self.environment in ("production", "staging")
 
     @model_validator(mode="after")
     def _validate_production(self) -> Settings:
         if self.jwt_secret_key.lower() in _INSECURE_SECRETS:
             raise ValueError("JWT_SECRET_KEY is a known insecure value")
-        if self.environment in ("production", "staging"):
+        if self.is_deployed:
             problems = []
             if self.debug:
                 problems.append("DEBUG must be false")
@@ -227,9 +288,50 @@ class Settings(BaseSettings):
                 problems.append("REQUIRE_VERIFIED_PROFESSIONALS must be true")
             if not self.redis_url:
                 problems.append("REDIS_URL must be set (shared rate limits and live updates)")
+            if "*" in self.allowed_host_list:
+                problems.append("ALLOWED_HOSTS must list the API's host names, not '*'")
+            if self.metrics_token is None or len(self.metrics_token.get_secret_value()) < 24:
+                problems.append("METRICS_TOKEN must be set (at least 24 characters)")
+            if self.storage_backend == "s3" and (self.s3_access_key_id is None or self.s3_secret_access_key is None):
+                problems.append("S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY must be set for STORAGE_BACKEND=s3")
+            # P7-10: accounts must prove control of their address; links must use HTTPS; mail must leave over TLS.
+            if not self.require_email_verification:
+                problems.append("REQUIRE_EMAIL_VERIFICATION must be true")
+            if self.mail_backend != "smtp" or not self.smtp_host:
+                problems.append("MAIL_BACKEND must be smtp with SMTP_HOST set (e-mail verification and password reset)")
+            if not self.app_public_url.startswith("https://"):
+                problems.append("APP_PUBLIC_URL must be an https:// origin")
+            # Template values from .env.example (or CI) left in place. Names only; values are never printed.
+            s3_secret, metrics, smtp_pw = self.s3_secret_access_key, self.metrics_token, self.smtp_password
+            secrets = {
+                "JWT_SECRET_KEY": self.jwt_secret_key,
+                "DATABASE_URL password": _url_password(self.database_url),
+                "REDIS_URL password": _url_password(self.redis_url or ""),
+                "S3_SECRET_ACCESS_KEY": s3_secret.get_secret_value() if s3_secret else "",
+                "METRICS_TOKEN": metrics.get_secret_value() if metrics else "",
+                "SMTP_PASSWORD": smtp_pw.get_secret_value() if smtp_pw else "",
+            }
+            placeholders = [name for name, value in secrets.items() if _looks_like_placeholder(value)]
+            if placeholders:
+                problems.append("placeholder or development secrets in " + ", ".join(placeholders))
             if problems:
                 raise ValueError(f"Unsafe {self.environment} configuration: " + "; ".join(problems))
         return self
+
+
+def _url_password(url: str) -> str:
+    """The password part of a connection URL ('' when there is none)."""
+    from urllib.parse import urlsplit
+
+    try:
+        return urlsplit(url.replace("postgresql+psycopg://", "postgresql://", 1)).password or ""
+    except ValueError:
+        return ""
+
+
+def _looks_like_placeholder(value: str) -> bool:
+    v = value.strip().lower()
+    return bool(v) and (v in _INSECURE_SECRETS or any(f in v for f in _PLACEHOLDER_FRAGMENTS))
 
 
 @lru_cache

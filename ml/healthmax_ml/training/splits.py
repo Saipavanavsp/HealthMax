@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -46,6 +47,21 @@ def subject_split(
     split = SubjectSplit(tuple(train), tuple(val), tuple(test))
     assert_disjoint(train=split.train, val=split.val, test=split.test)
     return split
+
+
+def synthetic_dataset_version(
+    generator: str, params: Mapping[str, object], X: np.ndarray, y: np.ndarray, groups: np.ndarray, kinds: list[str]
+) -> str:
+    """Content hash of a generated dataset (P7-16): generator, parameters and every generated value, so it changes
+    whenever the generator code or its parameters change what is produced."""
+    h = hashlib.sha256()
+    h.update(f"{generator}\n{sorted(params.items())}\n".encode())
+    for arr, dtype in ((X, "<f4"), (y, "<i8"), (groups, "<i8")):
+        a = np.ascontiguousarray(arr, dtype=dtype)
+        h.update(f"{a.shape}".encode())
+        h.update(a.tobytes())
+    h.update("\n".join(kinds).encode())
+    return f"sha256:{h.hexdigest()[:16]}"
 
 
 def dataset_version(manifest: Path) -> str:

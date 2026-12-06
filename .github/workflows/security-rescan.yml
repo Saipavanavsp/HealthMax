@@ -1,0 +1,71 @@
+name: Security re-scan (exceptions tracking)
+
+# Weekly re-scan of every pinned image (Phase 9, decision 6). Tracks the open exceptions in
+# docs/residual-risk-register.md (E3-E5, E10, E11, E13): reports HIGH/CRITICAL counts and which findings now have an
+# upstream fix. Nothing is suppressed and nothing is changed; the result is the job summary and an artifact.
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rescan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      TRIVY: aquasec/trivy:0.69.3@sha256:bcc376de8d77cfe086a917230e818dc9f8528e3c852f7b1aff648949b6258d1c
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the patched proxy image (E10)
+        run: docker build -q -f infrastructure/docker/proxy.Dockerfile -t healthmax-proxy:local infrastructure/docker
+      - name: Scan pinned images
+        # Phase 10: the image list comes from the repository's own pins (docker-compose*.yml and the cosign verifier),
+        # so the weekly re-scan cannot drift from what is deployed (it had kept SeaweedFS 4.53 and node-exporter
+        # 1.12.1 after both were upgraded). Reports keep ALL severities: a HIGH->MEDIUM re-rating (CVE-2026-97054,
+        # 2026-11-23) must be visible as a change, not silently vanish from a HIGH-only report.
+        run: |
+          mkdir -p rescan
+          { python3 scripts/security/go_stdlib_crosscheck.py --list-images; echo "healthmax-proxy:local"; } > rescan/images.txt
+          i=0
+          while read -r img; do
+            i=$((i+1))
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock "$TRIVY" image --quiet --scanners vuln \
+              --format json "$img" > "rescan/$i.json"
+            echo "$img|rescan/$i.json" >> rescan/index.txt
+          done < rescan/images.txt
+      - name: Independent Go stdlib cross-check (OSV; P93-02)
+        run: |
+          args=()
+          while read -r img; do args+=(--image "$img"); done < rescan/images.txt
+          python3 scripts/security/go_stdlib_crosscheck.py "${args[@]}" --trivy-dir rescan --json rescan/go-stdlib.json \
+            > rescan/go-stdlib.md
+      - name: Summary
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          print("| Image | CRITICAL (fixable) | HIGH (fixable) | MEDIUM | Fix now available for |")
+          print("|---|---|---|---|---|")
+          for line in open("rescan/index.txt"):
+              img, path = line.strip().split("|")
+              vulns = [v for r in json.load(open(path)).get("Results", []) for v in (r.get("Vulnerabilities") or [])]
+              med = sum(v["Severity"] == "MEDIUM" for v in vulns)
+              vulns = [v for v in vulns if v["Severity"] in ("HIGH", "CRITICAL")]
+              c = {s: [sum(v["Severity"] == s for v in vulns), sum(v["Severity"] == s and bool(v.get("FixedVersion")) for v in vulns)]
+                   for s in ("CRITICAL", "HIGH")}
+              fixed = sorted({f"{v['PkgName']}>={v['FixedVersion']}" for v in vulns if v.get("FixedVersion")})
+              print(f"| `{img.split('@')[0]}` | {c['CRITICAL'][0]} ({c['CRITICAL'][1]}) | {c['HIGH'][0]} ({c['HIGH'][1]}) | {med} | "
+                    f"{', '.join(fixed[:6]) + (' …' if len(fixed) > 6 else '') or '–'} |")
+          print("\nReassess the register entries (docs/residual-risk-register.md); upgrade where a fixed upstream release exists.\n")
+          print("### Go standard library, cross-checked against OSV\n")
+          print(open("rescan/go-stdlib.md").read())
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: security-rescan
+          path: rescan/
+          retention-days: 90

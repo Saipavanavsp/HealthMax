@@ -5,6 +5,7 @@ import {
   BarChart3,
   Bell,
   Bot,
+  CalendarDays,
   ChevronRight,
   ClipboardList,
   FileText,
@@ -15,6 +16,8 @@ import {
   LogOut,
   Menu,
   MessageSquareText,
+  PanelLeftClose,
+  PanelLeftOpen,
   Ruler,
   Scale,
   Search,
@@ -28,13 +31,13 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { DropdownMenu } from "radix-ui";
-import { useEffect, useId, useMemo, useState } from "react";
+import { DropdownMenu, Tooltip } from "radix-ui";
+import { Suspense, use, useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
 import { SafetyNotice } from "@/components/brand";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { useAuth } from "@/components/providers/auth-provider";
 import { DoctorAvatar } from "@/components/doctor-avatar";
-import { ThemeSwitch } from "@/components/theme-toggle";
+import { ThemeSwitch, ThemeToggle } from "@/components/theme-toggle";
 import { cn, roleLabel } from "@/lib/utils";
 import type { Role } from "@/types/api";
 
@@ -57,7 +60,7 @@ const CARERS: Role[] = ["caregiver", "healthcare_professional"];
 const NAV: NavItem[] = [
   { section: "Overview", href: "/dashboard", label: "Dashboard", icon: LayoutGrid, keywords: "overview home" },
   { section: "Overview", href: "/care", label: "Care centre", icon: HeartHandshake, roles: CARERS, keywords: "patients" },
-  { section: "Health", href: "/body", label: "Body and organs", icon: HeartPulse, roles: PATIENT_DATA, keywords: "heart lungs brain kidneys liver stomach legs organ" },
+  { section: "Health", href: "/body", label: "Body explorer", icon: HeartPulse, roles: PATIENT_DATA, keywords: "heart lungs legs organ 3d body and organs" },
   { section: "Health", href: "/monitoring", label: "Health monitoring", icon: Activity, roles: PATIENT_DATA, exact: true, keywords: "vitals trends heart rate blood pressure" },
   { section: "Health", href: "/monitoring#readings", label: "Measurements", icon: Ruler, roles: PATIENT_DATA, keywords: "readings history add reading import csv" },
   { section: "Health", href: "/activity", label: "Activity recognition", icon: Footprints, roles: PATIENT_DATA, keywords: "walking har" },
@@ -90,11 +93,65 @@ function initials(name: string): string {
     .join("");
 }
 
+// Whether the sidebar is pinned open on large screens (kept in localStorage, shared by every mounted shell).
+const PIN_KEY = "hm-nav-pinned";
+const pinListeners = new Set<() => void>();
+const subscribePinned = (fn: () => void) => {
+  pinListeners.add(fn);
+  return () => pinListeners.delete(fn);
+};
+function readPinned(): boolean {
+  try {
+    return localStorage.getItem(PIN_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+function setPinned(value: boolean) {
+  try {
+    localStorage.setItem(PIN_KEY, value ? "1" : "0");
+  } catch {
+    // Storage unavailable: the choice simply lasts for this page.
+  }
+  pinListeners.forEach((l) => l());
+}
+
+/** Tooltip naming a compact-rail item (large screens only; the drawer and the pinned rail show labels). */
+function RailTip({ label, show, children }: { label: string; show: boolean; children: React.ReactElement }) {
+  if (!show) return children;
+  return (
+    <Tooltip.Root>
+      <Tooltip.Trigger asChild>{children}</Tooltip.Trigger>
+      <Tooltip.Portal>
+        <Tooltip.Content side="right" sideOffset={10} className="z-50 hidden rounded-lg bg-fg px-2.5 py-1.5 text-xs font-medium text-bg shadow-card lg:block">
+          {label}
+        </Tooltip.Content>
+      </Tooltip.Portal>
+    </Tooltip.Root>
+  );
+}
+
+const neverSettles = new Promise<never>(() => {});
+
+/**
+ * Renders the page segment on the server only, before a session exists. The server has no session, so pages render
+ * their loading state there (all data comes from authenticated client API calls). In the browser this suspends: during
+ * hydration React keeps the hidden server HTML without mounting it, so the page runs no effects and makes no requests
+ * until AppShell re-renders it inside the authenticated shell.
+ */
+function ServerRenderOnly({ children }: { children: React.ReactNode }) {
+  if (typeof window !== "undefined") use(neverSettles);
+  return children;
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { status, user, logout } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  // Large screens: a compact icon rail with tooltips, or pinned open with labels (remembered in this browser).
+  const pinned = useSyncExternalStore(subscribePinned, readPinned, () => false);
+  const afterNavigate = () => setOpen(false);
 
   useEffect(() => {
     if (status === "anonymous") router.replace("/login");
@@ -104,9 +161,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   if (status !== "authenticated" || !user) {
     return (
-      <div className="flex min-h-dvh items-center justify-center text-sm text-muted" role="status">
-        Checking your session…
-      </div>
+      <>
+        <div className="flex min-h-dvh items-center justify-center text-sm text-muted" role="status">
+          Checking your session…
+        </div>
+        {/* Keep the page segment in the server render so Next.js can validate instant navigation (an omitted
+            segment is "dropped from rendering"). See ServerRenderOnly: in the browser it never mounts here. */}
+        <div hidden>
+          <Suspense fallback={null}>
+            <ServerRenderOnly>{children}</ServerRenderOnly>
+          </Suspense>
+        </div>
+      </>
     );
   }
 
@@ -117,6 +183,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const assistant = items.find((i) => i.avatar);
   const railItems = items.filter((i) => !i.avatar);
+  // Labels are always in the accessibility tree; on the compact rail they are visually hidden.
+  const label = "lg:group-data-[pinned=false]/rail:sr-only";
 
   async function handleLogout() {
     await logout();
@@ -124,116 +192,125 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[6.5rem_1fr]">
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:rounded-md focus:bg-bg focus:p-2">
+    <div className={cn("min-h-dvh lg:grid lg:transition-[grid-template-columns] lg:duration-200", pinned ? "lg:grid-cols-[16.5rem_1fr]" : "lg:grid-cols-[5.5rem_1fr]")}>
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:rounded-xl focus:bg-bg focus:p-2">
         Skip to content
       </a>
       {/*
-        Navigation: a slim icon rail on large screens (labels become tooltips but stay the links' accessible
-        names), a labelled drawer on small screens.
+        Navigation. Large screens: an icon rail with tooltips that can be pinned open to show labels (the page
+        makes room for it). Small screens: a drawer.
       */}
       <aside
         className={cn(
-          "print:hidden fixed inset-y-0 left-0 z-40 w-72 p-3 transition-transform lg:sticky lg:top-0 lg:h-dvh lg:w-auto lg:translate-x-0 lg:py-4 lg:pr-0 lg:pl-4",
+          "print:hidden fixed inset-y-0 left-0 z-40 w-72 p-3 transition-transform lg:sticky lg:top-0 lg:z-40 lg:h-dvh lg:w-auto lg:translate-x-0 lg:p-2.5",
           open ? "translate-x-0" : "-translate-x-full",
         )}
         aria-label="Main navigation"
       >
-        <div className="flex h-full flex-col rounded-[2rem] bg-sidebar lg:items-center">
-          <div className="flex items-center justify-between px-5 pt-5 pb-3 lg:px-0 lg:pt-6">
-            <Link href="/dashboard" aria-label="HealthMax home" className="inline-flex items-center gap-2 font-display text-lg font-medium">
-              <svg viewBox="0 0 28 28" className="size-9" aria-hidden>
-                <rect width="28" height="28" rx="9" fill="var(--bg)" />
-                <path d="M4 15h5l2-6 3.5 11 2.5-7 1.5 2H24" fill="none" stroke="var(--accent)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              <span className="lg:sr-only">HealthMax</span>
-            </Link>
-            <button className="inline-flex size-8 items-center justify-center rounded-full hover:bg-bg lg:hidden" onClick={() => setOpen(false)} aria-label="Close navigation">
-              <X className="size-4" />
-            </button>
-          </div>
-          {/* The assistant, as the doctor avatar, sits right under the logo. */}
-          {assistant && (
-            <Link
-              href={assistant.href}
-              onClick={() => setOpen(false)}
-              aria-current={assistant === current ? "page" : undefined}
-              className="group relative mx-3 mb-2 flex items-center gap-3 rounded-2xl px-2 py-1.5 text-sm hover:bg-bg lg:mx-0 lg:mb-3 lg:p-0 lg:hover:bg-transparent"
-            >
-              <DoctorAvatar className={cn("size-10 rounded-full shadow-card transition-transform group-hover:scale-105 lg:size-14", assistant === current ? "ring-2 ring-accent ring-offset-2 ring-offset-sidebar" : "ring-2 ring-bg")} />
-              <span className="font-medium lg:sr-only">{assistant.label}</span>
-              <span aria-hidden className="pointer-events-none absolute left-full z-50 ml-3 hidden rounded-lg bg-fg px-2.5 py-1 text-xs font-medium whitespace-nowrap text-bg shadow-card lg:group-hover:block lg:group-focus-visible:block">
-                {assistant.label}
-              </span>
-            </Link>
-          )}
-          <nav className="flex-1 overflow-y-auto px-3 pb-3 lg:px-2 [scrollbar-width:thin]">
-            {[...new Set(railItems.map((i) => i.section))].map((section) => (
-              <div key={section} className="mb-2 lg:mb-0">
-                <p className="px-3 pb-1 text-[11px] font-medium text-sidebar-fg/80 lg:sr-only">{section}</p>
-                <ul className="grid gap-0.5 lg:justify-items-center lg:gap-1 lg:border-b lg:border-line/70 lg:py-1.5">
-                  {railItems
-                    .filter((i) => i.section === section)
-                    .map((item) => {
-                      const { href, label, icon: Icon } = item;
-                      const active = item === current;
-                      return (
-                        <li key={href}>
-                          <Link
-                            href={href}
-                            onClick={() => setOpen(false)}
-                            aria-current={active ? "page" : undefined}
-                            className={cn(
-                              "group relative flex items-center gap-3 rounded-xl px-3 py-1.5 text-sm transition-colors",
-                              "lg:size-11 lg:justify-center lg:rounded-full lg:p-0",
-                              item.avatar && "lg:size-14",
-                              active ? "bg-bg font-medium text-fg shadow-card" : "text-sidebar-fg hover:bg-bg hover:text-fg",
-                            )}
-                          >
-                            {item.avatar ? (
-                              <DoctorAvatar className={cn("size-8 rounded-full lg:size-12", active ? "ring-2 ring-accent" : "ring-2 ring-bg")} />
-                            ) : (
-                              <Icon className={cn("size-4 lg:size-[1.15rem]", active ? "text-fg" : "text-sidebar-fg group-hover:text-fg")} />
-                            )}
-                            <span className="lg:sr-only">{label}</span>
-                            {/* Tooltip on hover and keyboard focus (large screens) */}
-                            <span
-                              aria-hidden
-                              className="pointer-events-none absolute left-full z-50 ml-3 hidden rounded-lg bg-fg px-2.5 py-1 text-xs font-medium whitespace-nowrap text-bg shadow-card lg:group-hover:block lg:group-focus-visible:block"
-                            >
-                              {label}
-                            </span>
-                          </Link>
-                        </li>
-                      );
-                    })}
-                </ul>
-              </div>
-            ))}
-          </nav>
-          <div className="m-3 mt-0 grid gap-2 border-t border-line pt-3 lg:mx-0 lg:mb-5 lg:justify-items-center lg:border-0">
-            <div className="flex items-center gap-2.5 px-2 lg:hidden">
-              <span aria-hidden className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-bg font-display text-xs font-medium text-fg">
-                {initials(user.full_name)}
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-fg">{user.full_name}</p>
-                <p className="truncate text-xs text-muted">{roleLabel(user.role)}</p>
-              </div>
+        <Tooltip.Provider delayDuration={150} skipDelayDuration={300}>
+          <div
+            data-pinned={pinned}
+            className={cn(
+              "glass group/rail flex h-full flex-col overflow-hidden lg:absolute lg:inset-y-2.5 lg:left-2.5 lg:rounded-[2rem] lg:transition-[width] lg:duration-200 lg:ease-out",
+              pinned ? "lg:w-[15.25rem]" : "lg:w-[4.25rem]",
+            )}
+          >
+            <div className="flex items-center justify-between px-3 pt-4 pb-2 lg:px-[0.875rem]">
+              <Link href="/dashboard" aria-label="HealthMax home" className="inline-flex items-center gap-3 font-display text-lg font-medium whitespace-nowrap">
+                <svg viewBox="0 0 28 28" className="size-10 shrink-0" aria-hidden>
+                  <rect width="28" height="28" rx="9" fill="var(--surface)" />
+                  <path d="M4 15h5l2-6 3.5 11 2.5-7 1.5 2H24" fill="none" stroke="var(--accent)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                <span className={label}>HealthMax</span>
+              </Link>
+              <button className="inline-flex size-8 items-center justify-center rounded-full hover:bg-surface lg:hidden" onClick={afterNavigate} aria-label="Close navigation">
+                <X className="size-4" />
+              </button>
             </div>
-            <button
-              onClick={handleLogout}
-              className="group relative inline-flex h-9 w-full items-center gap-2 rounded-xl px-3 text-sm text-muted hover:bg-bg hover:text-fg lg:size-11 lg:justify-center lg:rounded-full lg:p-0"
-            >
-              <LogOut className="size-4" aria-hidden />
-              <span className="lg:sr-only">Sign out</span>
-              <span aria-hidden className="pointer-events-none absolute left-full z-50 ml-3 hidden rounded-lg bg-fg px-2.5 py-1 text-xs font-medium whitespace-nowrap text-bg lg:group-hover:block">
-                Sign out
-              </span>
-            </button>
-            <ThemeSwitch />
+            {/* The assistant, as the doctor avatar, sits right under the logo. */}
+            {assistant && (
+              <RailTip label={assistant.label} show={!pinned}>
+                <Link
+                  href={assistant.href}
+                  onClick={afterNavigate}
+                  aria-current={assistant === current ? "page" : undefined}
+                  className="mx-2 mb-1 flex min-w-0 items-center gap-3 overflow-hidden rounded-xl px-1 py-1.5 text-sm whitespace-nowrap hover:bg-surface lg:px-[0.375rem]"
+                >
+                  <DoctorAvatar className={cn("size-10 shrink-0 rounded-full", assistant === current ? "ring-2 ring-accent ring-offset-2 ring-offset-sidebar" : "ring-1 ring-line")} />
+                  <span className={cn("font-medium", label)}>{assistant.label}</span>
+                </Link>
+              </RailTip>
+            )}
+            <nav className="flex-1 overflow-x-hidden overflow-y-auto px-2 pb-2 scrollbar-none">
+              {[...new Set(railItems.map((i) => i.section))].map((section) => (
+                <div key={section} className="border-b border-line/70 py-1.5 last:border-0">
+                  <p className={cn("px-3 pt-1 pb-1 text-[11px] font-semibold tracking-wide whitespace-nowrap text-sidebar-fg/80 uppercase", label)}>{section}</p>
+                  <ul className="grid min-w-0 grid-cols-1 gap-0.5">
+                    {railItems
+                      .filter((i) => i.section === section)
+                      .map((item) => {
+                        const { href, icon: Icon } = item;
+                        const active = item === current;
+                        return (
+                          <li key={href}>
+                            <RailTip label={item.label} show={!pinned}>
+                              <Link
+                                href={href}
+                                onClick={afterNavigate}
+                                aria-current={active ? "page" : undefined}
+                                className={cn(
+                                  "pressable relative flex h-10 min-w-0 items-center gap-3 overflow-hidden rounded-xl px-3 text-sm whitespace-nowrap lg:px-[0.9375rem]",
+                                  active ? "bg-fg font-medium text-bg" : "text-sidebar-fg hover:bg-surface hover:text-fg",
+                                )}
+                              >
+                                {/* Active-page marker: the one red mark in the navigation. */}
+                                {active && <span aria-hidden className="absolute top-1/2 left-0 h-4 w-1 -translate-y-1/2 rounded-r-full bg-accent" />}
+                                <Icon className="size-[1.125rem] shrink-0" />
+                                <span className={label}>{item.label}</span>
+                              </Link>
+                            </RailTip>
+                          </li>
+                        );
+                      })}
+                  </ul>
+                </div>
+              ))}
+            </nav>
+            <div className="grid gap-1 border-t border-line p-2 pb-3">
+              <div className="flex items-center gap-2.5 px-2 py-1 lg:hidden">
+                <span aria-hidden className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-surface font-display text-xs font-semibold text-fg">
+                  {initials(user.full_name)}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium text-fg">{user.full_name}</p>
+                  <p className="truncate text-xs text-muted">{roleLabel(user.role)}</p>
+                </div>
+                <ThemeSwitch />
+              </div>
+              <RailTip label={pinned ? "Collapse sidebar" : "Keep sidebar open"} show={!pinned}>
+                <button
+                  type="button"
+                  onClick={() => setPinned(!pinned)}
+                  aria-pressed={pinned}
+                  aria-label="Keep sidebar open"
+                  className="pressable hidden h-10 w-full min-w-0 items-center gap-3 overflow-hidden rounded-xl px-[0.9375rem] text-sm whitespace-nowrap text-muted hover:bg-surface hover:text-fg lg:flex"
+                >
+                  {pinned ? <PanelLeftClose className="size-[1.125rem] shrink-0" aria-hidden /> : <PanelLeftOpen className="size-[1.125rem] shrink-0" aria-hidden />}
+                  <span aria-hidden className={label}>Collapse sidebar</span>
+                </button>
+              </RailTip>
+              <RailTip label="Sign out" show={!pinned}>
+                <button
+                  onClick={handleLogout}
+                  className="pressable flex h-10 w-full min-w-0 items-center gap-3 overflow-hidden rounded-xl px-3 text-sm whitespace-nowrap text-muted hover:bg-surface hover:text-fg lg:px-[0.9375rem]"
+                >
+                  <LogOut className="size-[1.125rem] shrink-0" aria-hidden />
+                  <span className={label}>Sign out</span>
+                </button>
+              </RailTip>
+            </div>
           </div>
-        </div>
+        </Tooltip.Provider>
       </aside>
       {open && <div className="fixed inset-0 z-30 bg-black/30 lg:hidden" onClick={() => setOpen(false)} aria-hidden />}
 
@@ -267,13 +344,13 @@ function Topbar({
 }: {
   current: NavItem | undefined;
   items: NavItem[];
-  user: { full_name: string; email: string; role: Role };
+  user: AccountUser;
   navOpen: boolean;
   onOpenNav: () => void;
   onLogout: () => void;
 }) {
   return (
-    <header className="sticky top-0 z-20 bg-canvas/85 backdrop-blur-md print:hidden">
+    <header className="sticky top-0 z-20 bg-canvas/50 backdrop-blur-xl print:hidden">
       <div className="mx-auto flex w-full max-w-7xl items-center gap-3 px-4 py-3 sm:px-8 lg:py-4">
         <button
           onClick={onOpenNav}
@@ -298,7 +375,16 @@ function Topbar({
         </nav>
         <div className="ml-auto flex items-center gap-2">
           <PageSearch items={items} />
-          <NotificationBell className="rounded-full bg-bg ring-1 ring-line hover:bg-surface" />
+          <Link
+            href="/monitoring"
+            aria-label={`Trends by date (today is ${todayLabel.format(new Date())})`}
+            title="Trends by date"
+            className="inline-flex size-9 items-center justify-center rounded-full border border-elevated-line bg-bg/85 text-fg shadow-sm backdrop-blur-md hover:bg-surface"
+          >
+            <CalendarDays className="size-4" aria-hidden />
+          </Link>
+          <NotificationBell className="rounded-full border border-elevated-line bg-bg/85 shadow-sm backdrop-blur-md hover:bg-surface" />
+          <ThemeToggle className="hidden border border-elevated-line bg-bg/85 shadow-sm backdrop-blur-md sm:inline-flex" />
           <AccountMenu user={user} onLogout={onLogout} />
         </div>
       </div>
@@ -366,7 +452,7 @@ function PageSearch({ items }: { items: NavItem[] }) {
               setQ("");
             }
           }}
-          className="h-9 w-56 rounded-full border border-line bg-bg pr-3 pl-9 text-sm placeholder:text-muted focus-visible:outline-2 focus-visible:outline-ring xl:w-72"
+          className="h-9 w-56 rounded-full border border-elevated-line bg-bg/85 pr-3 pl-9 text-sm shadow-sm backdrop-blur-md placeholder:text-muted focus-visible:outline-2 focus-visible:outline-ring xl:w-72"
         />
       </form>
       {showList && (
@@ -394,15 +480,44 @@ function PageSearch({ items }: { items: NavItem[] }) {
   );
 }
 
-function AccountMenu({ user, onLogout }: { user: { full_name: string; email: string; role: Role }; onLogout: () => void }) {
+interface AccountUser {
+  full_name: string;
+  email: string;
+  role: Role;
+  patient_profile?: { date_of_birth: string | null } | null;
+}
+
+const todayLabel = new Intl.DateTimeFormat(undefined, { weekday: "long", day: "numeric", month: "long" });
+
+/** Whole years since a date of birth (from the profile; nothing is shown when it is not set). */
+function ageFrom(dob: string | null | undefined): number | null {
+  if (!dob) return null;
+  const b = new Date(`${dob}T00:00:00`);
+  const n = new Date();
+  let a = n.getFullYear() - b.getFullYear();
+  if (n.getMonth() < b.getMonth() || (n.getMonth() === b.getMonth() && n.getDate() < b.getDate())) a--;
+  return a >= 0 && a < 130 ? a : null;
+}
+
+function AccountMenu({ user, onLogout }: { user: AccountUser; onLogout: () => void }) {
+  const age = ageFrom(user.patient_profile?.date_of_birth);
   const router = useRouter();
   return (
     <DropdownMenu.Root>
-      <DropdownMenu.Trigger
-        aria-label={`Account menu for ${user.full_name}`}
-        className="inline-flex size-9 items-center justify-center rounded-full bg-brand font-display text-sm font-medium text-brand-fg hover:opacity-85"
-      >
-        {initials(user.full_name)}
+      {/* The accessible name is built from the visible text (WCAG 2.5.3), led by a visually hidden "Account menu:". */}
+      <DropdownMenu.Trigger className="inline-flex items-center gap-2.5 rounded-full p-0.5 hover:bg-bg md:pr-3">
+        <span className="sr-only">Account menu: </span>
+        <span className="sr-only md:hidden">{user.full_name}</span>
+        <span aria-hidden className="inline-flex size-9 items-center justify-center rounded-full bg-brand font-display text-sm font-semibold text-brand-fg">
+          {initials(user.full_name)}
+        </span>
+        <span className="hidden text-left leading-tight md:block">
+          <span className="block text-sm font-semibold text-fg">{user.full_name}</span>
+          <span className="block text-xs text-muted">
+            {roleLabel(user.role)}
+            {age !== null && ` · ${age} years`}
+          </span>
+        </span>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content align="end" sideOffset={8} className="z-50 w-64 rounded-2xl border border-line bg-bg p-1.5 text-sm shadow-card">

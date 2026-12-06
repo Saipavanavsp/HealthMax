@@ -86,10 +86,19 @@ function PatientCard({ p, fresh }: { p: CarePatient; fresh: boolean }) {
             {oor.map(([label, n]) => <Badge key={label} tone="warn">{label}: {n}</Badge>)}
           </p>
         )}
-        <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-muted sm:grid-cols-3">
-          <div><dt className="inline">Readings (24 h): </dt><dd className="inline font-medium text-fg">{p.readings_24h}</dd></div>
-          <div><dt className="inline">Unread alerts: </dt><dd className="inline font-medium text-fg">{p.unread_notifications}</dd></div>
-          <div><dt className="inline">AI consent: </dt><dd className="inline font-medium text-fg">{p.ai_consent ? "given" : "not given"}</dd></div>
+        <dl className="mt-4 grid grid-cols-3 gap-2 text-center">
+          <div className="rounded-xl bg-surface px-2 py-2.5">
+            <dd className="type-metric text-xl">{p.readings_24h}</dd>
+            <dt className="type-label">Readings (24 h)</dt>
+          </div>
+          <div className="rounded-xl bg-surface px-2 py-2.5">
+            <dd className="type-metric text-xl">{p.unread_notifications}</dd>
+            <dt className="type-label">Unread alerts</dt>
+          </div>
+          <div className="rounded-xl bg-surface px-2 py-2.5">
+            <dd className="pt-1 text-sm font-semibold">{p.ai_consent ? "Given" : "Not given"}</dd>
+            <dt className="type-label">AI consent</dt>
+          </div>
         </dl>
         {fresh && <p className="mt-2 text-xs text-trace">New readings arrived while this page was open.</p>}
         <nav aria-label={`Open ${p.full_name}'s pages`} className="mt-4 flex flex-wrap gap-2 text-sm">
@@ -105,7 +114,7 @@ function PatientCard({ p, fresh }: { p: CarePatient; fresh: boolean }) {
 
 function QuickLink({ href, icon: Icon, children }: { href: string; icon: React.ComponentType<{ className?: string }>; children: React.ReactNode }) {
   return (
-    <Link href={href} className="inline-flex items-center gap-1.5 rounded-md border border-line px-2.5 py-1.5 hover:bg-surface">
+    <Link href={href} className="pressable inline-flex items-center gap-1.5 rounded-full border border-line bg-bg px-3 py-1.5 hover:bg-surface">
       <Icon className="size-4 text-trace" aria-hidden />
       {children}
     </Link>

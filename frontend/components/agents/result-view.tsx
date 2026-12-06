@@ -8,7 +8,7 @@ import { formatDateTime } from "@/lib/utils";
 import type { AgentResult, DocumentAnswer, ReportSection, SafetyVerdict } from "@/types/agents";
 
 function RefChip({ id }: { id: string }) {
-  return <a href={`#ref-${id}`} className="ml-1 rounded border border-line px-1 text-xs font-medium text-trace hover:bg-surface">{id}</a>;
+  return <a href={`#ref-${id}`} className="ml-1 rounded-lg border border-line px-1 text-xs font-medium text-trace hover:bg-surface">{id}</a>;
 }
 
 function DocumentAnswerView({ a }: { a: DocumentAnswer }) {
@@ -58,7 +58,7 @@ function Section({ s }: { s: ReportSection }) {
         </ul>
       )}
       {s.conflicts && s.conflicts.length > 0 && (
-        <div className="mt-3 rounded-md border border-warn/40 bg-warn/5 px-3 py-2 text-sm">
+        <div className="mt-3 rounded-xl border border-warn/40 bg-warn/5 px-3 py-2 text-sm">
           <p className="font-medium">The sources do not fully agree</p>
           {s.conflicts.map((c, i) => (
             <p key={i} className="mt-1 text-muted">
@@ -75,7 +75,7 @@ function Section({ s }: { s: ReportSection }) {
 export function ResultView({ result, draft }: { result: AgentResult; draft: boolean }) {
   if (result.kind === "urgent") {
     return (
-      <section role="alert" className="rounded-lg border border-danger/50 bg-danger/10 px-5 py-4">
+      <section role="alert" className="rounded-2xl border border-danger/50 bg-danger/10 px-5 py-4">
         <h2 className="flex items-center gap-2 text-base font-semibold"><AlertTriangle className="size-5 text-danger" aria-hidden /> {result.title}</h2>
         <p className="mt-2 text-sm">{result.urgent_notice}</p>
       </section>
@@ -92,10 +92,10 @@ export function ResultView({ result, draft }: { result: AgentResult; draft: bool
       description={`${result.report_type ? `${REPORT_TYPE_LABEL[result.report_type]} report. ` : ""}${period}Generated ${formatDateTime(result.generated_at)}.`}
       actions={draft ? <Badge tone="warn">Draft, not released</Badge> : result.review ? <Badge tone="ok">Approved by a person</Badge> : undefined}
     >
-      {result.urgent_notice && <p role="alert" className="mb-4 rounded-md border border-danger/40 bg-danger/10 px-3 py-2 text-sm">{result.urgent_notice}</p>}
+      {result.urgent_notice && <p role="alert" className="mb-4 rounded-xl border border-danger/40 bg-danger/10 px-3 py-2 text-sm">{result.urgent_notice}</p>}
       {result.notices.length > 0 && (
         <ul className="mb-4 grid gap-1 text-sm">
-          {result.notices.map((n) => <li key={n} className="rounded-md border border-line bg-surface px-3 py-2">{n}</li>)}
+          {result.notices.map((n) => <li key={n} className="rounded-xl border border-line bg-surface px-3 py-2">{n}</li>)}
         </ul>
       )}
       {result.shared_report && (
@@ -228,7 +228,7 @@ export function SafetyPanel({ safety }: { safety: SafetyVerdict }) {
   return (
     <Panel title="Safety and validation" description={desc}>
       {safety.blocking.length > 0 && (
-        <p role="alert" className="mb-3 rounded-md border border-danger/40 bg-danger/10 px-3 py-2 text-sm">
+        <p role="alert" className="mb-3 rounded-xl border border-danger/40 bg-danger/10 px-3 py-2 text-sm">
           Blocked: {safety.blocking.map((b) => b.replace(/_/g, " ")).join(", ")}.
         </p>
       )}
@@ -251,7 +251,7 @@ export function SafetyPanel({ safety }: { safety: SafetyVerdict }) {
           <summary className="cursor-pointer font-medium">What was removed and why</summary>
           <ul className="mt-2 grid gap-2">
             {safety.removed.map((r, i) => (
-              <li key={i} className="rounded-md border border-line px-3 py-2">
+              <li key={i} className="rounded-xl border border-line px-3 py-2">
                 <p className="line-through decoration-muted">{r.text}</p>
                 <p className="mt-1 text-xs text-muted">{r.reason}</p>
               </li>

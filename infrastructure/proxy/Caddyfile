@@ -1,0 +1,83 @@
+# HealthMax reverse proxy (Phase 9, production overlay). TLS termination, HTTP->HTTPS, security headers.
+#
+#   PUBLIC_HOSTNAME   the site name, e.g. healthmax.example.org (public DNS must point here for ACME)
+#   FILES_HOSTNAME    host for presigned document downloads (S3_PUBLIC_ENDPOINT_URL=https://<FILES_HOSTNAME>)
+#   TLS_MODE          acme (default: Let's Encrypt/ZeroSSL via automatic HTTPS) | internal (self-signed, staging/tests)
+#
+# Only the frontend is routed. The API is reached through the frontend's /api/v1 proxy, exactly as in development;
+# /metrics, /docs, /openapi.json and the readiness endpoint are NOT exposed publicly.
+{
+	# To give the CA a contact address, add:  email ops@your-domain   (optional for ACME)
+	admin off
+	servers {
+		trusted_proxies static private_ranges
+		timeouts {
+			read_header 10s
+			idle 2m
+		}
+	}
+}
+
+(tls_acme) {
+}
+
+(tls_internal) {
+	tls internal
+}
+
+(security_headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		-Server
+		-Via
+	}
+}
+
+{$PUBLIC_HOSTNAME:localhost} {
+	import tls_{$TLS_MODE:acme}
+	import security_headers
+	encode zstd gzip
+
+	# Operational endpoints stay internal (Prometheus scrapes the backend directly on the private network).
+	@internal path /metrics /metrics/* /readyz /docs /docs/* /redoc /openapi.json
+	respond @internal 404
+
+	# Upload limit slightly above DOCUMENT_MAX_MB (20 MB); the API enforces the exact limit.
+	request_body {
+		max_size 25MB
+	}
+
+	reverse_proxy frontend:3000 {
+		# Live updates (server-sent events) must not be buffered.
+		flush_interval -1
+		transport http {
+			dial_timeout 5s
+			response_header_timeout 330s
+		}
+	}
+
+	log {
+		output stdout
+		# JSON access log without query strings, cookies or tokens (they can carry identifiers/credentials).
+		format filter {
+			wrap json
+			fields {
+				request>uri regexp "\?.*$" ""
+				request>headers>Cookie delete
+				request>headers>Authorization delete
+				resp_headers>Set-Cookie delete
+			}
+		}
+	}
+}
+
+# Presigned document downloads (short-lived signed URLs issued by the API after its access check).
+{$FILES_HOSTNAME:files.localhost} {
+	import tls_{$TLS_MODE:acme}
+	import security_headers
+	@notget not method GET HEAD
+	respond @notget 405
+	reverse_proxy objectstore:8333
+}

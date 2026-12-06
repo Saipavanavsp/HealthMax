@@ -39,13 +39,13 @@ export function DashboardView() {
       <PageHeader title="Agent workflows" description="Every workflow you started, what it was understood as, which agents ran and how it ended." />
       <AgentTabs />
       {pending.data && pending.data.length > 0 && (
-        <p className="mb-6 rounded-md border border-warn/50 bg-warn/5 px-4 py-3 text-sm">
+        <p className="mb-6 rounded-xl border border-warn/50 bg-warn/5 px-4 py-3 text-sm">
           {pending.data.length} {pending.data.length === 1 ? "request waits" : "requests wait"} for your approval.{" "}
           <Link href="/agents/approvals" className="font-medium text-trace hover:underline">Review them</Link>
         </p>
       )}
       {m && (
-        <dl className="mb-6 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-4">
+        <dl className="mb-6 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-4">
           {([
             ["Workflows, last 30 days", String(m.runs_total)],
             ["Completed", String(m.runs_by_status.completed ?? 0)],

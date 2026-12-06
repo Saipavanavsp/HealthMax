@@ -84,10 +84,10 @@ export function KnowledgeView() {
           {thread.map((a) => <AnswerView key={a.id} a={a} />)}
           <Panel title={thread.length && task === "answer" ? "Ask a follow-up" : undefined}>
             <form className="grid gap-3" aria-label="Ask a question" onSubmit={(e) => { e.preventDefault(); if (canAsk) ask.mutate(); }}>
-              <div role="radiogroup" aria-label="What to do" className="flex w-fit flex-wrap rounded-md border border-line p-0.5">
+              <div role="radiogroup" aria-label="What to do" className="flex w-fit flex-wrap rounded-xl border border-line p-0.5">
                 {(Object.keys(TASK_LABEL) as RagTask[]).map((t) => (
                   <button key={t} type="button" role="radio" aria-checked={task === t} onClick={() => setTask(t)}
-                          className={`h-8 rounded px-3 text-sm ${task === t ? "bg-brand font-semibold text-brand-fg" : "text-muted hover:text-fg"}`}>
+                          className={`h-8 rounded-lg px-3 text-sm ${task === t ? "bg-brand font-semibold text-brand-fg" : "text-muted hover:text-fg"}`}>
                     {TASK_LABEL[t]}
                   </button>
                 ))}
@@ -97,13 +97,13 @@ export function KnowledgeView() {
               </label>
               <textarea id="question" rows={3} maxLength={1000} value={question} onChange={(e) => setQuestion(e.target.value)}
                         placeholder={task === "compare" ? "For example: what do they say about sleep?" : "For example: what does my discharge letter say about follow-up appointments?"}
-                        className="w-full rounded-md border border-line bg-bg px-3 py-2 text-sm text-fg placeholder:text-muted" />
+                        className="w-full rounded-xl border border-line bg-bg px-3 py-2 text-sm text-fg placeholder:text-muted" />
               {(task !== "answer" || chosen.length > 0) && (
                 <fieldset className="grid gap-1 text-sm">
                   <legend className="mb-1 font-medium">
                     Documents {task === "compare" ? "(choose two or more)" : task === "summary" ? "(choose one or more)" : "(only these)"}
                   </legend>
-                  <div className="grid max-h-40 gap-1 overflow-auto rounded-md border border-line p-2">
+                  <div className="grid max-h-40 gap-1 overflow-auto rounded-xl border border-line p-2">
                     {docs.data?.items.map((d) => (
                       <label key={d.id} className="flex items-center gap-2">
                         <input type="checkbox" className="accent-trace" checked={chosen.includes(d.id)}
@@ -159,7 +159,7 @@ export function KnowledgeView() {
           <ul className="grid gap-1">
             {history.data?.items.map((h) => (
               <li key={h.id}>
-                <button className="w-full rounded px-2 py-1.5 text-left text-sm hover:bg-surface" onClick={() => void openConversation(h.id, h.conversation_id)}>
+                <button className="w-full rounded-lg px-2 py-1.5 text-left text-sm hover:bg-surface" onClick={() => void openConversation(h.id, h.conversation_id)}>
                   <span className="line-clamp-2">{h.question}</span>
                   <span className="block text-xs text-muted">{h.task !== "answer" ? `${TASK_LABEL[h.task]}, ` : ""}{formatDateTime(h.created_at)}</span>
                 </button>
@@ -174,10 +174,10 @@ export function KnowledgeView() {
 
 function SourceCard({ s, open, onToggle, prefix }: { s: RagSource; open: boolean; onToggle: () => void; prefix: string }) {
   return (
-    <li id={`${prefix}-source-${s.id}`} className="scroll-mt-6 rounded-md border border-line p-4">
+    <li id={`${prefix}-source-${s.id}`} className="scroll-mt-6 rounded-xl border border-line p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <p className="flex items-start gap-2 font-medium">
-          <span className="rounded bg-surface px-1.5 text-sm tabular-nums">{s.id}</span>
+          <span className="rounded-lg bg-surface px-1.5 text-sm tabular-nums">{s.id}</span>
           <Link href={s.viewer_url} className="inline-flex items-center gap-1 text-trace hover:underline">
             {s.document_title}, page {s.page}{s.kind === "table" ? " (table)" : ""} <ExternalLink className="size-3.5" aria-hidden />
           </Link>
@@ -198,7 +198,7 @@ function SourceCard({ s, open, onToggle, prefix }: { s: RagSource; open: boolean
       <button className="mt-2 text-sm font-medium text-trace hover:underline" onClick={onToggle} aria-expanded={open}>
         {open ? "Hide full passage" : "Show full passage"}
       </button>
-      {open && <p className="mt-2 rounded bg-surface p-3 text-sm whitespace-pre-line">{s.text}</p>}
+      {open && <p className="mt-2 rounded-lg bg-surface p-3 text-sm whitespace-pre-line">{s.text}</p>}
       <p className="mt-2 text-xs text-muted">Relevance: <RelevanceLine r={s.relevance} /></p>
     </li>
   );
@@ -214,7 +214,7 @@ export function AnswerView({ a }: { a: RagAnswer }) {
   return (
     <div className="grid gap-6">
       {a.urgent_notice && (
-        <div role="alert" className="flex gap-3 rounded-md border border-danger/50 bg-danger/10 px-4 py-3 text-sm">
+        <div role="alert" className="flex gap-3 rounded-xl border border-danger/50 bg-danger/10 px-4 py-3 text-sm">
           <AlertTriangle className="mt-0.5 size-5 shrink-0 text-danger" aria-hidden />
           <p className="font-medium">{a.urgent_notice}</p>
         </div>
@@ -235,7 +235,7 @@ export function AnswerView({ a }: { a: RagAnswer }) {
                   <li key={i} className="text-sm leading-relaxed">
                     {f.text}{" "}
                     {f.citations.map((c) => (
-                      <button key={c} onClick={() => jump(c)} className="mx-0.5 rounded bg-surface px-1.5 text-xs font-semibold text-trace hover:underline" aria-label={`Show source ${c}`}>
+                      <button key={c} onClick={() => jump(c)} className="mx-0.5 rounded-lg bg-surface px-1.5 text-xs font-semibold text-trace hover:underline" aria-label={`Show source ${c}`}>
                         {c}
                       </button>
                     ))}
@@ -244,7 +244,7 @@ export function AnswerView({ a }: { a: RagAnswer }) {
               </ul>
             </section>
             {a.explanation && (
-              <section aria-label="Explanation" className="rounded-md border border-line bg-surface px-4 py-3">
+              <section aria-label="Explanation" className="rounded-xl border border-line bg-surface px-4 py-3">
                 <h3 className="mb-1 text-sm font-semibold">Explanation <span className="font-normal text-muted">(AI-generated interpretation, may simplify)</span></h3>
                 <p className="text-sm leading-relaxed">{a.explanation}</p>
               </section>

@@ -75,7 +75,7 @@ export function MetricCard({ item, diastolic, className }: { item: OverviewItem;
       : formatValue(item.latest?.value, m);
   const accent = m.type === "heart_rate";
   return (
-    <article className={cn("flex min-w-0 flex-col rounded-2xl border border-line bg-bg p-4 shadow-card sm:p-5", className)} aria-label={label}>
+    <article className={cn("card flex min-w-0 flex-col p-4 sm:p-5", className)} aria-label={label}>
       <div className="flex items-start justify-between gap-2">
         <p className="flex items-center gap-2 text-sm text-muted">
           <span className={cn("inline-flex size-7 items-center justify-center rounded-full", accent ? "bg-accent-soft text-accent" : "bg-surface text-fg")}>
@@ -87,7 +87,7 @@ export function MetricCard({ item, diastolic, className }: { item: OverviewItem;
       </div>
       {item.latest ? (
         <>
-          <p className="mt-3 font-display text-3xl font-light tracking-tight tabular-nums">
+          <p className="type-metric mt-3 text-3xl">
             {value} <span className="font-sans text-sm font-normal text-muted">{m.unit}</span>
           </p>
           <div className="mt-1 min-h-4">

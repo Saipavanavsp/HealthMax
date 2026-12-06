@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ClipboardList } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { REPORT_TYPE_LABEL } from "@/components/agents/labels";
@@ -60,7 +61,7 @@ export function ReportsView() {
                     <button
                       onClick={() => { setStarted(null); select(r.id); }}
                       aria-current={r.id === selected ? "true" : undefined}
-                      className="grid w-full gap-0.5 rounded-md px-3 py-2 text-left text-sm hover:bg-surface aria-[current=true]:bg-surface"
+                      className="grid w-full gap-0.5 rounded-xl px-3 py-2 text-left text-sm hover:bg-surface aria-[current=true]:bg-surface"
                     >
                       <span className="flex items-center justify-between gap-2">
                         <span className="font-medium">{r.title}</span>
@@ -74,7 +75,16 @@ export function ReportsView() {
             </Panel>
           </div>
           <div className="min-w-0">
-            {started ? <RunDetail id={started} compact /> : selected ? <ReportDetail id={selected} /> : <EmptyState title="Generate or choose a report" />}
+            {started ? <RunDetail id={started} compact /> : selected ? <ReportDetail id={selected} /> : (
+              <div className="card grid place-items-center gap-3 px-6 py-16 text-center">
+                <ClipboardList className="size-8 text-muted" aria-hidden />
+                <p className="type-title text-2xl">Generate or choose a report</p>
+                <p className="max-w-md text-sm text-muted">
+                  Each report lists its period, data sources, model versions and limitations, and is checked by the safety agent
+                  before you see it. Adding a report to the record or sharing it always waits for a person&apos;s approval.
+                </p>
+              </div>
+            )}
           </div>
         </div>
       )}

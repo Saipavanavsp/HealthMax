@@ -68,7 +68,7 @@ export function FallView() {
         title="Fall-like events"
         description="Looks for movement patterns that resemble a fall: a drop, a hard impact, then stillness in a new position. Every event waits for a person to review it."
       />
-      <p role="note" className="mb-6 max-w-3xl rounded-md border border-line bg-surface px-4 py-3 text-sm">
+      <p role="note" className="mb-6 max-w-3xl rounded-xl border border-line bg-surface px-4 py-3 text-sm">
         This is an experimental detector, not a medical alarm. It does not contact anyone automatically. If someone may be hurt,
         check on them in person or call your local emergency number.
       </p>
@@ -115,7 +115,7 @@ function ResultPanel({ res }: { res: FallPredictResponse }) {
       ) : (
         <ul className="grid gap-4">
           {res.candidates.map((c: FallCandidate) => (
-            <li key={c.peak_time_s} className="rounded-md border border-line p-4">
+            <li key={c.peak_time_s} className="rounded-xl border border-line p-4">
               <p className="flex flex-wrap items-center gap-2 font-medium">
                 At {c.peak_time_s.toFixed(1)} s:
                 <Badge tone={c.fall_like ? "warn" : "neutral"}>{c.fall_like ? "Fall-like pattern" : "Not fall-like"}</Badge>
@@ -164,7 +164,7 @@ function EventItem({ event, canReview }: { event: FallEvent; canReview: boolean 
   });
   const s = STATUS[event.status];
   return (
-    <li className="rounded-md border border-line p-4">
+    <li className="rounded-xl border border-line p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="flex items-center gap-2 font-medium">
           <s.Icon className={`size-4 ${s.icon}`} aria-hidden />

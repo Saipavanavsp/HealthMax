@@ -63,6 +63,28 @@ class PermissionDeniedError(AppError):
         super().__init__(message, **kw)
 
 
+class EmailNotVerifiedError(AppError):
+    """The account has not confirmed its e-mail address (REQUIRE_EMAIL_VERIFICATION, P7-10)."""
+
+    status_code = 403
+    code = "email_not_verified"
+
+    def __init__(
+        self, message: str = "Confirm your e-mail address to continue. Check your inbox for the link.", **kw: Any
+    ):
+        super().__init__(message, **kw)
+
+
+class InvalidTokenError(AppError):
+    """An e-mail link that is unknown, expired, already used or superseded. One message for every cause."""
+
+    status_code = 400
+    code = "invalid_or_expired_link"
+
+    def __init__(self, message: str = "This link is invalid or has expired. Request a new one.", **kw: Any):
+        super().__init__(message, **kw)
+
+
 class NotFoundError(AppError):
     status_code = 404
     code = "not_found"

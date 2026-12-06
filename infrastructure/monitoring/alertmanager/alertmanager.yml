@@ -1,0 +1,27 @@
+# HealthMax Alertmanager (Phase 9). Alerts are visible at http://127.0.0.1:9093 (localhost only).
+#
+# No notification channel is configured: sending alerts to an external service (email, chat, paging) is an
+# operator decision that needs approval. Alert content is operational only (component names, rates, durations),
+# with no patient or health information. To add a channel, uncomment a receiver below and keep `send_resolved`.
+route:
+  receiver: ops-log-only
+  group_by: [alertname, component]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  routes:
+    - matchers: [severity="critical"]
+      receiver: ops-log-only
+      repeat_interval: 1h
+
+inhibit_rules:
+  # When the API is down, its dependency/latency/error alerts add no information.
+  - source_matchers: [alertname="HealthMaxBackendDown"]
+    target_matchers: [component=~"api|database|redis|storage|workers|agents|llm|rag|ml"]
+
+receivers:
+  - name: ops-log-only
+  # - name: ops-webhook
+  #   webhook_configs:
+  #     - url: https://alerts.internal.example/healthmax   # your own endpoint; credentials via a file, not here
+  #       send_resolved: true

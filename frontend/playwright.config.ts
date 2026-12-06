@@ -3,6 +3,8 @@ import { defineConfig, devices } from "@playwright/test";
 // E2E tests run against a running stack (docker compose up, or `npm run dev` + backend).
 export default defineConfig({
   testDir: "./tests/e2e",
+  // Screenshot comparisons have their own config (playwright.visual.config.ts, `npm run test:visual`).
+  testIgnore: ["**/visual.spec.ts"],
   timeout: 30_000,
   retries: process.env.CI ? 1 : 0,
   // One shared local stack (one GPU): the agent workflow test keeps the LLM busy, which made parallel tests flaky.

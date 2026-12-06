@@ -128,7 +128,7 @@ export function AnomalyView() {
 function DayCell({ d }: { d: AnomalyDay }) {
   return (
     <li
-      className={`flex flex-col items-center gap-1 rounded-md border px-2 py-2 text-xs ${d.flagged ? "border-warn/50 bg-warn/10" : "border-line"}`}
+      className={`flex flex-col items-center gap-1 rounded-xl border px-2 py-2 text-xs ${d.flagged ? "border-warn/50 bg-warn/10" : "border-line"}`}
       title={d.flagged ? `Unusual (${d.confidence} confidence)` : "Typical"}
     >
       <span className="text-muted">{dayFmt.format(asDate(d.date))}</span>
@@ -185,7 +185,7 @@ function RunResult({ run }: { run: AnomalyRun }) {
       }
     >
       {run.includes_simulated && (
-        <p className="mb-4 flex items-start gap-2 rounded-md border border-warn/40 bg-warn/10 px-3 py-2 text-sm">
+        <p className="mb-4 flex items-start gap-2 rounded-xl border border-warn/40 bg-warn/10 px-3 py-2 text-sm">
           <Badge tone="warn">Simulated</Badge><span>This analysis includes simulated demonstration data.</span>
         </p>
       )}
@@ -201,7 +201,7 @@ function RunResult({ run }: { run: AnomalyRun }) {
       ) : (
         <ul className="grid gap-4">
           {flagged.map((d) => (
-            <li key={d.date} className="rounded-md border border-line p-4">
+            <li key={d.date} className="rounded-xl border border-line p-4">
               <p className="flex flex-wrap items-center gap-2 font-medium">
                 {formatDate(d.date)}
                 <Badge tone="warn">{d.severity === "none" ? "Unusual" : `${d.severity[0].toUpperCase()}${d.severity.slice(1)} change`}</Badge>
