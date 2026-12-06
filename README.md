@@ -30,6 +30,37 @@ citation-grounded document Q&A, and a LangGraph multi-agent system.
 Where things stand: [docs/final-production-readiness-report.md](docs/final-production-readiness-report.md) (nine
 assessments) and [docs/healthmax-master-completion-tracker.md](docs/healthmax-master-completion-tracker.md).
 
+## Screenshots
+
+Taken on 7 December 2026 from the app running locally (Docker backend, Next.js frontend). The demo patient
+"Alex Morgan" has 60 days of **simulated** device readings, AI consent turned on, the unusual-changes analysis run,
+and the bundled demo recordings sent through the activity and fall-like-event models. The app labels every simulated
+value as such. To retake them: [frontend/scripts/readme-screenshots.mjs](frontend/scripts/readme-screenshots.mjs).
+
+**Dashboard**: latest vitals on the anatomy view and the 30-day heart-rate trend with personal thresholds
+![Dashboard](docs/screenshots/dashboard.png)
+
+**Health monitoring**: daily averages, daily range, change against the previous period and readings outside thresholds
+![Health monitoring](docs/screenshots/monitoring.png)
+
+**Body explorer**: readings linked to each body part
+![Body explorer](docs/screenshots/body-explorer.png)
+
+**Unusual changes**: recent days compared with the patient's own 42-day baseline (robust z-score and Isolation Forest), with an explanation for each flagged day
+![Unusual changes](docs/screenshots/anomalies.png)
+
+**Fall-like events**: a demo recording flagged by the model and waiting for a person to review it
+![Fall-like events](docs/screenshots/fall-detection.png)
+
+**Activity recognition**: a 60-second public UCI HAR recording analysed by the 1-D CNN model, with the model card
+![Activity recognition](docs/screenshots/activity.png)
+
+**Notifications**: alerts generated from the data above
+![Notifications](docs/screenshots/notifications.png)
+
+**Sign in**
+![Sign in](docs/screenshots/login.png)
+
 ## Architecture
 
 ```
