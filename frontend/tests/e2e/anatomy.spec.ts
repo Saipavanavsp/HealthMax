@@ -16,9 +16,9 @@ import { signInSlot } from "./sign-in-budget";
 test.describe.configure({ mode: "serial" });
 
 const password = "Correct-Horse-42";
-// Only parts HealthMax has readings for (the liver, stomach and kidneys were removed).
-const ORGANS = ["brain", "heart", "lungs", "legs"] as const;
-const PART_LABELS = ["Brain", "Heart", "Lungs", "Legs and muscles"];
+// Only parts HealthMax tracks (brain, liver, stomach and kidneys were removed).
+const ORGANS = ["heart", "lungs", "legs"] as const;
+const PART_LABELS = ["Heart", "Lungs", "Legs and muscles"];
 // Known messages that are not application errors: the development server's navigation-validation notice, and
 // a deprecation warning that @react-three/fiber 9 triggers on three r187 by creating a THREE.Clock (library-side;
 // it goes away with a fiber release that uses THREE.Timer). Any other three.js or React warning or error fails.
@@ -87,7 +87,7 @@ function watch(p: Page) {
 const distance = async () => Number(await page.locator("canvas").first().getAttribute("data-camera-distance"));
 const status = () => page.locator("[data-model-status]").first();
 
-test("all four organ models load from licensed files, with no failed requests or errors", async () => {
+test("all three organ models load from licensed files, with no failed requests or errors", async () => {
   test.setTimeout(180_000);
   const w = watch(page);
   const glb: Record<string, number> = {};
@@ -98,6 +98,7 @@ test("all four organ models load from licensed files, with no failed requests or
   page.on("response", onResponse);
   for (const organ of ORGANS) {
     await page.goto(`/body/${organ}`);
+    await page.getByRole("button", { name: "3D model" }).click();
     await expect(status()).toHaveAttribute("data-model-status", "ready", { timeout: 45_000 });
     await expect(page.getByText("3D anatomy is an educational visualization and does not represent a personalized medical scan.")).toBeVisible();
     await expect(page.getByText(/Simplified shape/)).toHaveCount(0);
@@ -110,7 +111,7 @@ test("all four organ models load from licensed files, with no failed requests or
   expect(w.problems).toEqual([]);
 });
 
-test("body explorer: real body, organ selection, zoom, front/back, reset and list view", async () => {
+test("body explorer: diagram, real 3D body, organ selection, zoom, front/back, reset and list view", async () => {
   test.setTimeout(150_000);
   const w = watch(page);
   // Routing turns off the HTTP cache, so every model fetch below is a real request.
@@ -121,6 +122,11 @@ test("body explorer: real body, organ selection, zoom, front/back, reset and lis
   };
   page.on("request", onRequest);
   await page.goto("/body");
+  await expect(status()).toHaveAttribute("data-model-status", "ready", { timeout: 45_000 });
+  // Diagram mode downloads no 3D models up front.
+  expect(modelRequests).toEqual([]);
+
+  await page.getByRole("button", { name: "3D view" }).click();
   await expect(status()).toHaveAttribute("data-model-status", "ready", { timeout: 45_000 });
   // Only the body is downloaded up front, not the detailed organs.
   expect(modelRequests).toEqual(["/models/body.glb"]);
@@ -152,7 +158,7 @@ test("body explorer: real body, organ selection, zoom, front/back, reset and lis
   await page.getByRole("button", { name: "Lungs: show readings" }).click();
   await expect(page.getByRole("complementary", { name: "Selected body part" }).getByRole("heading", { name: "Lungs" })).toBeVisible();
   // Removed parts have no hotspot.
-  for (const gone of ["Liver", "Stomach", "Kidneys"]) await expect(page.getByRole("button", { name: `${gone}: show readings` })).toHaveCount(0);
+  for (const gone of ["Brain", "Liver", "Stomach", "Kidneys"]) await expect(page.getByRole("button", { name: `${gone}: show readings` })).toHaveCount(0);
 
   // Accessible alternative to the 3D view.
   await page.getByRole("button", { name: "List view" }).click();
@@ -166,6 +172,7 @@ test("reduced motion: hotspots follow the camera jump to the back and never over
   test.setTimeout(120_000);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/body");
+  await page.getByRole("button", { name: "3D view" }).click();
   await expect(status()).toHaveAttribute("data-model-status", "ready", { timeout: 45_000 });
   const centres = () =>
     page.evaluate(() =>
@@ -207,10 +214,13 @@ test("dashboard stage: the organ switcher loads each organ; keyboard and control
   await page.goto("/dashboard");
   const stage = page.getByRole("region", { name: "Body part viewer" });
   await expect(stage.locator("[data-model-status]")).toHaveAttribute("data-model-status", "ready", { timeout: 45_000 });
-  for (const name of ["Brain", "Lungs", "Legs", "Heart"]) {
+  for (const name of ["Heart", "Lungs", "Legs", "Body"]) {
     await stage.getByRole("button", { name, exact: true }).click();
     await expect(stage.locator("[data-model-status]")).toHaveAttribute("data-model-status", "ready", { timeout: 45_000 });
   }
+  await stage.getByRole("button", { name: "Heart", exact: true }).click();
+  await stage.getByRole("button", { name: "3D", exact: true }).click();
+  await expect(stage.locator("[data-model-status]")).toHaveAttribute("data-model-status", "ready", { timeout: 45_000 });
   // The stage keeps one canvas while switching organs (no new WebGL context per organ).
   await expect(stage.locator("canvas")).toHaveCount(1);
   // Keyboard: the switcher and the view controls are reachable and named.
@@ -225,6 +235,7 @@ test("dashboard stage: the organ switcher loads each organ; keyboard and control
 test("a missing model file shows the labelled simplified shape", async () => {
   await page.route("**/models/heart.glb", (r) => r.fulfill({ status: 404, body: "" }));
   await page.goto("/body/heart");
+  await page.getByRole("button", { name: "3D model" }).click();
   await expect(status()).toHaveAttribute("data-model-status", "missing", { timeout: 30_000 });
   await expect(page.getByText(/Simplified shape: .*public\/models\/heart\.glb.* is missing\./)).toBeVisible();
 });
@@ -233,6 +244,7 @@ test("a model that fails to load shows an error and can be retried", async () =>
   // HEAD succeeds (the file "exists"), but its content is not a GLB: the loader fails.
   await page.route("**/models/lungs.glb", (r) => r.fulfill({ status: 200, contentType: "model/gltf-binary", body: "not a model" }));
   await page.goto("/body/lungs");
+  await page.getByRole("button", { name: "3D model" }).click();
   await expect(status()).toHaveAttribute("data-model-status", "error", { timeout: 30_000 });
   await expect(page.getByRole("alert").filter({ hasText: "The 3D model of the lungs could not be loaded" })).toBeVisible();
   await page.unroute("**/models/lungs.glb");

@@ -1,14 +1,15 @@
 "use client";
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Box, List, RotateCcw } from "lucide-react";
+import { ArrowLeft, Box, List, RotateCcw, Sparkles } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRef, useState, useSyncExternalStore } from "react";
 import { AnatomyFigure } from "@/components/anatomy/anatomy-figure";
 import { Button } from "@/components/ui/button";
-import { ErrorState } from "@/components/ui/panel";
+import { ErrorState, GLASS } from "@/components/ui/panel";
 import { Segmented } from "@/components/ui/segmented";
 import { cn } from "@/lib/utils";
+import { AnatomyDiagram } from "./anatomy-diagram";
 import type { Quality } from "./body-scene";
 import { DetailPanel, MetricGlassCard, PartListView } from "./detail-panel";
 import { detectGpu, noopSubscribe, type GpuTier } from "./gpu";
@@ -46,8 +47,8 @@ function useIsMobile() {
   );
 }
 
-// Default cards when nothing is selected: the three readings people look at most.
-const DEFAULT_CARDS = ["heart_rate", "steps", "sleep_duration"] as const;
+// Default cards when nothing is selected: heart rate, blood pressure and oxygen saturation.
+const DEFAULT_CARDS = ["heart_rate", "systolic_bp", "spo2"] as const;
 
 export function BodyExplorer() {
   const { overview, insights, byType } = useBodyData();
@@ -56,7 +57,7 @@ export function BodyExplorer() {
   const reducedMotion = !!useReducedMotion();
   const [selected, setSelected] = useState<PartId | null>(null);
   const [hovered, setHovered] = useState<PartId | null>(null);
-  const [view, setView] = useState<"3d" | "list">("3d");
+  const [view, setView] = useState<"diagram" | "3d" | "list">("diagram");
   const [side, setSide] = useState<"front" | "back">("front");
   const hotspots = useRef<Partial<Record<PartId, HTMLElement | null>>>({});
   // null during server render; the real answer once on the client.
@@ -81,12 +82,21 @@ export function BodyExplorer() {
     <section aria-labelledby="body-explorer-heading" className="card relative overflow-hidden">
       <div className="flex flex-wrap items-start justify-between gap-3 px-5 pt-5 sm:px-6">
         <div>
-          <h2 id="body-explorer-heading" className="type-title text-2xl">3D body</h2>
+          <h2 id="body-explorer-heading" className="type-title text-2xl">Anatomy &amp; organs</h2>
           <p className="max-w-xl text-sm text-muted">
-            {view === "3d" ? "Drag to rotate. Select a part to see the readings linked to it." : "Every part and its readings, as a list."}
+            {view === "diagram"
+              ? "Select a glowing hotspot or choose a part to inspect its diagram and readings."
+              : view === "3d"
+                ? "Drag to rotate. Select a part to see the readings linked to it."
+                : "Every part and its readings, as a list."}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          {view === "diagram" && selected && (
+            <Button variant="ghost" size="sm" onClick={() => setSelected(null)}>
+              <ArrowLeft className="size-3.5" aria-hidden /> Full body
+            </Button>
+          )}
           {view === "3d" && webgl && (
             <Button variant="ghost" size="sm" onClick={resetView}>
               <RotateCcw className="size-3.5" aria-hidden /> Reset view
@@ -105,6 +115,7 @@ export function BodyExplorer() {
             kind="toggle"
             label="Display as"
             options={[
+              { value: "diagram", label: <><Sparkles className="size-3.5" aria-hidden /> Diagram</> },
               { value: "3d", label: <><Box className="size-3.5" aria-hidden /> 3D view</> },
               { value: "list", label: <><List className="size-3.5" aria-hidden /> List view</> },
             ]}
@@ -122,10 +133,42 @@ export function BodyExplorer() {
         </div>
       ) : (
         <div className="grid gap-4 p-3 sm:p-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
-          <div className="relative min-h-88 overflow-hidden rounded-2xl bg-surface sm:min-h-120 lg:min-h-144">
-            {/* Soft light behind the figure */}
+          <div className="relative min-h-88 overflow-hidden rounded-2xl bg-surface/65 sm:min-h-120 lg:min-h-144">
+            {/* Soft studio light behind the figure */}
             <div aria-hidden className="pointer-events-none absolute inset-x-[15%] top-[10%] bottom-[5%] rounded-full bg-mist/30 blur-3xl" />
-            {/* A labelled group, not an image: it contains the part buttons, which must stay reachable. */}
+            {view === "diagram" ? (
+              <div
+                className="absolute inset-0 flex items-center justify-center p-4 sm:p-6"
+                data-model-status="ready"
+                role="group"
+                aria-label={`Anatomical diagram${part ? `, ${part.label} selected` : ""}. Use the buttons on each part, or the list view, to choose a part.`}
+              >
+                <AnimatePresence mode="wait" initial={false}>
+                  {part ? (
+                    <AnatomyDiagram key={`explorer-${part.id}`} mode="organ" part={part} className="max-h-full p-2 sm:p-6" />
+                  ) : (
+                    <AnatomyDiagram
+                      key="explorer-body"
+                      mode="body"
+                      selectedPart={selected}
+                      hoveredPart={hovered}
+                      onSelectPart={setSelected}
+                      onHoverPart={setHovered}
+                    />
+                  )}
+                </AnimatePresence>
+                {part && (
+                  <button
+                    type="button"
+                    onClick={() => setSelected(null)}
+                    className={cn("absolute bottom-3 left-3 z-10 inline-flex items-center gap-1.5 border px-3 py-1.5 text-xs font-medium shadow-card hover:bg-bg", GLASS, "rounded-full")}
+                  >
+                    <ArrowLeft className="size-3.5" aria-hidden /> Back to body
+                  </button>
+                )}
+              </div>
+            ) : (
+            /* A labelled group, not an image: it contains the part buttons, which must stay reachable. */
             <div
               className="absolute inset-0"
               data-model-status={models.data?.[BODY_MODEL] ? (viewer.status ?? "loading") : "missing"}
@@ -188,6 +231,7 @@ export function BodyExplorer() {
                 <SceneLoading />
               )}
             </div>
+            )}
 
             {/* Floating frosted-glass cards (desktop); they follow the selected part. */}
             <div className="pointer-events-none absolute inset-0 hidden md:block">

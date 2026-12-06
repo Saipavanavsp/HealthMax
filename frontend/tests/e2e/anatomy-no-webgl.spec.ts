@@ -22,6 +22,7 @@ test("without WebGL: flat illustration, list alternative, no model downloads", a
   expect(await page.evaluate(() => !!document.createElement("canvas").getContext("webgl"))).toBe(false);
 
   await page.goto("/body");
+  await page.getByRole("button", { name: "3D view" }).click();
   await expect(page.getByText("3D is not available in this browser, so a flat illustration is shown.")).toBeVisible();
   await expect(page.locator("canvas")).toHaveCount(0);
   await page.getByRole("button", { name: "List view" }).click();

@@ -44,9 +44,9 @@ export const DashboardCard = Panel;
 
 const tones = {
   neutral: "bg-surface text-muted border-line",
-  ok: "bg-ok/10 text-ok border-ok/20",
-  warn: "bg-warn/10 text-warn border-warn/20",
-  danger: "bg-danger/10 text-danger border-danger/20",
+  ok: "bg-emerald-500/12 text-ok border-emerald-500/20 dark:bg-emerald-500/15",
+  warn: "bg-sky-500/12 text-warn border-sky-500/20 dark:bg-amber-500/15",
+  danger: "bg-rose-500/12 text-danger border-rose-500/20 dark:bg-rose-500/15",
   trace: "bg-trace/8 text-trace border-trace/20",
 };
 

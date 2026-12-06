@@ -4,9 +4,9 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, Plus } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { OrganStage } from "@/components/body-explorer/organ-stage";
+import { OrganStage, type StageSelection } from "@/components/body-explorer/organ-stage";
 import { AnatomyCredit } from "@/components/body-explorer/viewer-controls";
-import { partById, type PartId } from "@/components/body-explorer/parts";
+import { partById } from "@/components/body-explorer/parts";
 import { useLive } from "@/components/providers/live-provider";
 import { Button } from "@/components/ui/button";
 import { Badge, EmptyState, ErrorState, Panel, Skeleton } from "@/components/ui/panel";
@@ -79,12 +79,13 @@ export function DashboardView() {
 function PatientOverview({ data }: { data: DashboardSummary }) {
   const overview = useOverview();
   const byType = new Map<string, OverviewItem>((overview.data?.items ?? []).map((i) => [i.metric.type, i]));
-  // The organ on the stage; its floating cards and the trends panel follow it.
-  const [part, setPart] = useState<PartId>("heart");
+  // The figure on the stage (defaults to the full-body overview); its floating cards and the trends panel follow it.
+  const [part, setPart] = useState<StageSelection>("body");
+  const trendPart = partById(part === "body" ? "heart" : part);
   return (
     <>
-      {/* Phones: title, organ, panels. Large screens: the organ fills the left column and stays in view. */}
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)] lg:gap-x-10 lg:gap-y-8">
+      {/* Phones: title, figure, panels. Large screens: the figure fills the left column and stays in view. */}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,0.88fr)_minmax(0,1fr)] lg:gap-x-10 lg:gap-y-7">
         <DashboardTitle data={data} byType={byType} className="lg:col-start-2 lg:row-start-1" />
         <div className="lg:col-start-1 lg:row-span-2 lg:row-start-1">
           <OrganStage
@@ -92,11 +93,11 @@ function PatientOverview({ data }: { data: DashboardSummary }) {
             onSelect={setPart}
             byType={byType}
             loading={overview.isLoading}
-            className="sm:h-136 lg:sticky lg:top-24 lg:h-[calc(100dvh-8rem)] lg:max-h-200 lg:min-h-136"
+            className="sm:h-144 lg:sticky lg:top-24 lg:h-[calc(100dvh-7.5rem)] lg:max-h-208 lg:min-h-140"
           />
         </div>
         <div className="grid min-w-0 content-start gap-6 lg:col-start-2 lg:row-start-2">
-          <VitalsTrends part={partById(part)} />
+          <VitalsTrends part={trendPart} />
           <VitalsTable />
         </div>
       </div>

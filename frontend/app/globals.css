@@ -10,9 +10,9 @@
  * always ship with an icon or a label.
  */
 
-/* Light theme: soft grey-blue canvas, white cards, navy ink */
+/* Light theme: airy misty studio canvas, frosted white cards, deep navy ink */
 :root {
-  --canvas: #f0f2f5; /* page background */
+  --canvas: #eef2f6; /* page background */
   --bg: #ffffff; /* cards */
   --surface: #f4f6f9; /* subtle fills inside cards */
   --surface-2: #e6eaf0;
@@ -24,9 +24,9 @@
   --accent: #fc091d; /* brand red: marks and indicators, never small text */
   --accent-soft: #fde4e6;
   --trace: #8e1d2a; /* links and interactive text */
-  --ok: #0b7a70; /* normal: soft teal (5.3:1 on white) */
-  --warn: #c2570c; /* low: orange (4.6:1 on white) */
-  --danger: #c8102e; /* high: red */
+  --ok: #065f46; /* normal: emerald teal (>7:1 on white/mint) */
+  --warn: #075985; /* low: calm sky-slate (>7:1 on white/sky) */
+  --danger: #9f1239; /* high: rose-crimson (>7:1 on white/rose) */
   --ring: #b7262d;
   --sidebar: #ffffff;
   --sidebar-fg: #5f6673;
@@ -34,8 +34,8 @@
   --lavender: #ada4b1;
   --burgundy: #562b37; /* deep accent for dark fills */
   --slate: #7d8095; /* decorative only: below AA for small text on the canvas */
-  --elevated: rgb(255 255 255 / 0.62); /* floating glass surfaces */
-  --elevated-line: rgb(255 255 255 / 0.7);
+  --elevated: rgb(255 255 255 / 0.72); /* floating glass surfaces */
+  --elevated-line: rgb(255 255 255 / 0.82);
   /* Categorical chart series, in order of use */
   --chart-1: #c8102e;
   --chart-2: #1a1a2e;
@@ -47,13 +47,13 @@
   --chart-muted: #a7abb8;
   --chart-grid: #edf0f4;
   --chart-band: #b4cddc;
-  --zone-ok: #14b8a6;
-  --zone-low: #f59e0b;
-  --zone-high: #ef4444;
-  --shadow-card: 0 2px 12px rgb(0 0 0 / 0.06);
-  /* Soft colour washes behind every page (warm top-right, cool bottom-left) */
-  --wash-warm: #f8d5da;
-  --wash-cool: #d9e6f0;
+  --zone-ok: #10b981;
+  --zone-low: #38bdf8;
+  --zone-high: #f43f5e;
+  --shadow-card: 0 8px 30px rgb(20 28 45 / 0.06);
+  /* Soft studio washes behind every page (cool sky-mist + subtle warm blush) */
+  --wash-warm: #f6dfe4;
+  --wash-cool: #d5e4f1;
 }
 /* Dark theme */
 .dark {
@@ -204,13 +204,13 @@ h3 {
   }
   /* Surfaces: the standard card, and the floating glass card used over the 3D views. */
   .card {
-    border-radius: 1.5rem;
+    border-radius: 1.75rem;
     border: 1px solid var(--line);
-    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    background: color-mix(in srgb, var(--bg) 90%, transparent);
     box-shadow: var(--shadow-card);
   }
   .glass {
-    border-radius: 1.5rem;
+    border-radius: 1.75rem;
     border: 1px solid var(--elevated-line);
     background: var(--elevated);
     box-shadow: var(--shadow-card);

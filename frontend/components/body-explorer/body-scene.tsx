@@ -141,7 +141,7 @@ function placeHotspot(el: HTMLElement, visible: boolean, x: number, y: number) {
 /** Closest two hotspot centres may be, in CSS pixels (24 px buttons; WCAG 2.5.8 needs 24 px, with margin). */
 const HOTSPOT_SPACING = 28;
 /** Placement order when hotspots would collide: the most commonly chosen parts keep their button. */
-const HOTSPOT_PRIORITY: PartId[] = ["heart", "lungs", "brain", "legs"];
+const HOTSPOT_PRIORITY: PartId[] = ["heart", "lungs", "legs"];
 
 function HotspotProjector({ hotspots, real, selected, hovered }: { hotspots: SceneProps["hotspots"]; real: boolean; selected: PartId | null; hovered: PartId | null }) {
   const v = useMemo(() => new THREE.Vector3(), []);
@@ -280,7 +280,13 @@ function AnatomicalBody({ selected, hovered, onSelect, onHover, quality, models,
     obj.traverse((o) => {
       const m = o as THREE.Mesh;
       if (!m.isMesh) return;
-      const organ = m.userData.organ as PartId | undefined;
+      const rawOrgan = m.userData.organ as string | undefined;
+      if (rawOrgan === "brain") {
+        m.visible = false;
+        m.raycast = () => {};
+        return;
+      }
+      const organ = rawOrgan as PartId | undefined;
       if (!organ) {
         skinMaterial = glassMaterial(quality);
         m.material = skinMaterial;
@@ -492,16 +498,6 @@ export function PlaceholderShape({ part, material }: { part: BodyPart; material:
           {[-1, 1].map((s) => (
             <mesh key={s} material={material} position={[s * 0.115, 0, -0.03]} scale={[0.62, 1, 0.55]}>
               <sphereGeometry args={[0.15, 32, 32]} />
-            </mesh>
-          ))}
-        </group>
-      );
-    case "brain":
-      return (
-        <group scale={[1, 0.82, 1.15]}>
-          {[-1, 1].map((s) => (
-            <mesh key={s} material={material} position={[s * 0.055, 0, 0]}>
-              <icosahedronGeometry args={[0.085, 3]} />
             </mesh>
           ))}
         </group>

@@ -1,4 +1,4 @@
-3D anatomy models used by HealthMax (body.glb, brain.glb, heart.glb, lungs.glb, legs.glb)
+3D anatomy models used by HealthMax (body.glb, heart.glb, lungs.glb, legs.glb)
 
 These files are adapted from two openly licensed sources. They are educational illustrations of a generic adult
 body, not anyone's medical scan.
@@ -7,7 +7,7 @@ body, not anyone's medical scan.
    "BodyParts3D, (c) The Database Center for Life Science licensed under CC Attribution 4.0 International"
    https://dbarchive.biosciencedbc.jp/en/bodyparts3d/
    Licence: https://creativecommons.org/licenses/by/4.0/
-   Used for: brain, lower-limb muscles and bones, the skin of body.glb, the great vessels
+   Used for: lower-limb muscles and bones, the skin of body.glb, the great vessels
    (aorta, pulmonary trunk and arteries, superior vena cava) in heart.glb, and the position of every organ in the
    body.
 

@@ -93,6 +93,23 @@ export function TrendChart({ trend, height = "h-72" }: { trend: TrendResponse; h
     <div className={`${height} w-full`} role="img" aria-label={`${m.label} daily ${isSum ? "totals" : "averages"} chart`}>
       <ResponsiveContainer width="100%" height="100%">
         <ComposedChart data={rows} margin={{ top: 12, right: 76, bottom: 4, left: 0 }}>
+          <defs>
+            <linearGradient id="hm-zone-ok-grad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor="var(--zone-ok)" stopOpacity="0.04" />
+              <stop offset="50%" stopColor="var(--zone-ok)" stopOpacity="0.16" />
+              <stop offset="100%" stopColor="var(--zone-ok)" stopOpacity="0.04" />
+            </linearGradient>
+            <linearGradient id="hm-zone-high-grad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor="var(--zone-high)" stopOpacity="0.04" />
+              <stop offset="50%" stopColor="var(--zone-high)" stopOpacity="0.16" />
+              <stop offset="100%" stopColor="var(--zone-high)" stopOpacity="0.04" />
+            </linearGradient>
+            <linearGradient id="hm-zone-low-grad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor="var(--zone-low)" stopOpacity="0.04" />
+              <stop offset="50%" stopColor="var(--zone-low)" stopOpacity="0.14" />
+              <stop offset="100%" stopColor="var(--zone-low)" stopOpacity="0.04" />
+            </linearGradient>
+          </defs>
           <CartesianGrid vertical={false} stroke="var(--chart-grid)" strokeWidth={1} />
           <XAxis
             dataKey="date"
@@ -118,13 +135,13 @@ export function TrendChart({ trend, height = "h-72" }: { trend: TrendResponse; h
           />
           {/* Coloured zones from the patient's own highlight thresholds (informational, not clinical limits). */}
           {!isSum && (low !== null || high !== null) && (
-            <ReferenceArea y1={low ?? domain[0]} y2={high ?? domain[1]} fill="var(--zone-ok)" fillOpacity={0.09} stroke="none" ifOverflow="hidden" />
+            <ReferenceArea y1={low ?? domain[0]} y2={high ?? domain[1]} fill="url(#hm-zone-ok-grad)" stroke="none" ifOverflow="hidden" />
           )}
           {!isSum && high !== null && high < domain[1] && (
-            <ReferenceArea y1={high} y2={domain[1]} fill="var(--zone-high)" fillOpacity={0.08} stroke="none" ifOverflow="hidden" />
+            <ReferenceArea y1={high} y2={domain[1]} fill="url(#hm-zone-high-grad)" stroke="none" ifOverflow="hidden" />
           )}
           {!isSum && low !== null && low > domain[0] && (
-            <ReferenceArea y1={domain[0]} y2={low} fill="var(--zone-low)" fillOpacity={0.09} stroke="none" ifOverflow="hidden" />
+            <ReferenceArea y1={domain[0]} y2={low} fill="url(#hm-zone-low-grad)" stroke="none" ifOverflow="hidden" />
           )}
           {low !== null && (
             <ReferenceLine

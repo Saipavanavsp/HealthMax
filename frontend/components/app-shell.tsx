@@ -60,7 +60,7 @@ const CARERS: Role[] = ["caregiver", "healthcare_professional"];
 const NAV: NavItem[] = [
   { section: "Overview", href: "/dashboard", label: "Dashboard", icon: LayoutGrid, keywords: "overview home" },
   { section: "Overview", href: "/care", label: "Care centre", icon: HeartHandshake, roles: CARERS, keywords: "patients" },
-  { section: "Health", href: "/body", label: "Body explorer", icon: HeartPulse, roles: PATIENT_DATA, keywords: "heart lungs brain legs organ 3d body and organs" },
+  { section: "Health", href: "/body", label: "Body explorer", icon: HeartPulse, roles: PATIENT_DATA, keywords: "heart lungs legs organ 3d body and organs" },
   { section: "Health", href: "/monitoring", label: "Health monitoring", icon: Activity, roles: PATIENT_DATA, exact: true, keywords: "vitals trends heart rate blood pressure" },
   { section: "Health", href: "/monitoring#readings", label: "Measurements", icon: Ruler, roles: PATIENT_DATA, keywords: "readings history add reading import csv" },
   { section: "Health", href: "/activity", label: "Activity recognition", icon: Footprints, roles: PATIENT_DATA, keywords: "walking har" },
@@ -379,12 +379,12 @@ function Topbar({
             href="/monitoring"
             aria-label={`Trends by date (today is ${todayLabel.format(new Date())})`}
             title="Trends by date"
-            className="inline-flex size-9 items-center justify-center rounded-full bg-bg text-fg ring-1 ring-line hover:bg-surface"
+            className="inline-flex size-9 items-center justify-center rounded-full border border-elevated-line bg-bg/85 text-fg shadow-sm backdrop-blur-md hover:bg-surface"
           >
             <CalendarDays className="size-4" aria-hidden />
           </Link>
-          <NotificationBell className="rounded-full bg-bg ring-1 ring-line hover:bg-surface" />
-          <ThemeToggle className="hidden bg-bg ring-1 ring-line sm:inline-flex" />
+          <NotificationBell className="rounded-full border border-elevated-line bg-bg/85 shadow-sm backdrop-blur-md hover:bg-surface" />
+          <ThemeToggle className="hidden border border-elevated-line bg-bg/85 shadow-sm backdrop-blur-md sm:inline-flex" />
           <AccountMenu user={user} onLogout={onLogout} />
         </div>
       </div>
@@ -452,7 +452,7 @@ function PageSearch({ items }: { items: NavItem[] }) {
               setQ("");
             }
           }}
-          className="h-9 w-56 rounded-full border border-line bg-bg pr-3 pl-9 text-sm placeholder:text-muted focus-visible:outline-2 focus-visible:outline-ring xl:w-72"
+          className="h-9 w-56 rounded-full border border-elevated-line bg-bg/85 pr-3 pl-9 text-sm shadow-sm backdrop-blur-md placeholder:text-muted focus-visible:outline-2 focus-visible:outline-ring xl:w-72"
         />
       </form>
       {showList && (

@@ -68,17 +68,17 @@ export function DashboardTitle({ data, byType, className }: { data: DashboardSum
         </span>
       </div>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-x-8 gap-y-5">
-        <p className="font-display text-6xl leading-[0.92] font-light tracking-[-0.03em] sm:text-7xl xl:text-[5.25rem]">
+        <p className="font-display text-5xl leading-[0.94] font-light tracking-[-0.03em] sm:text-7xl xl:text-[5rem]">
           Medical<br />Dashboard
         </p>
         {facts.length > 0 ? (
-          <dl className="flex gap-7">
+          <dl className="flex flex-wrap gap-6 sm:gap-8">
             {facts.map((f) => (
               <div key={f.label} className="text-center">
-                <dd className="font-display text-3xl font-light tracking-tight tabular-nums">
-                  {f.value}<span className="text-xl">{f.unit}</span>
+                <dd className="font-display text-3xl font-light tracking-tight tabular-nums sm:text-[2.125rem]">
+                  {f.value}<span className="ml-0.5 text-lg text-muted">{f.unit}</span>
                 </dd>
-                <dt className="mt-0.5 text-[11px] text-muted">{f.label}</dt>
+                <dt className="mt-1 text-[11px] font-medium text-muted">{f.label}</dt>
               </div>
             ))}
           </dl>

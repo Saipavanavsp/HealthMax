@@ -378,22 +378,7 @@ function reference(concepts, opts) {
 /** A box with the given centre and size. */
 const box = (centre, size) => ({ centre, size, min: centre.map((c, k) => c - size[k] / 2), max: centre.map((c, k) => c + size[k] / 2) });
 
-const BRAIN_SURFACE = /gyrus|lobule|occipital lobe|insula/i;
-const BRAIN_HIDDEN = /white matter|ventricle|capsule|hypothalamus|hippocampus|colliculus|pineal|habenula|tuber|aqueduct|parahippocampal|fusiform|cingulate/i;
-
 const ORGANS = [
-  {
-    id: "brain",
-    title: "Human brain",
-    credit: BP3D,
-    sources: ["BodyParts3D 4.0: brain (FMA50801), cerebellum, brainstem"],
-    ref: () => reference(["brain"], { keep: /gyrus|lobule|occipital lobe|insula|cerebellum|pons|midbrain|medulla/i }),
-    groups: () => [
-      { name: "Cerebral cortex", color: "#d9a39e", roughness: 0.62, parts: bp3d(["brain"], { keep: BRAIN_SURFACE, drop: BRAIN_HIDDEN }), budget: 70000, lod: 9000 },
-      { name: "Cerebellum", color: "#cf918b", roughness: 0.6, parts: bp3d(["brain"], { keep: /^Cerebellum$/ }), budget: 18000, lod: 2000 },
-      { name: "Brainstem", color: "#c9a596", roughness: 0.6, parts: bp3d(["brain"], { keep: /^(Pons|Midbrain|Medulla oblongata)$/ }), budget: 8000, lod: 800 },
-    ],
-  },
   {
     id: "heart",
     title: "Human heart",
@@ -456,7 +441,7 @@ const ORGANS = [
       ];
     },
   },
-  // The liver, stomach and kidneys were removed: HealthMax has no readings for them (no measurement type exists).
+  // Brain, liver, stomach and kidneys were removed.
   {
     id: "legs",
     title: "Lower-limb muscles and bones",
