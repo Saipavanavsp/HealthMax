@@ -91,6 +91,9 @@ services:
           cpus: "1"
           memory: 1g
     restart: unless-stopped
+    # Storage budget (SW-1): SEAWEEDFS_VOLUME_MAX volume slots of up to 512 MB each (default 8 = SeaweedFS's own
+    # default, unchanged). Each bucket needs its own volumes; check with scripts/backup/storage_capacity.py.
+    # The value is an owner decision (reports/final_completion/owner_decisions.md, decision B).
     # Two identities (Phase 9): healthmax-app (the API: object Read/Write/List/Tagging on the HealthMax bucket only)
     # and healthmax-admin (bucket administration; used only by the one-shot storage-init job, never by the API).
     environment:
@@ -113,7 +116,7 @@ services:
         printf '[jwt.filer_signing]\nkey = "%s"\n[jwt.filer_signing.read]\nkey = "%s"\n' "$$key" "$$key" > /tmp/security.toml &&
         unset key && cd /tmp &&
         exec weed server -dir=/data -s3 -s3.port=8333 -s3.config=/tmp/s3.json -master.volumeSizeLimitMB=512
-        -master.telemetry=false
+        -volume.max=${SEAWEEDFS_VOLUME_MAX:-8} -master.telemetry=false
     volumes:
       - objectdata:/data
     ports:

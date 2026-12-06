@@ -1,5 +1,8 @@
 # HealthMax - Master completion tracker
 
+> **Superseded on 2026-11-26** by [reports/final_completion/master_completion_tracker.md](../reports/final_completion/master_completion_tracker.md).
+> This document is kept unchanged below as the historical record of the state up to that date.
+
 Last updated: **2026-11-26**. Repository `Saipavanavsp/HealthMax` (**private**). `main` = `7e31e75`; integration branch
 `phase9-integration` at `6c48772` (CI run 45587503573: all 5 jobs green) plus documentation commits listed on PR #1
 (draft, not merged). Synthetic data only. **Status: NOT READY FOR PRODUCTION. Staging NOT DEPLOYED. No independent

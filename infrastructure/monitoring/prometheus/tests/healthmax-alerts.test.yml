@@ -308,3 +308,72 @@ tests:
               summary: "No successful backup in the last 26 hours"
               description: "Run scripts/backup/backup.py and check the schedule (docs/phase9-backup-restore.md)."
               runbook: docs/phase9-observability.md#healthmaxbackupmissing
+
+  # ------------------------------------------------------------ object-store capacity (SW-1)
+  - interval: 1m
+    input_series:  # remaining 20 % with warning 25 % / critical 10 % -> warning only
+      - series: 'healthmax_objectstore_bucket_remaining_ratio'
+        values: "0.2x30"
+      - series: 'healthmax_objectstore_capacity_warning_ratio'
+        values: "0.25x30"
+      - series: 'healthmax_objectstore_capacity_critical_ratio'
+        values: "0.1x30"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: HealthMaxObjectStoreCapacityLow
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: HealthMaxObjectStoreCapacityLow
+        exp_alerts:
+          - exp_labels: {severity: warning, component: storage}
+            exp_annotations:
+              summary: "Document storage below the warning threshold"
+              description: "The document bucket can grow only into its own volumes and the free volume slots. Plan more slots (SEAWEEDFS_VOLUME_MAX) or disk before it fills."
+              runbook: docs/phase9-observability.md#healthmaxobjectstorecapacitylow
+      - {eval_time: 20m, alertname: HealthMaxObjectStoreCapacityCritical, exp_alerts: []}
+
+  - interval: 1m
+    input_series:  # remaining 5 % -> critical, and the warning rule stays quiet
+      - series: 'healthmax_objectstore_bucket_remaining_ratio'
+        values: "0.05x30"
+      - series: 'healthmax_objectstore_capacity_warning_ratio'
+        values: "0.25x30"
+      - series: 'healthmax_objectstore_capacity_critical_ratio'
+        values: "0.1x30"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: HealthMaxObjectStoreCapacityCritical
+        exp_alerts:
+          - exp_labels: {severity: critical, component: storage}
+            exp_annotations:
+              summary: "Document storage almost full"
+              description: "Uploads will fail once the bucket's volumes are full. Raise SEAWEEDFS_VOLUME_MAX (with disk) now."
+              runbook: docs/phase9-observability.md#healthmaxobjectstorecapacitylow
+      - {eval_time: 20m, alertname: HealthMaxObjectStoreCapacityLow, exp_alerts: []}
+
+  - interval: 1m
+    input_series:  # healthy: 80 % left -> no alert
+      - series: 'healthmax_objectstore_bucket_remaining_ratio'
+        values: "0.8x30"
+      - series: 'healthmax_objectstore_capacity_warning_ratio'
+        values: "0.25x30"
+      - series: 'healthmax_objectstore_capacity_critical_ratio'
+        values: "0.1x30"
+    alert_rule_test:
+      - {eval_time: 20m, alertname: HealthMaxObjectStoreCapacityLow, exp_alerts: []}
+      - {eval_time: 20m, alertname: HealthMaxObjectStoreCapacityCritical, exp_alerts: []}
+
+  - interval: 1m
+    input_series:  # last check at t=0, still the value 5 h later -> stale
+      - series: 'healthmax_objectstore_capacity_check_timestamp_seconds'
+        values: "0x360"
+    alert_rule_test:
+      - {eval_time: 2h, alertname: HealthMaxObjectStoreCapacityCheckStale, exp_alerts: []}
+      - eval_time: 5h
+        alertname: HealthMaxObjectStoreCapacityCheckStale
+        exp_alerts:
+          - exp_labels: {severity: warning, component: storage}
+            exp_annotations:
+              summary: "Object-store capacity check has not run for 3 hours"
+              description: "Run scripts/backup/storage_capacity.py on its schedule."
+              runbook: docs/phase9-observability.md#healthmaxobjectstorecapacitylow

@@ -216,6 +216,18 @@ Timeouts, errors, or a model load failure.
 Free space on the database volume, object storage and backups. Prune old backups with `backup.py --keep N` only
 after the off-host copy is confirmed.
 
+### HealthMaxObjectStoreCapacityLow
+Also `HealthMaxObjectStoreCapacityCritical` and `...CheckStale` (finding SW-1, added 2026-11-26). Source:
+`python scripts/backup/storage_capacity.py`, run on the same schedule as the backup (hourly suggested); it writes
+`backups/metrics/healthmax_objectstore.prom` and exits 0/1/2 (ok/warning/critical), 3 if the store cannot be read.
+1. Run the script by hand: it prints used/free volume slots and the bucket's remaining capacity.
+2. More capacity means more volume slots **and** the disk for them: raise `SEAWEEDFS_VOLUME_MAX` in the env file
+   (each slot can hold up to 512 MB), confirm free disk for `SEAWEEDFS_VOLUME_MAX x 512 MB` plus backups, then
+   `docker compose up -d objectstore` (a restart; existing data is kept). Re-run the script.
+3. Never delete objects to make room: documents are user data (retention: docs/privacy.md).
+Thresholds: `OBJECTSTORE_CAPACITY_WARNING` (default 0.25) and `OBJECTSTORE_CAPACITY_CRITICAL` (0.10); they are
+exported with the values, so the rules need no change.
+
 ### HealthMaxBackupMissing
 No successful backup in 26 hours, or no backup status at all.
 1. Check the scheduler (cron or Task Scheduler) and run `python scripts/backup/backup.py` by hand.

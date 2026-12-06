@@ -759,6 +759,160 @@
         "overrides": []
       },
       "options": {}
+    },
+    {
+      "id": 20,
+      "type": "stat",
+      "title": "Document storage left",
+      "description": "Share of the document bucket's maximum capacity still free (volume slots x 512 MB). From scripts/backup/storage_capacity.py (SW-1).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "healthmax-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 39,
+        "w": 8,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "healthmax_objectstore_bucket_remaining_ratio",
+          "legendFormat": "left",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "healthmax-prometheus"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 0.1
+              },
+              {
+                "color": "green",
+                "value": 0.25
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 21,
+      "type": "stat",
+      "title": "Object-store volume slots free",
+      "description": "Free SeaweedFS volume slots (SEAWEEDFS_VOLUME_MAX). A new bucket needs 7.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "healthmax-prometheus"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 39,
+        "w": 8,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "healthmax_objectstore_volume_slots_free",
+          "legendFormat": "free",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "healthmax-prometheus"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "orange",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 7
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 22,
+      "type": "stat",
+      "title": "Hours since capacity check",
+      "description": "The capacity check should run hourly; alert after 3 h.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "healthmax-prometheus"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 39,
+        "w": 8,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(time() - healthmax_objectstore_capacity_check_timestamp_seconds) / 3600",
+          "legendFormat": "hours",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "healthmax-prometheus"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "h",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 3
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {}
     }
   ],
   "templating": {

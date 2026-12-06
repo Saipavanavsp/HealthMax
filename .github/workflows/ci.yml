@@ -240,6 +240,8 @@ jobs:
         run: python3 scripts/deployment/test_verify_image.py
       - name: Re-scan coverage and Go build-info parser test (no network)
         run: python3 scripts/security/test_go_stdlib_crosscheck.py
+      - name: Object-store capacity check test (synthetic status, no container)
+        run: python3 scripts/backup/test_storage_capacity.py
       - name: Image signing and verification test (isolated registry, disposable test key)
         run: |
           docker build -q -f infrastructure/docker/backup-tools.Dockerfile -t healthmax-backup-tools:local infrastructure/docker

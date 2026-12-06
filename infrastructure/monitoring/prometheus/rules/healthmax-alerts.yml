@@ -161,6 +161,37 @@ groups:
           description: "Database, object storage and backups need free space."
           runbook: docs/phase9-observability.md#healthmaxdiskspacelow
 
+  # Object-store capacity (SW-1): textfile metrics from scripts/backup/storage_capacity.py. Thresholds come from the
+  # same file, so changing OBJECTSTORE_CAPACITY_WARNING/CRITICAL needs no rule change.
+  - name: healthmax-objectstore
+    rules:
+      - alert: HealthMaxObjectStoreCapacityLow
+        expr: |
+          healthmax_objectstore_bucket_remaining_ratio < healthmax_objectstore_capacity_warning_ratio
+          and healthmax_objectstore_bucket_remaining_ratio >= healthmax_objectstore_capacity_critical_ratio
+        for: 15m
+        labels: {severity: warning, component: storage}
+        annotations:
+          summary: "Document storage below the warning threshold"
+          description: "The document bucket can grow only into its own volumes and the free volume slots. Plan more slots (SEAWEEDFS_VOLUME_MAX) or disk before it fills."
+          runbook: docs/phase9-observability.md#healthmaxobjectstorecapacitylow
+      - alert: HealthMaxObjectStoreCapacityCritical
+        expr: healthmax_objectstore_bucket_remaining_ratio < healthmax_objectstore_capacity_critical_ratio
+        for: 5m
+        labels: {severity: critical, component: storage}
+        annotations:
+          summary: "Document storage almost full"
+          description: "Uploads will fail once the bucket's volumes are full. Raise SEAWEEDFS_VOLUME_MAX (with disk) now."
+          runbook: docs/phase9-observability.md#healthmaxobjectstorecapacitylow
+      - alert: HealthMaxObjectStoreCapacityCheckStale
+        expr: (time() - healthmax_objectstore_capacity_check_timestamp_seconds) > 3 * 3600
+        for: 15m
+        labels: {severity: warning, component: storage}
+        annotations:
+          summary: "Object-store capacity check has not run for 3 hours"
+          description: "Run scripts/backup/storage_capacity.py on its schedule."
+          runbook: docs/phase9-observability.md#healthmaxobjectstorecapacitylow
+
   - name: healthmax-backup
     rules:
       - alert: HealthMaxBackupMissing
