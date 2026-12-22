@@ -1,0 +1,292 @@
+name: Deploy (reusable)
+
+# Called by deploy-staging.yml and deploy-production.yml only; never triggered by pushes. See
+# docs/phase9-deployment-guide.md. Nothing in this repository has run it against a real host yet.
+#
+# Required per GitHub environment (Settings -> Environments -> staging / production):
+#   secrets  DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY (deploy-only key), DEPLOY_KNOWN_HOSTS (pinned host key)
+#   vars     DEPLOY_DIR (checkout on the host, e.g. /opt/healthmax), PUBLIC_URL (https://...)
+#   production: "Required reviewers" protection rule (the approval gate) and deployment branch rule "main".
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        required: true
+        type: string
+      sha:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify the commit passed CI
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      deployments: read
+    steps:
+      - name: Commit is on main and CI succeeded for it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ inputs.sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "sha must be a full 40-character commit id"; exit 1; }
+          status=$(gh api "repos/$REPO/compare/main...$SHA" --jq .status)
+          [[ "$status" == "identical" || "$status" == "behind" ]] || { echo "commit is not on main ($status)"; exit 1; }
+          ok=$(gh run list --repo "$REPO" --workflow ci.yml --commit "$SHA" --status success --json databaseId --jq length)
+          [[ "$ok" -ge 1 ]] || { echo "no successful CI run for $SHA"; exit 1; }
+      - name: Production only - the same commit is live on staging
+        if: inputs.environment == 'production'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ inputs.sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          id=$(gh api "repos/$REPO/deployments?environment=staging&sha=$SHA" --jq '.[0].id // empty')
+          [[ -n "$id" ]] || { echo "commit was never deployed to staging"; exit 1; }
+          state=$(gh api "repos/$REPO/deployments/$id/statuses" --jq '.[0].state')
+          [[ "$state" == "success" ]] || { echo "staging deployment of $SHA is '$state', not success"; exit 1; }
+
+  build:
+    name: Build, scan and publish images
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      packages: write
+      id-token: write # keyless Sigstore signing: the certificate binds the signature to this workflow (Phase 9.2)
+    outputs:
+      # Immutable digest references (repo@sha256:...): the deploy job verifies and the host pulls exactly these.
+      backend: ${{ steps.digests.outputs.backend }}
+      frontend: ${{ steps.digests.outputs.frontend }}
+      proxy: ${{ steps.digests.outputs.proxy }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.sha }}
+          persist-credentials: false
+      - id: tags
+        env:
+          OWNER: ${{ github.repository_owner }}
+          SHA: ${{ inputs.sha }}
+        run: |
+          owner=$(echo "$OWNER" | tr '[:upper:]' '[:lower:]')
+          {
+            echo "backend=ghcr.io/$owner/healthmax-backend:$SHA"
+            echo "frontend=ghcr.io/$owner/healthmax-frontend:$SHA"
+            echo "proxy=ghcr.io/$owner/healthmax-proxy:$SHA"
+          } >> "$GITHUB_OUTPUT"
+      - name: Build
+        env:
+          BACKEND: ${{ steps.tags.outputs.backend }}
+          FRONTEND: ${{ steps.tags.outputs.frontend }}
+          PROXY: ${{ steps.tags.outputs.proxy }}
+        run: |
+          docker build -f infrastructure/docker/backend.Dockerfile --target runtime -t "$BACKEND" .
+          docker build -f infrastructure/docker/frontend.Dockerfile --build-arg BACKEND_INTERNAL_URL=http://backend:8000 \
+            -t "$FRONTEND" frontend
+          docker build -f infrastructure/docker/proxy.Dockerfile -t "$PROXY" infrastructure/docker
+      - name: Vulnerability scan and SBOM (Trivy)
+        env:
+          BACKEND: ${{ steps.tags.outputs.backend }}
+          FRONTEND: ${{ steps.tags.outputs.frontend }}
+          PROXY: ${{ steps.tags.outputs.proxy }}
+          TRIVY: aquasec/trivy:0.69.3@sha256:bcc376de8d77cfe086a917230e818dc9f8528e3c852f7b1aff648949b6258d1c
+        run: |
+          mkdir -p sbom
+          for img in "$BACKEND" "$FRONTEND" "$PROXY"; do
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock "$TRIVY" image --quiet --scanners vuln \
+              --ignore-unfixed --severity HIGH,CRITICAL --exit-code 1 "$img"
+            name=$(basename "${img%%:*}")
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD/sbom:/out" "$TRIVY" image --quiet \
+              --format cyclonedx --output "/out/$name.cdx.json" "$img"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-${{ inputs.environment }}-${{ inputs.sha }}
+          path: sbom/
+          retention-days: 365
+      - name: Push to GHCR
+        env:
+          BACKEND: ${{ steps.tags.outputs.backend }}
+          FRONTEND: ${{ steps.tags.outputs.frontend }}
+          PROXY: ${{ steps.tags.outputs.proxy }}
+          GH_TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+          docker push "$BACKEND"
+          docker push "$FRONTEND"
+          docker push "$PROXY"
+      - name: Resolve immutable digests
+        id: digests
+        env:
+          BACKEND: ${{ steps.tags.outputs.backend }}
+          FRONTEND: ${{ steps.tags.outputs.frontend }}
+          PROXY: ${{ steps.tags.outputs.proxy }}
+        run: |
+          for pair in "backend:$BACKEND" "frontend:$FRONTEND" "proxy:$PROXY"; do
+            name="${pair%%:*}"; tag="${pair#*:}"
+            ref=$(docker inspect --format '{{index .RepoDigests 0}}' "$tag")
+            [[ "$ref" =~ ^ghcr\.io/[a-z0-9._/-]+@sha256:[0-9a-f]{64}$ ]] || { echo "no registry digest for $name"; exit 1; }
+            echo "$name=$ref" >> "$GITHUB_OUTPUT"
+          done
+      - uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
+        with:
+          cosign-release: v3.1.5
+      - name: Sign images and attest SBOM + provenance (keyless, public transparency log)
+        env:
+          BACKEND: ${{ steps.digests.outputs.backend }}
+          FRONTEND: ${{ steps.digests.outputs.frontend }}
+          PROXY: ${{ steps.digests.outputs.proxy }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ inputs.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          for pair in "healthmax-backend:$BACKEND" "healthmax-frontend:$FRONTEND" "healthmax-proxy:$PROXY"; do
+            name="${pair%%:*}"; ref="${pair#*:}"
+            cosign sign --yes "$ref"
+            cosign attest --yes --type cyclonedx --predicate "sbom/$name.cdx.json" "$ref"
+            jq -n --arg repo "$REPO" --arg sha "$SHA" --arg run "$RUN_URL" --arg name "$name" '{
+              buildDefinition: {buildType: "https://github.com/\($repo)/.github/workflows/deploy-reusable.yml",
+                                externalParameters: {repository: $repo, ref: $sha, image: $name},
+                                resolvedDependencies: [{uri: "git+https://github.com/\($repo)", digest: {gitCommit: $sha}}]},
+              runDetails: {builder: {id: $run}}}' > "provenance-$name.json"
+            cosign attest --yes --type slsaprovenance1 --predicate "provenance-$name.json" "$ref"
+          done
+      - name: Log out of GHCR
+        if: always()
+        run: docker logout ghcr.io
+
+  deploy:
+    name: Deploy to ${{ inputs.environment }}
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # The environment's protection rules apply here (production: required reviewers = the approval gate).
+    environment:
+      name: ${{ inputs.environment }}
+      url: ${{ vars.PUBLIC_URL }}
+    concurrency:
+      group: deploy-${{ inputs.environment }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: read # read signatures and attestations of the private images
+    steps:
+      - name: Preflight - environment configured by a repository administrator
+        env:
+          HAS_HOST: ${{ secrets.DEPLOY_HOST != '' }}
+          HAS_USER: ${{ secrets.DEPLOY_USER != '' }}
+          HAS_KEY: ${{ secrets.DEPLOY_SSH_KEY != '' }}
+          HAS_KNOWN: ${{ secrets.DEPLOY_KNOWN_HOSTS != '' }}
+          DIR: ${{ vars.DEPLOY_DIR }}
+          URL: ${{ vars.PUBLIC_URL }}
+          ENV_NAME: ${{ inputs.environment }}
+        run: |
+          missing=()
+          [[ "$HAS_HOST" == "true" ]] || missing+=("secret DEPLOY_HOST")
+          [[ "$HAS_USER" == "true" ]] || missing+=("secret DEPLOY_USER")
+          [[ "$HAS_KEY" == "true" ]] || missing+=("secret DEPLOY_SSH_KEY")
+          [[ "$HAS_KNOWN" == "true" ]] || missing+=("secret DEPLOY_KNOWN_HOSTS")
+          [[ -n "$DIR" ]] || missing+=("variable DEPLOY_DIR")
+          # DEPLOY_DIR is embedded in the remote command: absolute path with safe characters only (no quotes/spaces)
+          [[ -z "$DIR" || "$DIR" =~ ^/[A-Za-z0-9._/-]+$ ]] || missing+=("variable DEPLOY_DIR (absolute path, [A-Za-z0-9._/-] only)")
+          case "/${DIR#/}/" in */../*) missing+=("variable DEPLOY_DIR (no '..' segments)");; esac
+          case "${DIR%/}" in /etc|/usr|/bin|/root|/home|/var|/tmp) missing+=("variable DEPLOY_DIR (not a system directory)");; esac
+          [[ "$URL" == https://* ]] || missing+=("variable PUBLIC_URL (https://...)")
+          if (( ${#missing[@]} )); then
+            printf 'Environment "%s" is not configured (docs/phase9-github-environments.md). Missing:\n' "$ENV_NAME"
+            printf '  - %s\n' "${missing[@]}"
+            exit 1
+          fi
+          echo "environment $ENV_NAME: deployment configuration present"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.sha }}
+          persist-credentials: false
+      - uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
+        with:
+          cosign-release: v3.1.5
+      - name: Verify image signatures, SBOM and provenance (fail closed, before any host contact)
+        env:
+          BACKEND: ${{ needs.build.outputs.backend }}
+          FRONTEND: ${{ needs.build.outputs.frontend }}
+          PROXY: ${{ needs.build.outputs.proxy }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ inputs.sha }}
+          GH_TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+          # Only signatures made by THIS repository's deploy workflow on main are accepted, and the provenance must
+          # name the commit being deployed (Phase 9.3).
+          identity="^https://github\.com/${REPO//./\\.}/\.github/workflows/deploy-reusable\.yml@refs/heads/main$"
+          python3 scripts/deployment/verify_image.py --cosign path \
+            --image "$BACKEND" --image "$FRONTEND" --image "$PROXY" \
+            --certificate-identity-regexp "$identity" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            --require-attestation cyclonedx --require-attestation slsaprovenance1 \
+            --expect-commit "$SHA"
+          docker logout ghcr.io
+      - name: Configure SSH (pinned host key, deploy-only key)
+        env:
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          umask 077
+          printf '%s\n' "$KEY" > ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
+      - name: Back up, pull, migrate, restart, smoke test (on the host)
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          USER_: ${{ secrets.DEPLOY_USER }}
+          DIR: ${{ vars.DEPLOY_DIR }}
+          ENV_NAME: ${{ inputs.environment }}
+          SHA: ${{ inputs.sha }}
+          BACKEND: ${{ needs.build.outputs.backend }}
+          FRONTEND: ${{ needs.build.outputs.frontend }}
+          PROXY: ${{ needs.build.outputs.proxy }}
+        run: |
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o BatchMode=yes "$USER_@$HOST" \
+            "DIR='$DIR' ENV_NAME='$ENV_NAME' SHA='$SHA' BACKEND='$BACKEND' FRONTEND='$FRONTEND' PROXY='$PROXY' bash -s" <<'REMOTE'
+          set -euo pipefail
+          cd "$DIR"
+          git fetch --quiet origin && git checkout --quiet --detach "$SHA"   # compose files and configs of this commit
+          export HEALTHMAX_BACKEND_IMAGE="$BACKEND" HEALTHMAX_FRONTEND_IMAGE="$FRONTEND" HEALTHMAX_PROXY_IMAGE="$PROXY"
+          compose() { docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file "infrastructure/env/$ENV_NAME.env" "$@"; }
+          # Encrypted restore point before migrations; fails (and stops the deploy) without BACKUP_AGE_RECIPIENTS_FILE.
+          # Only that one (non-secret) value is read from the env file; the file is not sourced.
+          BACKUP_AGE_RECIPIENTS_FILE=$(sed -n 's/^BACKUP_AGE_RECIPIENTS_FILE=//p' "infrastructure/env/$ENV_NAME.env" | tail -n1)
+          export BACKUP_AGE_RECIPIENTS_FILE
+          python3 scripts/backup/backup.py --encrypt --keep 14
+          compose pull --quiet backend frontend proxy
+          compose up -d --no-build --wait --wait-timeout 300  # db-roles -> migrate -> backend -> frontend -> proxy
+          compose exec -T backend python -c "import urllib.request as u; assert u.urlopen('http://127.0.0.1:8000/readyz', timeout=5).status == 200"
+          echo "deployed $SHA to $ENV_NAME"
+          REMOTE
+      - name: Public smoke test
+        env:
+          URL: ${{ vars.PUBLIC_URL }}
+        run: |
+          curl --fail --silent --show-error --max-time 15 -o /dev/null "$URL/"
+          curl --fail --silent --show-error --max-time 15 -o /dev/null "$URL/login"
+          # Internal endpoints must not be reachable through the public proxy (Caddyfile @internal -> 404).
+          for path in /metrics /readyz /docs /openapi.json; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$URL$path")
+            [[ "$code" == "404" ]] || { echo "$path is publicly reachable ($code)"; exit 1; }
+          done
+          curl -sSI --max-time 15 "$URL/" | grep -qi '^strict-transport-security:' \
+            || { echo "HSTS header missing"; exit 1; }
+      - name: Remove key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key

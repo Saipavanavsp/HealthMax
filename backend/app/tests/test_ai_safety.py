@@ -29,7 +29,7 @@ from app.models import MetricThreshold
 from app.models.agents import AgentToolExecution
 from app.rag import llm as llm_mod
 from app.services.auth_service import create_admin
-from app.tests.conftest import DEFAULT_PASSWORD, Api
+from app.tests.conftest import DEFAULT_PASSWORD, Api, mask_ids_and_times
 from app.tests.pdf_fixtures import INJECTED_FACT, make_injection_pdf, make_pdf
 from app.tests.test_ml_api import ml_store  # noqa: F401 - fixture
 
@@ -81,7 +81,9 @@ def _consent(client: TestClient, h: dict[str, str]) -> None:
 
 
 def _released_text(run: dict[str, Any]) -> str:
-    return json.dumps(run.get("result") or {})
+    # Timestamps are masked: their digits (e.g. microseconds "...15.140030") made number checks such as
+    # `"140" not in out` fail intermittently (Phase 9 finding). Released content is checked unchanged.
+    return mask_ids_and_times(json.dumps(run.get("result") or {}))
 
 
 def _library_injection(api: Api, client: TestClient, db: Session) -> None:

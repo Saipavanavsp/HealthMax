@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import sys
 from collections.abc import MutableMapping
 from typing import Any
@@ -25,10 +26,43 @@ SENSITIVE_KEYS = {
 }
 
 
+# Phase 9: any *_password / *_secret / *_token / *api_key field, and credentials inside connection URLs that end up in
+# error messages (e.g. "postgresql://user:pw@host" from a driver error).
+_SENSITIVE_SUFFIXES = ("_password", "_secret", "_token", "api_key", "_secret_access_key", "_access_key_id")
+_URL_CREDENTIALS = re.compile(r"(?P<scheme>[a-z][a-z0-9+.\-]*://)[^\s:/@]+:[^\s@]+@", re.IGNORECASE)
+
+
+def _is_sensitive(key: str) -> bool:
+    k = key.lower()
+    return k in SENSITIVE_KEYS or k.endswith(_SENSITIVE_SUFFIXES)
+
+
 def _redact(_: Any, __: str, event_dict: MutableMapping[str, Any]) -> MutableMapping[str, Any]:
     for key in list(event_dict):
-        if key.lower() in SENSITIVE_KEYS:
+        value = event_dict[key]
+        if _is_sensitive(key):
             event_dict[key] = "[REDACTED]"
+        elif isinstance(value, str) and "@" in value and "://" in value:
+            event_dict[key] = _URL_CREDENTIALS.sub(r"\g<scheme>[REDACTED]@", value)
+    return event_dict
+
+
+def _static_fields(service: str, environment: str) -> Any:
+    def add(_: Any, __: str, event_dict: MutableMapping[str, Any]) -> MutableMapping[str, Any]:
+        event_dict.setdefault("service", service)
+        event_dict.setdefault("environment", environment)
+        return event_dict
+
+    return add
+
+
+def _trace_context(_: Any, __: str, event_dict: MutableMapping[str, Any]) -> MutableMapping[str, Any]:
+    """The current OpenTelemetry trace id (when a span is active), to join logs with traces."""
+    otel = sys.modules.get("opentelemetry.trace")
+    if otel is not None and "trace_id" not in event_dict:
+        ctx = otel.get_current_span().get_span_context()
+        if ctx.is_valid:
+            event_dict["trace_id"] = format(ctx.trace_id, "032x")
     return event_dict
 
 
@@ -61,7 +95,9 @@ QUIET_LIBRARIES = (
 )
 
 
-def configure_logging(level: str = "INFO", json: bool = True) -> None:
+def configure_logging(
+    level: str = "INFO", json: bool = True, service: str = "healthmax-api", environment: str = "development"
+) -> None:
     logging.basicConfig(format="%(message)s", stream=sys.stdout, level=level.upper(), force=True)
     # Uvicorn's own access log would duplicate our request log (and include query strings).
     logging.getLogger("uvicorn.access").disabled = True
@@ -74,6 +110,8 @@ def configure_logging(level: str = "INFO", json: bool = True) -> None:
             structlog.contextvars.merge_contextvars,
             structlog.processors.add_log_level,
             structlog.processors.TimeStamper(fmt="iso", utc=True),
+            _static_fields(service, environment),
+            _trace_context,
             _redact,
             structlog.processors.StackInfoRenderer(),
             structlog.processors.format_exc_info,

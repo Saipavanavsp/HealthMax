@@ -37,6 +37,9 @@ In Swagger, click **Authorize** and paste the `access_token` returned by `/auth/
 | POST | `/login` | – | Returns `{access_token, expires_in, user}` and sets the `hm_refresh` HttpOnly cookie. Locks for 15 min after 5 failures. Rate limited. |
 | POST | `/refresh` | cookie | Rotates the refresh cookie and returns a new access token. Replaying an old token revokes the session. |
 | POST | `/logout` | cookie | Revokes the current session and clears the cookie. |
+| POST | `/verify-email/request`, `/verify-email/confirm`, `/password-reset/request`, `/password-reset/confirm` | – | P7-10 links; see [email-verification-and-password-reset.md](email-verification-and-password-reset.md). |
+| POST | `/email-change/request` | bearer | Body `{"new_email", "current_password"}`. 202 with the same text whether or not the address is in use; the link goes to the new address. 400 `invalid_password`, 409 same address. |
+| POST | `/email-change/confirm` | – | Body `{"token"}`. Changes and verifies the address, revokes every session, notifies the old address. 400 `invalid_or_expired_link`. |
 | GET | `/sessions` | bearer | Active sessions (devices) for the current user. |
 | DELETE | `/sessions/{session_id}` | bearer | Sign out a specific session. |
 

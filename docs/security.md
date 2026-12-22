@@ -11,6 +11,10 @@ health data; evaluation labels remain draft and UP-Fall real-world validation is
 [phase7-final-security-report.md](phase7-final-security-report.md), [residual-risk-register.md](residual-risk-register.md),
 [production-readiness-checklist.md](production-readiness-checklist.md).
 
+**Update 2026-11-25:** P7-10 is implemented (e-mail verification and password reset:
+[email-verification-and-password-reset.md](email-verification-and-password-reset.md)); rate limits use a sliding
+window (PR1-05); see [residual-risk-register.md](residual-risk-register.md) for the current status of every finding.
+
 ## Authentication
 
 | Control | Implementation | Test |

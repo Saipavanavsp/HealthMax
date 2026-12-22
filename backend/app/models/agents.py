@@ -139,6 +139,9 @@ class AgentRun(Base):
     started_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
     finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
     duration_ms: Mapped[int | None] = mapped_column(Integer)
+    # Which API process is executing the run, until when (app.core.leases; P7-19 / P7-23).
+    lease_owner: Mapped[str | None] = mapped_column(String(96))
+    lease_expires_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
 
     events: Mapped[list[AgentRunEvent]] = relationship(
         back_populates="run", cascade="all, delete-orphan", order_by="AgentRunEvent.seq", lazy="selectin"

@@ -1,5 +1,6 @@
 import path from "node:path";
 import { expect, test } from "@playwright/test";
+import { signInSlot } from "./sign-in-budget";
 
 const password = "Correct-Horse-42";
 const zentara = path.join(__dirname, "fixtures", "zentara-fictional-test-protocol.pdf");
@@ -14,6 +15,7 @@ test("upload several PDFs, OCR, cited answers that open the page, follow-ups, se
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByLabel("Confirm password").fill(password);
   await page.getByRole("checkbox").check();
+  await signInSlot();
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 

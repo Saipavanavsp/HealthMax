@@ -24,7 +24,7 @@ export function MeasurementsPanel() {
     <section aria-labelledby="measurements-heading" className="min-w-0">
       <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 id="measurements-heading" className="text-xl font-normal tracking-tight">Latest measurements</h2>
+          <h2 id="measurements-heading" className="type-title text-2xl">Latest measurements</h2>
           <p className="text-sm text-muted">Most recent value and the last 7 days for each measurement.</p>
         </div>
         <Button asChild variant="secondary" size="sm">
@@ -39,7 +39,7 @@ export function MeasurementsPanel() {
       )}
       {error && <FormError message="Measurements could not be loaded." />}
       {data && !any && (
-        <div className="rounded-2xl border border-line bg-bg p-5 shadow-card">
+        <div className="card p-5">
           <EmptyState title="No measurements recorded yet">
             Add a reading or import a CSV file from Health monitoring, or generate simulated demonstration data to explore.
           </EmptyState>

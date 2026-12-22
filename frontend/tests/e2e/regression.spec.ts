@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { signInSlot } from "./sign-in-budget";
 
 // Phase 7 Stage 10 regression gaps, against the real backend (no mocks): the professional dashboard, the polling
 // fallback when the live stream is unavailable, printing a report, and access revocation. Two registrations only,
@@ -13,6 +14,7 @@ async function register(page: Page, name: string, email: string, role: "Patient"
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByLabel("Confirm password").fill(password);
   await page.getByRole("checkbox").check();
+  await signInSlot();
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 }

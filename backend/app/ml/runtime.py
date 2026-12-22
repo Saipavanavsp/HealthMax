@@ -15,6 +15,7 @@ from typing import Any, TypeVar
 
 from healthmax_ml.models.registry import ArtifactError, ArtifactStore
 
+from app.core import metrics
 from app.core.config import get_settings
 from app.core.exceptions import AppError
 from app.core.logging import get_logger
@@ -39,15 +40,21 @@ _pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="ml-inference")
 
 def with_timeout(fn: Callable[..., T], *args: Any, **kwargs: Any) -> T:
     timeout = get_settings().ml_inference_timeout_seconds
-    future = _pool.submit(fn, *args, **kwargs)
-    try:
-        return future.result(timeout=timeout)
-    except FutureTimeout as exc:
-        future.cancel()
-        log.warning("ml.inference_timeout", fn=getattr(fn, "__qualname__", str(fn)), timeout_s=timeout)
-        raise InferenceTimeoutError(
-            f"The model did not finish within {timeout:g} seconds. Try a shorter recording."
-        ) from exc
+    model = getattr(fn, "__qualname__", type(fn).__name__).split(".")[0]  # e.g. HARPredictor (no inputs)
+    with metrics.ai_inference_duration.time(model=model, outcome="ok") as labels:
+        future = _pool.submit(fn, *args, **kwargs)
+        try:
+            return future.result(timeout=timeout)
+        except FutureTimeout as exc:
+            future.cancel()
+            labels["outcome"] = "timeout"
+            log.warning("ml.inference_timeout", fn=getattr(fn, "__qualname__", str(fn)), timeout_s=timeout)
+            raise InferenceTimeoutError(
+                f"The model did not finish within {timeout:g} seconds. Try a shorter recording."
+            ) from exc
+        except Exception:
+            labels["outcome"] = "error"
+            raise
 
 
 _lock = threading.Lock()
@@ -61,7 +68,14 @@ def store() -> ArtifactStore:
 def _get(key: str, factory: Any) -> Any:
     with _lock:
         if key not in _cache:
-            _cache[key] = factory()
+            try:
+                _cache[key] = factory()  # checksum-verified by the artifact store before loading
+            except Exception as exc:
+                metrics.model_loads.inc(model=key, outcome="error")
+                log.warning("ml.model_load_failed", model=key, error_type=type(exc).__name__)
+                raise
+            metrics.model_loads.inc(model=key, outcome="ok")
+            log.info("ml.model_loaded", model=key)
         return _cache[key]
 
 
@@ -81,8 +95,22 @@ def har_predictor() -> Any:
 def fall_detector() -> Any:
     from healthmax_ml.inference.fall import FallDetector
 
-    # Falls back to rules only when no trained classifier exists (FallDetector handles that).
-    return _get("fall", lambda: FallDetector(store()))
+    def make() -> Any:
+        # Falls back to rules only when no trained classifier can be used (FallDetector handles that). Phase 9: when
+        # a classifier IS installed but fails verification (checksum, missing file), that fallback is no longer
+        # silent: it is logged and counted, and /readyz already reports the model check as failed.
+        s = store()
+        detector = FallDetector(s)
+        if detector.meta is None:
+            try:
+                s.metadata("fall")
+            except ArtifactError:
+                return detector  # no classifier installed: rules-only by design
+            metrics.model_loads.inc(model="fall_classifier", outcome="error")
+            log.warning("ml.fall_classifier_unusable", fallback="rules")
+        return detector
+
+    return _get("fall", make)
 
 
 def reset() -> None:

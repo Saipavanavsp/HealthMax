@@ -4,7 +4,14 @@
     "name": "HealthMax synthetic fall/ADL signals",
     "synthetic": true,
     "warning": "SYNTHETIC DEMONSTRATION DATA. Metrics describe generated signals only.",
-    "dataset_version": null
+    "dataset_version": "sha256:85d32fda6265d1a5",
+    "generator": "healthmax_ml.datasets.synthetic_falls.generate",
+    "generator_params": {
+      "n_participants": 60,
+      "per_kind": 6,
+      "seed": 7
+    },
+    "dataset_version_note": "Recorded retrospectively on 2026-11-26 (P7-16): the dataset was regenerated with the recorded seed; it reproduces this artifact's subject split and test-set size, and the served HGB model reproduces the recorded test confusion matrix exactly (n 690, tp 269, tn 420, fp 0, fn 1). Version = synthetic_dataset_version() in healthmax_ml/training/splits.py; new training runs record it automatically."
   },
   "served_classifier": "hgb",
   "selection": "classifier with the higher validation F1 at the fixed 0.5 threshold",

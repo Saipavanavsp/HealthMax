@@ -9,6 +9,8 @@ import { useLive } from "@/components/providers/live-provider";
 import { Button } from "@/components/ui/button";
 import { FormError } from "@/components/ui/form";
 import { Badge, EmptyState, Panel, Skeleton } from "@/components/ui/panel";
+import { Segmented } from "@/components/ui/segmented";
+import { useToast } from "@/components/ui/toast";
 import { cn, formatDateTime } from "@/lib/utils";
 import { notificationService } from "@/services/notifications";
 import type { NotificationKind, NotificationPreferences, NotificationRead } from "@/types/notifications";
@@ -45,7 +47,8 @@ export function NotificationsView() {
     void qc.invalidateQueries({ queryKey: ["notifications-unread"] });
   };
   const read = useMutation({ mutationFn: (n: NotificationRead) => (n.read_at ? notificationService.markUnread(n.id) : notificationService.markRead(n.id)), onSuccess: refresh });
-  const all = useMutation({ mutationFn: notificationService.markAll, onSuccess: refresh });
+  const toast = useToast();
+  const all = useMutation({ mutationFn: notificationService.markAll, onSuccess: () => { refresh(); toast("All notifications marked as read"); } });
   const pages = q.data ? Math.max(1, Math.ceil(q.data.total / q.data.page_size)) : 1;
 
   return (
@@ -59,14 +62,13 @@ export function NotificationsView() {
           title={q.data ? `${q.data.unread} unread` : "Notifications"}
           actions={
             <div className="flex flex-wrap items-center gap-2">
-              <div role="group" aria-label="Show" className="inline-flex rounded-md border border-line p-0.5 text-sm">
-                {([false, true] as const).map((u) => (
-                  <button key={String(u)} type="button" aria-pressed={unreadOnly === u} onClick={() => { setUnreadOnly(u); setPage(1); }}
-                          className={cn("rounded px-2.5 py-1", unreadOnly === u ? "bg-surface font-medium" : "text-muted")}>
-                    {u ? "Unread" : "All"}
-                  </button>
-                ))}
-              </div>
+              <Segmented
+                kind="toggle"
+                label="Show"
+                options={[{ value: false, label: "All" }, { value: true, label: "Unread" }]}
+                value={unreadOnly}
+                onChange={(u) => { setUnreadOnly(u); setPage(1); }}
+              />
               <Button size="sm" variant="secondary" loading={all.isPending} disabled={!q.data?.unread} onClick={() => all.mutate()}>
                 <CheckCheck className="size-4" aria-hidden /> Mark all read
               </Button>
@@ -89,8 +91,9 @@ export function NotificationsView() {
                   {n.body && <p className="mt-0.5 text-sm font-normal text-muted">{n.body}</p>}
                   <p className="mt-1 text-xs font-normal text-muted">{KIND_LABEL[n.kind]} · {formatDateTime(n.updated_at)}</p>
                 </div>
-                <Button size="sm" variant="ghost" onClick={() => read.mutate(n)} aria-label={n.read_at ? `Mark “${n.title}” unread` : `Mark “${n.title}” read`}>
+                <Button size="sm" variant="ghost" onClick={() => read.mutate(n)}>
                   {n.read_at ? "Mark unread" : "Mark read"}
+                  <span className="sr-only">: {n.title}</span>
                 </Button>
               </li>
             ))}

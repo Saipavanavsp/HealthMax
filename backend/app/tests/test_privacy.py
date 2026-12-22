@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 from app.models import AuditLog
 from app.models.agents import AgentRunEvent, AgentToolExecution
 from app.security.log_scan import scan
-from app.tests.conftest import DEFAULT_PASSWORD, Api
+from app.tests.conftest import DEFAULT_PASSWORD, Api, mask_ids_and_times
 from app.tests.pdf_fixtures import make_pdf
 
 
@@ -91,4 +91,4 @@ def test_app_logs_audit_and_traces_carry_no_secrets_or_content(
     hits = scan(dump)
     leaked = {k: v[:3] for k, v in hits.items() if v}
     assert not leaked, leaked
-    assert email not in dump and "142" not in dump
+    assert email not in dump and "142" not in mask_ids_and_times(dump)  # ids/times masked: random digit runs

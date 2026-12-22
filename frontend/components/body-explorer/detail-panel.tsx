@@ -33,7 +33,7 @@ function SourceTag({ source }: { source: MeasurementSource }) {
   );
 }
 
-function valueText(item: OverviewItem, diastolic?: OverviewItem): string {
+export function valueText(item: OverviewItem, diastolic?: OverviewItem): string {
   const m = item.metric;
   if (m.aggregation === "sum") {
     const last = [...item.sparkline].reverse().find((v) => v !== null);
@@ -45,7 +45,7 @@ function valueText(item: OverviewItem, diastolic?: OverviewItem): string {
   return formatValue(item.latest?.value, m);
 }
 
-const LABEL: Partial<Record<MetricType, string>> = { systolic_bp: "Blood pressure", steps: "Activity (steps)", sleep_duration: "Sleep" };
+export const LABEL: Partial<Record<MetricType, string>> = { systolic_bp: "Blood pressure", steps: "Activity (steps)", sleep_duration: "Sleep" };
 
 /** Frosted-glass card floating over the 3D view. */
 export function MetricGlassCard({ type, item, diastolic }: { type: MetricType; item?: OverviewItem; diastolic?: OverviewItem }) {
@@ -62,7 +62,7 @@ export function MetricGlassCard({ type, item, diastolic }: { type: MetricType; i
       </div>
       {item?.latest ? (
         <>
-          <p className="mt-1.5 font-display text-2xl font-light tabular-nums">
+          <p className="mt-1.5 font-display text-2xl font-semibold tabular-nums">
             {valueText(item, diastolic)} <span className="font-sans text-xs text-muted">{item.metric.unit}</span>
           </p>
           <div className="mt-1 flex items-end justify-between gap-2">
@@ -94,7 +94,7 @@ function MetricRows({ part, byType }: { part: BodyPart; byType: Map<string, Over
               {item?.latest ? (
                 <div className="flex items-end justify-between gap-3">
                   <div>
-                    <span className="font-display text-2xl font-light tabular-nums">{valueText(item, t === "systolic_bp" ? byType.get("diastolic_bp") : undefined)}</span>{" "}
+                    <span className="font-display text-2xl font-semibold tabular-nums">{valueText(item, t === "systolic_bp" ? byType.get("diastolic_bp") : undefined)}</span>{" "}
                     <span className="text-xs text-muted">{item.metric.unit}</span>
                     <span className="block text-xs text-muted">
                       {item.metric.aggregation === "sum" ? "Latest day total" : `Latest, ${formatDateTime(item.latest.measured_at)}`}
@@ -126,10 +126,10 @@ function ExtraRows({ part, insights }: { part: BodyPart; insights?: Insights }) 
             {!insights ? "Loading…" : insights.anomaly ? (
               <>
                 {insights.anomaly.flagged_days} unusual {insights.anomaly.flagged_days === 1 ? "day" : "days"} between {formatDate(insights.anomaly.analysis_start)} and {formatDate(insights.anomaly.analysis_end)}.{" "}
-                <Link href="/anomalies" className="text-trace hover:underline">View</Link>
+                <Link href="/anomalies" className="text-trace underline underline-offset-2 hover:no-underline">View</Link>
               </>
             ) : (
-              <>No data available yet. <Link href="/anomalies" className="text-trace hover:underline">Run an analysis</Link></>
+              <>No data available yet. <Link href="/anomalies" className="text-trace underline underline-offset-2 hover:no-underline">Run an analysis</Link></>
             )}
           </span>
         </li>
@@ -141,7 +141,7 @@ function ExtraRows({ part, insights }: { part: BodyPart; insights?: Insights }) 
             <span className="block text-xs text-muted">Fall-like events (unconfirmed, need human review)</span>
             {!insights ? "Loading…" : (
               <>
-                {insights.pendingFalls} waiting for review. <Link href="/fall-detection" className="text-trace hover:underline">Open</Link>
+                {insights.pendingFalls} waiting for review. <Link href="/fall-detection" className="text-trace underline underline-offset-2 hover:no-underline">Open</Link>
               </>
             )}
           </span>
@@ -188,7 +188,7 @@ export function DetailPanel({
       ) : (
         <>
           <p className="text-xs text-muted">Selected</p>
-          <h3 className="mt-0.5 flex items-center gap-2 text-2xl font-light tracking-tight">
+          <h3 className="mt-0.5 flex items-center gap-2 text-2xl font-semibold tracking-tight">
             <span aria-hidden className="size-2.5 rounded-full" style={{ background: part.color }} />
             {part.label}
           </h3>
@@ -203,7 +203,7 @@ export function DetailPanel({
             </Link>
             {part.metrics.length > 0 && (
               <Link href={`/monitoring?metric=${part.metrics[0]}`} className="inline-flex items-center gap-1 text-sm font-medium text-trace hover:underline">
-                Health monitoring <ArrowUpRight className="size-3.5" aria-hidden />
+                Readings history <ArrowUpRight className="size-3.5" aria-hidden />
               </Link>
             )}
           </div>

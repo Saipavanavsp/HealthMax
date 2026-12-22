@@ -19,6 +19,7 @@ import hashlib
 import math
 import re
 import threading
+import time
 from collections import Counter
 from dataclasses import dataclass, field
 from functools import lru_cache
@@ -26,9 +27,11 @@ from typing import Any
 
 import numpy as np
 from sqlalchemy import Float, Text, and_, cast, exists, func, literal, select, text
+from sqlalchemy.exc import ProgrammingError
 from sqlalchemy.orm import Session
 from sqlalchemy.sql.elements import ColumnElement
 
+from app.core import metrics
 from app.core.config import get_settings
 from app.core.logging import get_logger
 from app.models.documents import (
@@ -102,13 +105,19 @@ def ensure_vector_index(db: Session, model: str, dim: int) -> None:
         return
     with _index_lock:
         safe_model = model.replace("'", "''")
-        db.execute(
-            text(
-                f"CREATE INDEX IF NOT EXISTS {name} ON chunk_embeddings "
-                f"USING hnsw ((embedding::vector({int(dim)})) vector_cosine_ops) WHERE model = '{safe_model}'"
+        try:
+            db.execute(
+                text(
+                    f"CREATE INDEX IF NOT EXISTS {name} ON chunk_embeddings "
+                    f"USING hnsw ((embedding::vector({int(dim)})) vector_cosine_ops) WHERE model = '{safe_model}'"
+                )
             )
-        )
-        db.commit()
+            db.commit()
+        except ProgrammingError as exc:
+            # A least-privilege runtime role may not create indexes. Search still works (sequential scan); the
+            # index is created by `python -m app.cli prepare-runtime`, which the migration step runs as the owner.
+            db.rollback()
+            log.warning("rag.vector_index_missing", index=name, error_type=type(exc.orig).__name__)
 
 
 # ------------------------------------------------------------------ retrievers
@@ -234,6 +243,7 @@ def retrieve(
     n_candidates: int | None = None,
     qvec: list[float] | None = None,
 ) -> Retrieval:
+    started = time.perf_counter()
     s = get_settings()
     mode = mode or s.rag_retrieval_mode
     rerank = s.rag_rerank if rerank is None else rerank
@@ -270,6 +280,7 @@ def retrieve(
             log.warning("rag.rerank_failed", error_type=type(exc).__name__)
     for i, c in enumerate(cands, 1):
         c.rank = i
+    metrics.rag_retrieval_duration.observe(time.perf_counter() - started, mode=mode)
     return Retrieval(
         cands, mode + ("+rerank" if reranked else ""), model, reranked, stale_document_count(db, where, model), qvec
     )

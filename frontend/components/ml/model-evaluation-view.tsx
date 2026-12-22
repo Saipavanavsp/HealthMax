@@ -31,7 +31,7 @@ export function ModelEvaluationView() {
         title="Model evaluation"
         description="Every model is compared with a simpler baseline on held-out people. The model in use was chosen on validation data; test results were only reported, never used to choose."
       />
-      <p role="note" className="mb-6 max-w-3xl rounded-md border border-line bg-surface px-4 py-3 text-sm">
+      <p role="note" className="mb-6 max-w-3xl rounded-xl border border-line bg-surface px-4 py-3 text-sm">
         These are research results on public or simulated datasets. They are not clinical validation, and real-world accuracy
         will usually be lower. <Link href="/models" className="font-medium text-trace hover:underline">See per-class results and confusion matrices</Link>.
       </p>

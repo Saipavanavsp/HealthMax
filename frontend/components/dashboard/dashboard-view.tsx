@@ -3,17 +3,21 @@
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, Plus } from "lucide-react";
 import Link from "next/link";
-import { BodyExplorer } from "@/components/body-explorer/body-explorer";
+import { useState } from "react";
+import { OrganStage, type StageSelection } from "@/components/body-explorer/organ-stage";
+import { AnatomyCredit } from "@/components/body-explorer/viewer-controls";
+import { partById } from "@/components/body-explorer/parts";
 import { useLive } from "@/components/providers/live-provider";
 import { Button } from "@/components/ui/button";
 import { Badge, EmptyState, ErrorState, Panel, Skeleton } from "@/components/ui/panel";
 import { actionLabel, formatDateTime, roleLabel } from "@/lib/utils";
 import { userService } from "@/services/users";
-import { HealthTrends } from "./health-trends";
 import { InsightsPanel } from "./insights-panel";
-import { MeasurementsPanel } from "./measurements-panel";
+import { MeasurementsPanel, useOverview } from "./measurements-panel";
 import { CareSummaryPanel, TodayPanel } from "./today-panel";
+import { DashboardTitle, VitalsTable, VitalsTrends } from "./vitals-overview";
 import type { DashboardSummary } from "@/types/api";
+import type { OverviewItem } from "@/types/health";
 
 const FIELD_LABELS: Record<string, string> = {
   date_of_birth: "date of birth",
@@ -53,24 +57,14 @@ export function DashboardView() {
   const isPatient = role === "patient";
   const isCarer = role === "caregiver" || role === "healthcare_professional";
   return (
-    <div className="grid gap-6">
-      <Welcome data={data} />
+    <div className="grid gap-6 lg:gap-8">
+      {isPatient ? <PatientOverview data={data} /> : <Welcome data={data} />}
 
-      {isPatient && <BodyExplorer />}
-
-      {isPatient && <MeasurementsPanel />}
-
-      {isPatient && (
-        <div className="grid gap-6 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-          <HealthTrends />
-          <InsightsPanel />
+      {isCarer && (
+        <div className="grid gap-6 lg:grid-cols-2">
+          <CareSummaryPanel />
         </div>
       )}
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        {isPatient && <TodayPanel />}
-        {isCarer && <CareSummaryPanel />}
-      </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
         <ProfilePanel data={data} />
@@ -78,6 +72,46 @@ export function DashboardView() {
         <SecurityPanel data={data} />
       </div>
     </div>
+  );
+}
+
+/** Patient dashboard top half: hero, vital trends and table, insights, measurement cards, body explorer. */
+function PatientOverview({ data }: { data: DashboardSummary }) {
+  const overview = useOverview();
+  const byType = new Map<string, OverviewItem>((overview.data?.items ?? []).map((i) => [i.metric.type, i]));
+  // The figure on the stage (defaults to the full-body overview); its floating cards and the trends panel follow it.
+  const [part, setPart] = useState<StageSelection>("body");
+  const trendPart = partById(part === "body" ? "heart" : part);
+  return (
+    <>
+      {/* Phones: title, figure, panels. Large screens: the figure fills the left column and stays in view. */}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,0.88fr)_minmax(0,1fr)] lg:gap-x-10 lg:gap-y-7">
+        <DashboardTitle data={data} byType={byType} className="lg:col-start-2 lg:row-start-1" />
+        <div className="lg:col-start-1 lg:row-span-2 lg:row-start-1">
+          <OrganStage
+            selected={part}
+            onSelect={setPart}
+            byType={byType}
+            loading={overview.isLoading}
+            className="sm:h-144 lg:sticky lg:top-24 lg:h-[calc(100dvh-7.5rem)] lg:max-h-208 lg:min-h-140"
+          />
+        </div>
+        <div className="grid min-w-0 content-start gap-6 lg:col-start-2 lg:row-start-2">
+          <VitalsTrends part={trendPart} />
+          <VitalsTable />
+        </div>
+      </div>
+      <p className="text-xs text-muted">
+        Informational only. Not a medical diagnosis. 3D anatomy is an educational visualization and does not represent a personalized
+        medical scan. <AnatomyCredit />
+      </p>
+      {/* Measured values first; model output sits in its own labelled panel beside recent activity. */}
+      <MeasurementsPanel />
+      <div className="grid gap-6 lg:gap-8 xl:grid-cols-3">
+        <TodayPanel />
+        <InsightsPanel />
+      </div>
+    </>
   );
 }
 
@@ -98,7 +132,7 @@ function Welcome({ data }: { data: DashboardSummary }) {
             {status === "live" ? "Live" : "Reconnecting"}
           </span>
         </p>
-        <h1 id="welcome-heading" className="mt-4 text-4xl leading-[1.05] font-light tracking-tight sm:text-5xl xl:text-6xl">
+        <h1 id="welcome-heading" className="mt-4 text-4xl leading-[1.05] font-medium tracking-tight sm:text-5xl xl:text-6xl">
           {greeting(now)},<br />
           {firstName}
         </h1>
@@ -141,7 +175,7 @@ function ProfilePanel({ data }: { data: DashboardSummary }) {
       {showProfile ? (
         <>
           <div className="flex items-baseline gap-3">
-            <span className="font-display text-4xl font-light tracking-tight">{pct}%</span>
+            <span className="font-display text-4xl font-semibold tracking-tight">{pct}%</span>
             <span className="text-sm text-muted">complete</span>
           </div>
           <div className="mt-3 h-1.5 rounded-full bg-surface" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Profile completion">

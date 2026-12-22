@@ -1,0 +1,145 @@
+{
+  "E3 healthmax-backend": {
+    "CRITICAL": [
+      1,
+      0
+    ],
+    "HIGH": [
+      133,
+      0
+    ],
+    "sbom_components": 280
+  },
+  "- healthmax-frontend": {
+    "CRITICAL": [
+      0,
+      0
+    ],
+    "HIGH": [
+      0,
+      0
+    ],
+    "sbom_components": 40
+  },
+  "E10 healthmax-proxy": {
+    "CRITICAL": [
+      0,
+      0
+    ],
+    "HIGH": [
+      1,
+      0
+    ],
+    "sbom_components": 183
+  },
+  "- healthmax-backup-tools": {
+    "CRITICAL": [
+      0,
+      0
+    ],
+    "HIGH": [
+      0,
+      0
+    ],
+    "sbom_components": 18
+  },
+  "E4 pgvector": {
+    "CRITICAL": [
+      4,
+      1
+    ],
+    "HIGH": [
+      140,
+      26
+    ],
+    "sbom_components": 161
+  },
+  "- redis": {
+    "CRITICAL": [
+      0,
+      0
+    ],
+    "HIGH": [
+      0,
+      0
+    ],
+    "sbom_components": 21
+  },
+  "E5 seaweedfs-4.54": {
+    "CRITICAL": [
+      0,
+      0
+    ],
+    "HIGH": [
+      0,
+      0
+    ],
+    "sbom_components": 277
+  },
+  "E11 prometheus": {
+    "CRITICAL": [
+      0,
+      0
+    ],
+    "HIGH": [
+      4,
+      4
+    ],
+    "sbom_components": 443
+  },
+  "E11 alertmanager": {
+    "CRITICAL": [
+      0,
+      0
+    ],
+    "HIGH": [
+      4,
+      4
+    ],
+    "sbom_components": 236
+  },
+  "E11 node-exporter": {
+    "CRITICAL": [
+      0,
+      0
+    ],
+    "HIGH": [
+      17,
+      17
+    ],
+    "sbom_components": 49
+  },
+  "E13 grafana-13.2.6": {
+    "CRITICAL": [
+      0,
+      0
+    ],
+    "HIGH": [
+      33,
+      33
+    ],
+    "sbom_components": 1784
+  },
+  "E13 grafana-13.3.1 (candidate)": {
+    "CRITICAL": [
+      0,
+      0
+    ],
+    "HIGH": [
+      35,
+      35
+    ],
+    "sbom_components": 1912
+  },
+  "- cosign-3.1.4 (tool)": {
+    "CRITICAL": [
+      0,
+      0
+    ],
+    "HIGH": [
+      6,
+      6
+    ],
+    "sbom_components": 263
+  }
+}

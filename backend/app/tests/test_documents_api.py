@@ -237,6 +237,33 @@ def test_llm_failure_falls_back_to_quotes(api: Api, client: TestClient) -> None:
     assert "did not respond" in ans["notice"]
 
 
+def test_repeated_llm_failures_open_the_circuit(api: Api, client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Phase 9 (A-14): after N failures the LLM is not called until the cool-down; answers stay quote-only."""
+    from app.core import metrics
+    from app.core.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "agent_circuit_failures", 2)
+    monkeypatch.setattr(get_settings(), "agent_circuit_cooldown_seconds", 3600)
+    h, _ = _auth(api, "p@example.org")
+    _upload(client, h)
+    calls: list[str] = []
+
+    def boom(p: str) -> str:
+        calls.append(p)
+        raise ConnectionError("model server unreachable")
+
+    llm_mod.set_fake_responder(boom)
+    opened_before = metrics.circuit_open.value(component="rag_llm")
+    for _ in range(2):
+        assert _ask(client, h)["mode"] == "extractive"
+    assert len(calls) == 2
+    ans = _ask(client, h)  # circuit open: no model call, immediate quote-only answer
+    assert len(calls) == 2
+    assert ans["mode"] == "extractive" and ans["facts"]
+    assert "temporarily unavailable" in ans["notice"]
+    assert metrics.circuit_open.value(component="rag_llm") == opened_before + 1
+
+
 def test_external_provider_not_approved_means_quotes_only(
     api: Api, client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:

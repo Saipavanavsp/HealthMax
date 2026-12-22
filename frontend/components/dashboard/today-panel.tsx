@@ -1,16 +1,18 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, ArrowUpRight, Bell, ClipboardList, Info, ShieldCheck } from "lucide-react";
+import { AlertTriangle, ArrowUpRight, Bell, Bot, ClipboardList, FileText, Info, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { RUN_STATUS, runTitle } from "@/components/agents/labels";
 import { relativeTime } from "@/components/care/care-view";
 import { useLive } from "@/components/providers/live-provider";
 import { Button } from "@/components/ui/button";
 import { Badge, EmptyState, Panel, Skeleton } from "@/components/ui/panel";
 import { cn } from "@/lib/utils";
 import { agentService } from "@/services/agents";
+import { documentService } from "@/services/documents";
 import { notificationService } from "@/services/notifications";
 
 interface TimelineEntry {
@@ -18,7 +20,9 @@ interface TimelineEntry {
   at: string;
   title: string;
   href?: string | null;
-  kind: "urgent" | "attention" | "info" | "report";
+  kind: "urgent" | "attention" | "info" | "report" | "workflow" | "document";
+  /** Extra words after the kind, e.g. a workflow's status. */
+  note?: string;
 }
 
 const KIND_ICON = {
@@ -26,6 +30,8 @@ const KIND_ICON = {
   attention: { Icon: Bell, cls: "bg-warn/10 text-warn", label: "Alert" },
   info: { Icon: Info, cls: "bg-surface text-muted", label: "Notice" },
   report: { Icon: ClipboardList, cls: "bg-surface text-fg", label: "Report" },
+  workflow: { Icon: Bot, cls: "bg-surface text-fg", label: "Assistant request" },
+  document: { Icon: FileText, cls: "bg-surface text-fg", label: "Document" },
 } as const;
 
 /** Vertical list of recent events, newest first; every entry names its kind in text, not only by colour. */
@@ -47,7 +53,7 @@ export function ActivityTimeline({ entries }: { entries: TimelineEntry[] }) {
                 <span className="font-medium">{e.title}</span>
               )}
               <span className="block text-xs text-muted">
-                {label} · {relativeTime(e.at)}
+                {label}{e.note ? `, ${e.note.toLowerCase()}` : ""} · {relativeTime(e.at)}
               </span>
             </span>
           </li>
@@ -65,6 +71,8 @@ export function TodayPanel() {
   const alerts = useQuery({ queryKey: ["notifications", "today"], queryFn: () => notificationService.list({ unreadOnly: true, pageSize: 4 }) });
   const approvals = useQuery({ queryKey: ["agent-approvals"], queryFn: agentService.pendingApprovals });
   const reports = useQuery({ queryKey: ["agent-reports", "dashboard"], queryFn: () => agentService.reports(null) });
+  const runs = useQuery({ queryKey: ["agent-runs", "dashboard"], queryFn: () => agentService.runs({ pageSize: 3 }) });
+  const documents = useQuery({ queryKey: ["documents", "dashboard"], queryFn: () => documentService.list({ scope: "patient" }) });
 
   const entries: TimelineEntry[] = [
     ...(alerts.data?.items ?? []).map((n) => ({
@@ -81,13 +89,30 @@ export function TodayPanel() {
       href: `/reports?report=${r.id}`,
       kind: "report" as const,
     })),
-  ].sort((a, b) => b.at.localeCompare(a.at));
+    ...(runs.data?.items ?? []).map((r) => ({
+      key: `w-${r.id}`,
+      at: r.created_at,
+      title: runTitle(r),
+      href: `/agents/runs/${r.id}`,
+      kind: "workflow" as const,
+      note: RUN_STATUS[r.status].label,
+    })),
+    ...(documents.data?.items ?? []).slice(0, 3).map((d) => ({
+      key: `d-${d.id}`,
+      at: d.created_at,
+      title: d.title,
+      href: "/documents",
+      kind: "document" as const,
+    })),
+  ]
+    .sort((a, b) => b.at.localeCompare(a.at))
+    .slice(0, 8);
 
   return (
     <Panel
       title="Today"
       description={status === "live" ? "Updates live as readings and notifications arrive." : "Live updates are reconnecting."}
-      className="lg:col-span-2"
+      className="xl:col-span-2"
       actions={<Badge tone={status === "live" ? "ok" : "neutral"}>{status === "live" ? "Live" : "Offline"}</Badge>}
     >
       <div className="grid gap-8 lg:grid-cols-[1.4fr_1fr]">
@@ -105,7 +130,7 @@ export function TodayPanel() {
               )}
             </>
           ) : (
-            <EmptyState title="Nothing new">New alerts and generated reports appear here.</EmptyState>
+            <EmptyState title="Nothing new">New alerts, reports, assistant requests and uploaded documents appear here.</EmptyState>
           )}
         </section>
         <div className="grid content-start gap-6">

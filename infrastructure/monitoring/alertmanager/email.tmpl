@@ -1,0 +1,19 @@
+{{/* HealthMax alert e-mail (Phase 9). Operational content only: alert name, severity, component, the rule's
+     summary/description/runbook text and times. No label values from requests, no patient or health data
+     (the metrics carry none), no links that embed identifiers. */}}
+{{ define "healthmax.subject" }}[HealthMax {{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}] {{ .CommonLabels.alertname }}{{ with .CommonLabels.component }} ({{ . }}){{ end }}{{ end }}
+
+{{ define "healthmax.text" }}HealthMax operations alert — {{ .Status }}
+{{ range .Alerts }}
+Alert:       {{ .Labels.alertname }}
+Severity:    {{ .Labels.severity }}
+Component:   {{ .Labels.component }}
+Status:      {{ .Status }}
+Started:     {{ .StartsAt.UTC.Format "2006-01-02 15:04:05 UTC" }}{{ if eq .Status "resolved" }}
+Resolved:    {{ .EndsAt.UTC.Format "2006-01-02 15:04:05 UTC" }}{{ end }}
+Summary:     {{ .Annotations.summary }}
+Details:     {{ .Annotations.description }}
+Runbook:     {{ .Annotations.runbook }}
+{{ end }}
+This message contains operational information only. Do not reply with logs or data that identify patients.
+{{ end }}

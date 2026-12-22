@@ -50,6 +50,34 @@ def _postgres_conninfo(url: str) -> str:
     return url.replace("postgresql+psycopg://", "postgresql://", 1)
 
 
+def _checkpoint_schema_current(pool: Any, migrations: int) -> bool:
+    """True when the LangGraph checkpoint tables exist at the latest migration (read-only check)."""
+    with pool.connection() as conn:
+        exists = conn.execute("SELECT to_regclass('checkpoint_migrations') IS NOT NULL AS ok").fetchone()
+        if not exists or not exists["ok"]:
+            return False
+        row = conn.execute("SELECT max(v) AS v FROM checkpoint_migrations").fetchone()
+        return row is not None and row["v"] is not None and int(row["v"]) >= migrations - 1
+
+
+def prepare_schema() -> None:
+    """Create or migrate the checkpoint tables (run by the migration step as the schema owner)."""
+    s = get_settings()
+    if not s.database_url.startswith("postgresql"):
+        return
+    from langgraph.checkpoint.postgres import PostgresSaver
+    from psycopg import connect
+    from psycopg.rows import dict_row
+
+    with connect(_postgres_conninfo(s.database_url), autocommit=True, row_factory=dict_row) as conn:
+        PostgresSaver(conn).setup()  # type: ignore[arg-type]
+
+
+def close() -> None:
+    """Close the checkpoint connection pool (graceful shutdown). The compiled graph is dropped with its saver."""
+    reset()
+
+
 def checkpointer() -> BaseCheckpointSaver[Any]:
     global _saver, _pool
     with _lock:
@@ -68,14 +96,29 @@ def checkpointer() -> BaseCheckpointSaver[Any]:
                 conninfo=_postgres_conninfo(s.database_url),
                 min_size=1,
                 max_size=8,
-                kwargs={"autocommit": True, "prepare_threshold": 0, "row_factory": dict_row},
+                kwargs={
+                    "autocommit": True,
+                    "prepare_threshold": 0,
+                    "row_factory": dict_row,
+                    "connect_timeout": s.db_connect_timeout_seconds,
+                },
                 # Validate on checkout: after a PostgreSQL restart a pooled connection is dead, and the next workflow
                 # failed with AdminShutdown (Phase 7 recovery finding P7-20).
                 check=ConnectionPool.check_connection,
                 open=True,
             )
             saver = PostgresSaver(_pool)  # type: ignore[arg-type]
-            saver.setup()  # idempotent: creates/migrates the checkpoint tables
+            # setup() always issues CREATE TABLE IF NOT EXISTS, which a least-privilege runtime role may not run.
+            # The migration step (python -m app.cli prepare-runtime, as the schema owner) creates the tables; at
+            # runtime setup() runs only when they are missing or behind.
+            if not _checkpoint_schema_current(_pool, len(saver.MIGRATIONS)):
+                try:
+                    saver.setup()
+                except Exception as exc:
+                    raise RuntimeError(
+                        "Agent checkpoint tables are missing or out of date and this database role cannot create them. "
+                        "Run `python -m app.cli prepare-runtime` as the schema owner (the migration role)."
+                    ) from exc
             _saver = saver
             log.info("agents.checkpointer", kind="postgres")
         else:

@@ -11,7 +11,7 @@ from app.models.agents import (
     AgentToolExecution,
 )
 from app.models.audit import AuditLog
-from app.models.auth import RefreshToken
+from app.models.auth import AccountToken, AccountTokenPurpose, RefreshToken
 from app.models.documents import (
     ChunkEmbedding,
     Document,
@@ -51,6 +51,8 @@ from app.models.user import (
 )
 
 __all__ = [
+    "AccountToken",
+    "AccountTokenPurpose",
     "ActivityPrediction",
     "AgentApproval",
     "AgentEvaluationResult",

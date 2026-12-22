@@ -123,6 +123,17 @@ Migration `0007` renames `agent_steps` to `agent_run_events`, moves tool rows to
 Account erasure deletes notifications to and about the user and their preferences. Read notifications older than
 90 days are deleted at startup.
 
+## Migrations `0009`-`0011` (accounts and replicas)
+
+| Migration | Change |
+| --- | --- |
+| `0009` | `users.email_verified_at`; table `account_tokens` (`user_id`, `purpose`, `token_hash` unique, `email_hash`, `created_at`, `expires_at`, `used_at`); existing accounts marked verified |
+| `0010` | `lease_owner`, `lease_expires_at` on `agent_runs` and `documents` (work leases) |
+| `0011` | `account_tokens.purpose` gains `change_email` (CHECK constraint replaced); nullable `account_tokens.new_email` (pending address, cleared once used or superseded) |
+
+All three only add nullable columns, a table or an allowed value, so the previous release runs on the new schema.
+Account erasure deletes the user's `account_tokens`. Head: `0011`.
+
 ## Migration workflow
 
 ```bash

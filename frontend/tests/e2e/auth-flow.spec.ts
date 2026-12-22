@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { signInSlot } from "./sign-in-budget";
 
 const password = "Correct-Horse-42";
 
@@ -15,6 +16,7 @@ test("register, edit profile, sign out, sign back in", async ({ page }) => {
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByLabel("Confirm password").fill(password);
   await page.getByRole("checkbox").check();
+  await signInSlot();
   await page.getByRole("button", { name: "Create account" }).click();
 
   await expect(page).toHaveURL(/\/dashboard$/);
@@ -44,12 +46,14 @@ test("register, edit profile, sign out, sign back in", async ({ page }) => {
 
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill("Wrong-password-1");
+  await signInSlot();
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("form", { name: "Sign in" }).getByRole("alert")).toHaveText(
     "Invalid email or password.",
   );
 
   await page.getByLabel("Password").fill(password);
+  await signInSlot();
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 });

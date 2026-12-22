@@ -136,5 +136,26 @@ def get_chat_model(model: str | None = None) -> BaseChatModel | None:
     return _build(resolve_model(model))
 
 
+def ping(timeout: float = 2.0) -> str:
+    """Reachability of the configured local LLM for metrics and alerts (Phase 9): "ok", "disabled", "external"
+    (cloud providers are not probed; that would send traffic off the deployment) or "error: <type>". Not part of
+    readiness: when the LLM is down the API stays up and answers degrade to quotes (see rag_service)."""
+    s = get_settings()
+    if s.llm_provider in ("none", "fake"):
+        return "disabled"
+    if s.llm_provider != "ollama":
+        return "external"
+    import json
+    import urllib.request
+
+    try:
+        url = (s.llm_base_url or "http://localhost:11434").rstrip("/") + "/api/tags"
+        with urllib.request.urlopen(url, timeout=timeout) as r:  # noqa: S310 - configured local endpoint
+            names = {m.get("name") for m in json.loads(r.read()).get("models", [])}
+        return "ok" if s.llm_model in names else "error: ModelNotPulled"
+    except Exception as exc:  # noqa: BLE001 - reported as a status
+        return f"error: {type(exc).__name__}"
+
+
 def reset() -> None:
     _build.cache_clear()

@@ -4,14 +4,15 @@ import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-medium pressable disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       variant: {
         primary: "bg-brand text-brand-fg hover:opacity-85",
         secondary: "bg-bg text-fg border border-line hover:bg-surface",
         ghost: "text-fg hover:bg-surface",
-        danger: "bg-danger text-white hover:opacity-90",
+        // Dark theme's --danger is a light red, so the label switches to near-black there (white would be 2.7:1).
+        danger: "bg-danger text-white hover:opacity-90 dark:text-brand-fg",
         link: "text-trace underline-offset-4 hover:underline px-0",
       },
       size: {

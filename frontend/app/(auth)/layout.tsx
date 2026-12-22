@@ -10,7 +10,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             <path d="M0 70 H150 L170 40 L192 100 L214 20 L236 84 L252 70 H480" fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
             <path d="M0 70 H480" stroke="var(--line)" strokeWidth="1" />
           </svg>
-          <blockquote className="max-w-md font-display text-4xl leading-tight font-light tracking-tight">
+          <blockquote className="max-w-md font-display text-4xl leading-tight font-medium tracking-tight">
             Your data, your care team, your decision.
           </blockquote>
           <p className="mt-4 max-w-md text-muted">Every view of a patient record is permissioned and logged.</p>

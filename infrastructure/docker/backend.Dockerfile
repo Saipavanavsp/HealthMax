@@ -7,15 +7,17 @@ ARG PYTHON_IMAGE=python:3.11-slim@sha256:07d4824036af339fa1b6ef769cc99d9c10a1417
 FROM ${PYTHON_IMAGE} AS builder
 ENV PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 WORKDIR /build
-COPY backend/requirements.txt backend/requirements.lock ./
+COPY backend/build-tools.lock backend/requirements.lock ./
 COPY ml/pyproject.toml ./ml/pyproject.toml
 COPY ml/healthmax_ml ./ml/healthmax_ml
 # Inference-only ML dependencies (numpy, scikit-learn, onnxruntime) - no PyTorch in the API image.
-# requirements.lock pins every transitive package to the versions the test suite verified.
+# E8: every package comes from the hash-pinned requirements.lock (exact versions the test suite verified; pip refuses
+# any file whose SHA-256 differs). The local ml package is built with the pinned setuptools and adds no dependencies.
 RUN python -m venv /opt/venv \
- && /opt/venv/bin/pip install "pip==26.3" "setuptools==84.2.1" \
- && /opt/venv/bin/pip install -r requirements.txt -c requirements.lock \
- && /opt/venv/bin/pip install ./ml -c requirements.lock
+ && /opt/venv/bin/pip install --require-hashes -r build-tools.lock \
+ && /opt/venv/bin/pip install --require-hashes --no-deps -r requirements.lock \
+ && /opt/venv/bin/pip install --no-deps --no-build-isolation ./ml \
+ && /opt/venv/bin/pip check
 # Bake the embedding and re-ranking models into the image so the API never downloads (or calls out) at runtime.
 ARG EMBEDDING_MODEL=BAAI/bge-small-en-v1.5
 ARG RERANK_MODEL=Xenova/ms-marco-MiniLM-L-6-v2
@@ -30,10 +32,13 @@ WORKDIR /app
 # Tesseract OCR (English) for scanned pages.
 RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng \
  && rm -rf /var/lib/apt/lists/*
-COPY backend/requirements.txt backend/requirements-dev.txt backend/requirements-dev.lock ./
+COPY backend/build-tools.lock backend/requirements-dev.lock ./
 COPY ml/pyproject.toml /ml/pyproject.toml
 COPY ml/healthmax_ml /ml/healthmax_ml
-RUN pip install "pip==26.3" "setuptools==84.2.1" && pip install -r requirements-dev.txt -c requirements-dev.lock
+RUN pip install --require-hashes -r build-tools.lock \
+ && pip install --require-hashes --no-deps -r requirements-dev.lock \
+ && pip install --no-deps --no-build-isolation -e /ml \
+ && pip check
 ENV ML_MODEL_DIR=/ml/models/artifacts OMP_NUM_THREADS=4
 CMD ["pytest"]
 

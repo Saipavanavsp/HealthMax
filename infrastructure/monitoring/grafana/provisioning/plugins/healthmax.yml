@@ -1,0 +1,3 @@
+apiVersion: 1
+# No app plugins are provisioned (Phase 9). Plugin downloads are disabled (GF_PLUGINS_PREINSTALL_DISABLED).
+apps: []

@@ -1,0 +1,46 @@
+name: Deploy to production
+
+# Manual only. Gates, in order:
+#   1. the commit is on main and CI passed for it;
+#   2. the SAME commit has a successful staging deployment;
+#   3. the "production" environment's required reviewers approve (configure in Settings -> Environments);
+#   4. a backup is taken on the host before migrations run.
+# Production readiness is NOT implied by passing these gates (docs/phase9-production-readiness-report.md).
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "Full commit SHA already deployed and verified on staging"
+        required: true
+        type: string
+      confirm:
+        description: "Type 'deploy to production'"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  confirm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Typed confirmation
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+        run: '[[ "$CONFIRM" == "deploy to production" ]] || { echo "confirmation text did not match"; exit 1; }'
+
+  deploy:
+    needs: confirm
+    uses: ./.github/workflows/deploy-reusable.yml
+    permissions:
+      contents: read
+      actions: read
+      deployments: read
+      packages: write
+      id-token: write # keyless image signing in the build job (Phase 9.2)
+    with:
+      environment: production
+      sha: ${{ inputs.sha }}
+    secrets: inherit

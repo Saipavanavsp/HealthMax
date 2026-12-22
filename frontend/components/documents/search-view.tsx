@@ -69,7 +69,7 @@ export function SearchView() {
           ) : (
             <ol className="grid gap-3">
               {res.results.map((r) => (
-                <li key={r.source_id} className="rounded-md border border-line p-3">
+                <li key={r.source_id} className="rounded-xl border border-line p-3">
                   <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
                     <Link href={r.viewer_url} className="text-trace hover:underline">{r.document_title}, page {r.page}</Link>
                     {r.section_heading && <span className="font-normal text-muted">{r.section_heading}</span>}

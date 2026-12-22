@@ -10,22 +10,36 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
-from fastapi import APIRouter, Depends, Request, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response, status
 from fastapi.responses import JSONResponse
 
 from app.api.deps import Ctx, CurrentUser, DbSession
+from app.core import mailer
 from app.core.config import get_settings
 from app.core.exceptions import AuthenticationError, error_response
-from app.core.rate_limit import rate_limit
-from app.schemas.auth import LoginRequest, RegisterRequest, SessionRead, TokenResponse
+from app.core.rate_limit import allow_quietly, rate_limit
+from app.schemas.auth import (
+    EmailChangeRequest,
+    EmailRequest,
+    LoginRequest,
+    PasswordResetConfirm,
+    RegisterRequest,
+    SessionRead,
+    TokenConfirm,
+    TokenResponse,
+)
 from app.schemas.common import ErrorResponse, Message
 from app.schemas.user import UserRead
-from app.services import auth_service
+from app.services import account_service, auth_service
 from app.services.auth_service import IssuedTokens
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
-_errors: dict[int | str, dict[str, Any]] = {401: {"model": ErrorResponse}, 429: {"model": ErrorResponse}}
+_errors: dict[int | str, dict[str, Any]] = {
+    401: {"model": ErrorResponse},
+    403: {"model": ErrorResponse},  # email_not_verified (REQUIRE_EMAIL_VERIFICATION)
+    429: {"model": ErrorResponse},
+}
 
 
 def _cookie_path() -> str:
@@ -69,9 +83,138 @@ def _refresh_cookie(request: Request) -> str | None:
     dependencies=[Depends(rate_limit("auth:register"))],
     responses={409: {"model": ErrorResponse}, 429: {"model": ErrorResponse}},
 )
-def register(data: RegisterRequest, db: DbSession, ctx: Ctx) -> UserRead:
-    """Create a patient, caregiver or healthcare-professional account."""
-    return UserRead.model_validate(auth_service.register_user(db, data, ctx))
+def register(data: RegisterRequest, background: BackgroundTasks, db: DbSession, ctx: Ctx) -> UserRead:
+    """Create a patient, caregiver or healthcare-professional account. When e-mail is configured, a confirmation
+    link is sent; with REQUIRE_EMAIL_VERIFICATION the account cannot sign in until it is confirmed."""
+    user = auth_service.register_user(db, data, ctx)
+    if get_settings().mail_backend != "none":
+        mail = account_service.issue_verification(db, user)
+        db.commit()
+        background.add_task(mailer.send_quietly, mail, "verify_email")
+    return UserRead.model_validate(user)
+
+
+EMAILS_PER_ADDRESS = 3  # per purpose, per RATE_LIMIT_EMAIL_WINDOW_SECONDS
+_ACCEPTED = (
+    "If an account can use this address, we have sent it a link. Check your inbox (and spam folder); "
+    "the link expires and works once."
+)
+
+
+def _email_request(purpose: str, data: EmailRequest, background: BackgroundTasks, db: DbSession, ctx: Ctx) -> Message:
+    """Identical answer (and timing independent of the mail provider) for every address."""
+    s = get_settings()
+    addr = account_service.email_hash(str(data.email))
+    # Per target address as well, so one inbox cannot be flooded from many IPs. Over the limit the request is
+    # dropped silently: the answer stays identical, and the count is per address whether or not an account exists.
+    if allow_quietly(f"email:{purpose}:{addr}", EMAILS_PER_ADDRESS, s.rate_limit_email_window_seconds):
+        if purpose == "verify_email":
+            mail = account_service.request_email_verification(db, str(data.email), ctx)
+        else:
+            mail = account_service.request_password_reset(db, str(data.email), ctx)
+        if mail is not None:
+            background.add_task(mailer.send_quietly, mail, purpose)
+    return Message(message=_ACCEPTED)
+
+
+def _email_limit(request: Request) -> None:
+    """Per client IP (429 with Retry-After). Read at request time so the limit follows the settings."""
+    s = get_settings()
+    rate_limit("auth:email", s.rate_limit_email_requests, s.rate_limit_email_window_seconds)(request)
+
+
+@router.post(
+    "/verify-email/request",
+    response_model=Message,
+    status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[Depends(_email_limit)],
+    responses={429: {"model": ErrorResponse}},
+)
+def request_email_verification(data: EmailRequest, background: BackgroundTasks, db: DbSession, ctx: Ctx) -> Message:
+    """Send a new confirmation link. Same answer whether or not the address has an unconfirmed account."""
+    return _email_request("verify_email", data, background, db, ctx)
+
+
+@router.post(
+    "/verify-email/confirm",
+    response_model=Message,
+    dependencies=[Depends(rate_limit("auth:token"))],
+    responses={400: {"model": ErrorResponse}, 429: {"model": ErrorResponse}},
+)
+def confirm_email(data: TokenConfirm, db: DbSession, ctx: Ctx) -> Message:
+    account_service.confirm_email(db, data.token, ctx)
+    return Message(message="E-mail address confirmed. You can sign in.")
+
+
+@router.post(
+    "/password-reset/request",
+    response_model=Message,
+    status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[Depends(_email_limit)],
+    responses={429: {"model": ErrorResponse}},
+)
+def request_password_reset(data: EmailRequest, background: BackgroundTasks, db: DbSession, ctx: Ctx) -> Message:
+    """Send a password-reset link. Same answer whether or not an account exists."""
+    return _email_request("reset_password", data, background, db, ctx)
+
+
+@router.post(
+    "/password-reset/confirm",
+    response_model=Message,
+    dependencies=[Depends(rate_limit("auth:token"))],
+    responses={400: {"model": ErrorResponse}, 422: {"model": ErrorResponse}, 429: {"model": ErrorResponse}},
+)
+def confirm_password_reset(data: PasswordResetConfirm, db: DbSession, ctx: Ctx) -> Message:
+    """Set a new password with a reset link. Signs out every session of the account."""
+    account_service.reset_password(db, data.token, data.new_password, ctx)
+    return Message(message="Password changed. Every device was signed out; sign in with the new password.")
+
+
+EMAIL_CHANGE_ACCEPTED = (
+    "If the new address can be used, we have sent a confirmation link to it. Your address changes only when you "
+    "open that link; it expires and works once."
+)
+
+
+@router.post(
+    "/email-change/request",
+    response_model=Message,
+    status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[Depends(_email_limit)],
+    responses={400: {"model": ErrorResponse}, 409: {"model": ErrorResponse}, 429: {"model": ErrorResponse}},
+)
+def request_email_change(
+    data: EmailChangeRequest, background: BackgroundTasks, user: CurrentUser, db: DbSession, ctx: Ctx
+) -> Message:
+    """Send a confirmation link to a new address (signed in, current password required). Same answer whether or
+    not another account already uses the new address."""
+    s = get_settings()
+    # Per account and per target address as well; over the limit the request is dropped with the same answer.
+    if allow_quietly(
+        f"email:change_email:{user.id}", EMAILS_PER_ADDRESS, s.rate_limit_email_window_seconds
+    ) and allow_quietly(
+        f"email:change_email:{account_service.email_hash(str(data.new_email))}",
+        EMAILS_PER_ADDRESS,
+        s.rate_limit_email_window_seconds,
+    ):
+        mail = account_service.request_email_change(db, user, str(data.new_email), data.current_password, ctx)
+        if mail is not None:
+            background.add_task(mailer.send_quietly, mail, "change_email")
+    return Message(message=EMAIL_CHANGE_ACCEPTED)
+
+
+@router.post(
+    "/email-change/confirm",
+    response_model=Message,
+    dependencies=[Depends(rate_limit("auth:token"))],
+    responses={400: {"model": ErrorResponse}, 429: {"model": ErrorResponse}},
+)
+def confirm_email_change(data: TokenConfirm, background: BackgroundTasks, db: DbSession, ctx: Ctx) -> Message:
+    """Apply an e-mail change with the link sent to the new address. Signs out every session of the account and
+    notifies the previous address."""
+    notice = account_service.confirm_email_change(db, data.token, ctx)
+    background.add_task(mailer.send_quietly, notice, "email_changed_notice")
+    return Message(message="E-mail address changed. Every device was signed out; sign in with the new address.")
 
 
 @router.post(

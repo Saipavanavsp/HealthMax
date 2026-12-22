@@ -63,6 +63,14 @@ class LocalStorage:
     def presigned_url(self, key: str, filename: str) -> str | None:
         return None  # served through the authenticated API instead
 
+    def ping(self) -> None:
+        """Readiness: the storage directory exists (created on first use, as put() does) and is writable."""
+        import os
+
+        self.root.mkdir(parents=True, exist_ok=True)
+        if not os.access(self.root, os.W_OK):
+            raise StorageError("Storage directory is missing or not writable")
+
 
 class S3Storage:
     def __init__(self) -> None:
@@ -86,18 +94,90 @@ class S3Storage:
             ),
         }
         self.client = boto3.client("s3", endpoint_url=s.s3_endpoint_url, **creds)  # type: ignore[call-overload]
+        # Health probes fail fast (Phase 9: with the store stopped, readiness took >5 s with the upload settings).
+        probe = {
+            **creds,
+            "config": Config(
+                signature_version="s3v4",
+                s3={"addressing_style": "path"},
+                connect_timeout=1,
+                read_timeout=2,
+                retries={"max_attempts": 1, "mode": "standard"},
+            ),
+        }
+        self.probe_client = boto3.client("s3", endpoint_url=s.s3_endpoint_url, **probe)  # type: ignore[call-overload]
         # Presigned URLs must name an endpoint the browser can reach (signatures cover the host).
         self.presign_client = boto3.client(  # type: ignore[call-overload]
             "s3", endpoint_url=s.s3_public_endpoint_url or s.s3_endpoint_url, **creds
         )
 
     def ensure_bucket(self) -> None:
+        """The bucket must exist. Since Phase 9 it is created by the one-shot storage-init job with the admin identity;
+        the application identity may only use objects in this bucket, so creating it here is a legacy fallback that
+        fails with AccessDenied under the least-privilege identity."""
         from botocore.exceptions import ClientError
 
         try:
             self.client.head_bucket(Bucket=self.bucket)
-        except ClientError:
+            return
+        except ClientError as exc:
+            if exc.response.get("Error", {}).get("Code") not in ("404", "NoSuchBucket", "NotFound"):
+                raise  # e.g. 403: wrong credentials are not a missing bucket
+        try:
             self.client.create_bucket(Bucket=self.bucket)
+        except ClientError as create_exc:
+            raise StorageError(
+                "The document bucket does not exist and this identity may not create it. Run the storage-init job "
+                "(python -m app.cli prepare-storage with the admin identity)."
+            ) from create_exc
+
+    # None = never checked. (Phase 9.3: a 0.0 default skipped the check for the first 10 minutes after the HOST
+    # booted, because time.monotonic() counts from boot - exactly the start-up window an open store must be caught in.)
+    _auth_checked_at: float | None = None
+    _AUTH_RECHECK_S = 600.0
+
+    def _assert_auth_enforced(self) -> None:
+        """Fail closed if the store accepts invalid credentials (an open object store would expose every document).
+        Checked at most every 10 minutes: one HEAD request with deliberately wrong keys must be refused."""
+        import time
+
+        import boto3
+        from botocore.config import Config
+        from botocore.exceptions import ClientError
+
+        now = time.monotonic()
+        if self._auth_checked_at is not None and now - self._auth_checked_at < self._AUTH_RECHECK_S:
+            return
+        s = get_settings()
+        bogus = boto3.client(  # type: ignore[call-overload]
+            "s3",
+            endpoint_url=s.s3_endpoint_url,
+            region_name=s.s3_region,
+            aws_access_key_id="healthmax-auth-probe-invalid",
+            aws_secret_access_key="healthmax-auth-probe-invalid-secret",  # noqa: S106 - deliberately invalid probe key
+            config=Config(
+                signature_version="s3v4",
+                s3={"addressing_style": "path"},
+                connect_timeout=1,
+                read_timeout=2,
+                retries={"max_attempts": 1, "mode": "standard"},
+            ),
+        )
+        try:
+            bogus.head_bucket(Bucket=self.bucket)
+        except ClientError as exc:
+            status = exc.response.get("ResponseMetadata", {}).get("HTTPStatusCode")
+            if status in (401, 403):
+                self._auth_checked_at = now
+                return
+            raise StorageError(f"Unexpected object-store response to invalid credentials ({status})") from exc
+        raise StorageError("The object store accepts invalid credentials (authentication is not enforced)")
+
+    def ping(self) -> None:
+        """Readiness: the bucket is reachable with these credentials (a HEAD request, no object access), and the store
+        rejects invalid credentials."""
+        self.probe_client.head_bucket(Bucket=self.bucket)
+        self._assert_auth_enforced()
 
     def put(self, key: str, data: bytes, content_type: str) -> None:
         if self.sse:

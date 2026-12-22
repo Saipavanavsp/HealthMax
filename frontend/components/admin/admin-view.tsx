@@ -42,7 +42,7 @@ function StatsRow() {
     ["Audit events, last 24 h", data.audit_events_last_24h],
   ];
   return (
-    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-3 lg:grid-cols-6">
+    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-3 lg:grid-cols-6">
       {stats.map(([label, value]) => (
         <div key={label} className="bg-bg px-4 py-3">
           <dt className="text-xs text-muted">{label}</dt>

@@ -21,7 +21,7 @@ export function ApprovalPanel({ runId, approval, onDone }: { runId: string; appr
   const err = approve.error ?? reject.error;
   const you = user?.id === approval.approver_user_id;
   return (
-    <section aria-labelledby={`approval-${runId}`} className="rounded-lg border border-warn/50 bg-warn/5 px-5 py-4">
+    <section aria-labelledby={`approval-${runId}`} className="rounded-2xl border border-warn/50 bg-warn/5 px-5 py-4">
       <h2 id={`approval-${runId}`} className="flex items-center gap-2 text-base font-semibold">
         <ShieldCheck className="size-4 text-warn" aria-hidden /> Approval needed: {ACTION_LABEL[approval.action] ?? approval.action}
       </h2>

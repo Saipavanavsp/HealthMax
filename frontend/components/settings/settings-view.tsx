@@ -4,6 +4,7 @@ import { NotificationPreferencesPanel } from "@/components/notifications/notific
 import { PageHeader } from "@/components/page-header";
 import { useAuth } from "@/components/providers/auth-provider";
 import { CareTeamPanel } from "./care-team-panel";
+import { EmailForm } from "./email-form";
 import { PasswordForm } from "./password-form";
 import { PrivacyPanel } from "./privacy-panel";
 import { ProfileForm } from "./profile-form";
@@ -20,6 +21,7 @@ export function SettingsView() {
         {user.role !== "admin" && <CareTeamPanel user={user} />}
         <div id="notifications" className="scroll-mt-20"><NotificationPreferencesPanel /></div>
         <SessionsPanel />
+        <EmailForm currentEmail={user.email} />
         <PasswordForm />
         <PrivacyPanel />
       </div>

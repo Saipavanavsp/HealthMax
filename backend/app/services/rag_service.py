@@ -22,6 +22,8 @@ from sqlalchemy import and_, func, select
 from sqlalchemy.orm import Session
 from sqlalchemy.sql.elements import ColumnElement
 
+from app.agents.tools import circuit
+from app.core import metrics
 from app.core.config import get_settings
 from app.core.exceptions import AppError, NotFoundError, PermissionDeniedError
 from app.core.logging import get_logger
@@ -65,6 +67,7 @@ from app.services.document_service import get_visible, visibility_filter
 from app.services.measurement_service import resolve_patient
 
 log = get_logger(__name__)
+_LLM_CIRCUIT = "rag_llm"  # shares the agent tools' breaker settings (AGENT_CIRCUIT_FAILURES / _COOLDOWN_SECONDS)
 
 INSUFFICIENT_MESSAGE = "The uploaded documents do not contain enough information to answer this question reliably."
 NOTICE = (
@@ -281,9 +284,18 @@ def query(db: Session, actor: User, req: RagQueryRequest, ctx: RequestContext) -
     model_used: ModelUsed | None = None
     usage: dict[str, int] | None = None
     if passages:
-        if _llm_allowed(actor, notes, req.model):
+        llm_allowed = _llm_allowed(actor, notes, req.model)  # adds explanatory notes; call once
+        if llm_allowed and not circuit.allow(_LLM_CIRCUIT):
+            # Phase 9 (A-14): after repeated LLM failures, answer from quotes at once instead of every request
+            # waiting for the model's timeout. One trial call is let through after the cool-down.
+            metrics.llm_failures.inc(component="rag", reason="circuit_open")
+            notes.append("The AI model is temporarily unavailable, so matching passages are quoted instead.")
+            grounded = extractive(req.question, passages)
+            mode = "extractive"
+        elif llm_allowed:
             info = llm_mod.provider_info(req.model)
             chat = llm_mod.get_chat_model(req.model)
+            llm_started = time.perf_counter()
             try:
                 if chat is None or info is None:  # _llm_allowed guarantees both; handled by the fallback below
                     raise RuntimeError("LLM provider unavailable")
@@ -293,6 +305,8 @@ def query(db: Session, actor: User, req: RagQueryRequest, ctx: RequestContext) -
                         HumanMessage(build_user_prompt(req.question, passages, req.task, turn.history)),
                     ]
                 )
+                circuit.record(_LLM_CIRCUIT, ok=True, transient=False)
+                metrics.llm_duration.observe(time.perf_counter() - llm_started, component="rag", outcome="ok")
                 grounded = parse_and_verify(str(msg.content), passages)
                 if grounded.coverage == "partly" and grounded.facts:
                     notes.append("The documents answer this question only in part.")
@@ -302,6 +316,9 @@ def query(db: Session, actor: User, req: RagQueryRequest, ctx: RequestContext) -
                 mode = "insufficient_evidence" if grounded.insufficient else "generated"
             except Exception as exc:  # noqa: BLE001 - recover with an extractive answer
                 log.warning("rag.llm_failed", error_type=type(exc).__name__)
+                circuit.record(_LLM_CIRCUIT, ok=False, transient=True)
+                metrics.llm_duration.observe(time.perf_counter() - llm_started, component="rag", outcome="error")
+                metrics.llm_failures.inc(component="rag", reason=type(exc).__name__)
                 notes.append("The AI model did not respond, so matching passages are quoted instead.")
                 grounded = extractive(req.question, passages)
                 mode = "extractive"

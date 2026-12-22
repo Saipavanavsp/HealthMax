@@ -2,52 +2,57 @@ import { AlertTriangle, Inbox, Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
- * A titled working surface. White card on the clinical-grey canvas, a hairline border and a
- * very soft shadow; hierarchy comes from the heading, not from decoration.
+ * A titled working surface: the standard card (near-opaque, hairline border, soft shadow), or the
+ * floating glass card. Hierarchy comes from the heading, not from decoration.
  */
 export function Panel({
   title,
   description,
   actions,
+  variant = "card",
   className,
   children,
 }: {
   title?: string;
   description?: string;
   actions?: React.ReactNode;
+  variant?: "card" | "glass";
   className?: string;
   children: React.ReactNode;
 }) {
   return (
-    <section className={cn("min-w-0 rounded-2xl border border-line bg-bg shadow-card", className)}>
+    <section className={cn("min-w-0", variant, className)}>
       {(title || actions) && (
-        <header className="flex flex-wrap items-start justify-between gap-3 px-5 pt-5 pb-1 sm:px-6">
+        <header className="flex flex-wrap items-start justify-between gap-3 px-5 pt-5 pb-1 sm:px-6 sm:pt-6">
           <div className="min-w-0">
-            {title && <h2 className="text-lg font-medium tracking-tight">{title}</h2>}
+            {title && <h2 className="type-section">{title}</h2>}
             {description && <p className="mt-0.5 max-w-prose text-sm text-muted">{description}</p>}
           </div>
           {actions}
         </header>
       )}
-      <div className="px-5 py-4 sm:px-6 sm:pb-5">{children}</div>
+      <div className="px-5 pt-4 pb-5 sm:px-6 sm:pb-6">{children}</div>
     </section>
   );
 }
+
+/** Frosted-glass surface for floating cards (the `glass` utility in globals.css). */
+export const GLASS = "glass";
 
 /** Alias used by the redesigned dashboard; same component. */
 export const DashboardCard = Panel;
 
 const tones = {
   neutral: "bg-surface text-muted border-line",
-  ok: "bg-ok/10 text-ok border-ok/25",
-  warn: "bg-warn/10 text-warn border-warn/25",
-  danger: "bg-danger/10 text-danger border-danger/25",
+  ok: "bg-emerald-500/12 text-ok border-emerald-500/20 dark:bg-emerald-500/15",
+  warn: "bg-sky-500/12 text-warn border-sky-500/20 dark:bg-amber-500/15",
+  danger: "bg-rose-500/12 text-danger border-rose-500/20 dark:bg-rose-500/15",
   trace: "bg-trace/8 text-trace border-trace/20",
 };
 
 export function Badge({ tone = "neutral", children }: { tone?: keyof typeof tones; children: React.ReactNode }) {
   return (
-    <span className={cn("inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium", tones[tone])}>
+    <span className={cn("inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold", tones[tone])}>
       {children}
     </span>
   );

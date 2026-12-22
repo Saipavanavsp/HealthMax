@@ -48,7 +48,7 @@ export function CsvImportPanel({ scope }: { scope: { patientId: string | null } 
               setFile(e.target.files?.[0] ?? null);
               upload.reset();
             }}
-            className="text-sm file:mr-3 file:rounded-md file:border file:border-line file:bg-surface file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-fg"
+            className="text-sm file:mr-3 file:rounded-xl file:border file:border-line file:bg-surface file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-fg"
           />
         </div>
         <fieldset className="grid gap-2 text-sm">
@@ -98,7 +98,7 @@ export function CsvImportPanel({ scope }: { scope: { patientId: string | null } 
 
 function ImportResult({ report }: { report: ImportReport }) {
   return (
-    <div role="status" className="rounded-md border border-line bg-surface px-4 py-3 text-sm">
+    <div role="status" className="rounded-xl border border-line bg-surface px-4 py-3 text-sm">
       <p className="font-medium">
         Imported {report.rows_imported} of {report.rows_total} rows.
         {report.rows_duplicate > 0 && ` ${report.rows_duplicate} were already recorded.`}

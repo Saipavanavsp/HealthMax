@@ -8,8 +8,8 @@ import { PageHeader } from "@/components/page-header";
 import { useAuth } from "@/components/providers/auth-provider";
 import { FormError, Select } from "@/components/ui/form";
 import { EmptyState, Skeleton } from "@/components/ui/panel";
+import { Segmented } from "@/components/ui/segmented";
 import { PERIODS } from "@/lib/metrics";
-import { cn } from "@/lib/utils";
 import { healthService } from "@/services/health";
 import type { MetricInfo, MetricType } from "@/types/health";
 import { CsvImportPanel } from "./csv-import-panel";
@@ -83,7 +83,7 @@ export function MonitoringView() {
       ) : (
         <>
           {/* One filter row scopes everything below it. */}
-          <div className="mb-6 flex flex-wrap items-end gap-4">
+          <div className="mb-3 flex flex-wrap items-end gap-4">
             {!isPatient && (
               <label className="grid gap-1.5 text-sm font-medium">
                 Patient
@@ -112,24 +112,15 @@ export function MonitoringView() {
                 ))}
               </Select>
             </label>
-            <div role="radiogroup" aria-label="Time period" className="flex max-w-full overflow-x-auto rounded-md border border-line p-0.5">
-              {PERIODS.map((p) => (
-                <button
-                  key={p.days}
-                  role="radio"
-                  aria-checked={days === p.days}
-                  onClick={() => setDays(p.days)}
-                  className={cn(
-                    "h-8 rounded px-3 text-sm",
-                    days === p.days ? "bg-brand font-semibold text-brand-fg" : "text-muted hover:text-fg",
-                  )}
-                >
-                  {p.label}
-                </button>
-              ))}
-            </div>
+            <Segmented size="md" label="Time period" options={PERIODS.map((p) => ({ value: p.days, label: p.label }))} value={days} onChange={setDays} className="mb-0.5" />
             <LiveStatus patientId={isPatient ? user.id : patientId} className="sm:ml-auto sm:self-center" />
           </div>
+
+          <p className="mb-6 max-w-4xl text-xs text-muted">
+            Every reading is labelled with where it came from: measured by a device, entered by a person, simulated demonstration
+            data (not a real measurement), or a model estimate (not measured). Highlight thresholds are reminders you set, not
+            clinical alarms.
+          </p>
 
           {trend.error && <FormError message="The trend could not be loaded. Refresh the page to try again." />}
           {!trend.data && !trend.error && <Skeleton className="h-96" />}

@@ -75,7 +75,7 @@ export function ActivityView() {
               />
               <label className="mt-4 flex items-center gap-2 text-sm">
                 Model
-                <select className="h-8 rounded-md border border-line bg-bg px-2" value={model} onChange={(e) => setModel(e.target.value)}>
+                <select className="h-8 rounded-xl border border-line bg-bg px-2" value={model} onChange={(e) => setModel(e.target.value)}>
                   <option value="primary">Recommended (best on validation participants)</option>
                   <option value="feature_model">Feature-based gradient boosting</option>
                   <option value="cnn">1-D convolutional network</option>
@@ -150,7 +150,7 @@ function ActivityResult({ res, sample }: { res: ActivityPredictResponse; sample:
             {LANES.map((lane) => (
               <div key={lane} className="grid grid-cols-[9rem_1fr] items-center gap-3">
                 <span className="text-sm">{ACTIVITY_LABEL[lane]}</span>
-                <div className="relative h-7 rounded bg-surface">
+                <div className="relative h-7 rounded-lg bg-surface">
                   {segments?.filter((s) => s.label === lane).map((s) => (
                     <div key={s.start_s} className="absolute bottom-0.5 h-1 rounded-sm bg-chart-muted"
                          style={{ left: `${(s.start_s / total) * 100}%`, width: `${((s.end_s - s.start_s) / total) * 100}%` }} />

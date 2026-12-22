@@ -34,7 +34,7 @@ export function ModelPerformanceView() {
         description="Results for each installed model on data it never saw during training, read directly from the model's saved evaluation."
       />
       <div className="mb-6 flex flex-wrap items-end gap-4">
-        <div role="radiogroup" aria-label="Model" className="flex w-fit flex-wrap rounded-md border border-line p-0.5">
+        <div role="radiogroup" aria-label="Model" className="flex w-fit flex-wrap rounded-xl border border-line p-0.5">
           {IDS.map((m) => (
             <button
               key={m}
@@ -42,7 +42,7 @@ export function ModelPerformanceView() {
               role="radio"
               aria-checked={id === m}
               onClick={() => { setId(m); setVersion(undefined); }}
-              className={`h-8 rounded px-3 text-sm ${id === m ? "bg-brand font-semibold text-brand-fg" : "text-muted hover:text-fg"}`}
+              className={`h-8 rounded-lg px-3 text-sm ${id === m ? "bg-brand font-semibold text-brand-fg" : "text-muted hover:text-fg"}`}
             >
               {MODEL_TITLE[m]}
             </button>

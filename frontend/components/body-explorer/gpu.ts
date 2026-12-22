@@ -26,4 +26,27 @@ export function detectGpu(): GpuTier {
   return cached;
 }
 
+/**
+ * Image-based lighting (drei `<Environment>`) renders a cube map and pre-filters it (PMREM) on the main thread when a
+ * canvas is created. With software WebGL that was a single ~7 s task at 1 CPU, and the dashboard's canvas is created
+ * again each time the page is shown (Cache Components keeps pages in `<Activity>`), so the page froze with stale data
+ * on screen after every return (PR #1 CI, 2026-11-24). Light quality (software WebGL, or a phone-sized viewport)
+ * therefore lights the model with the scene's direct lights plus an ambient fill (`LIGHT_MODE_AMBIENT`) instead.
+ * High quality (desktop with a real GPU) is unchanged.
+ */
+export const usesEnvironmentLighting = (quality: "high" | "light") => quality === "high";
+
+/** Ambient fill that replaces image-based lighting in light quality, so the model is not darker there. */
+export const LIGHT_MODE_AMBIENT = 0.6;
+
 export const noopSubscribe = () => () => {};
+
+const MOBILE_QUERY = "(max-width: 767px)";
+
+/** Phone-sized viewport (matchMedia subscription and snapshot for useSyncExternalStore). */
+export function subscribeMobile(cb: () => void) {
+  const m = window.matchMedia(MOBILE_QUERY);
+  m.addEventListener("change", cb);
+  return () => m.removeEventListener("change", cb);
+}
+export const isMobileViewport = () => window.matchMedia(MOBILE_QUERY).matches;
