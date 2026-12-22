@@ -1,6 +1,6 @@
 # HealthMax AI
 
-**[Open the live app](https://healthmax-saipavanavsp.vercel.app/) ? [See the screenshot tour](#screenshot-tour) ? [Check API health](https://healthmax-api-saipavanavsp.onrender.com/healthz)**
+**[Open the live app](https://healthmax-saipavanavsp.vercel.app/) &middot; [See the screenshot tour](#screenshot-tour) &middot; [Check API health](https://healthmax-api-saipavanavsp.onrender.com/healthz)**
 
 HealthMax brings vital signs, activity and sleep into one dashboard. Patients can track changes over time and choose who can view their readings. Caregivers can switch between the patients who have granted them access.
 
@@ -22,7 +22,13 @@ The daily heart rate averaged 63 bpm, up from 61 bpm in the previous 30 days. Th
 
 ![Heart rate chart for 30 days of simulated readings, ranging from 58 to 69 bpm](docs/tour/monitoring.png)
 
-### 3. Explore the anatomy view
+### 3. Check the readings behind the chart
+
+The newest entry matches the dashboard's 62 bpm. The table shows all 730 daily heart rate readings across 49 pages, with a timestamp and source for each value.
+
+![Dated heart rate readings marked Simulated, with a form for new readings and display thresholds](docs/tour/readings.png)
+
+### 4. Explore the anatomy view
 
 Select a body region to find linked readings and open its trends. The diagram and list views are available alongside the 3D view.
 
