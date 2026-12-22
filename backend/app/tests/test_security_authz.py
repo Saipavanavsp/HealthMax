@@ -173,6 +173,13 @@ def test_patient_filtered_lists_hide_existing_records_from_others(client: TestCl
     """Phase 9.3: list endpoints that accept ``patient_id`` and return 200 must stay empty for outsiders WHEN the
     patient really has records (the report list selects by ``patient_id`` in SQL and filters with ``can_view``)."""
     ph, pid = world["ph"], world["pid"]
+    # Give the owner a notification regardless of the simulated values or the date of the run.
+    reading = client.post(
+        "/api/v1/health/measurements",
+        headers=ph,
+        json={"metric_type": "heart_rate", "value": 135, "measured_at": datetime.now(UTC).isoformat()},
+    )
+    assert reading.status_code == 201
     client.post("/api/v1/agents/run", headers=ph, json={"request": "How has my heart rate been this week?"})
     report_run = client.post("/api/v1/agents/run", headers=ph, json={"task": "report"}).json()
     assert report_run["approval"]["report_id"]
