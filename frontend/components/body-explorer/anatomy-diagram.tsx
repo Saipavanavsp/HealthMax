@@ -120,8 +120,11 @@ export function AnatomyDiagram(props: BodyDiagramProps | OrganDiagramProps) {
           draggable={false}
         />
         {part.diagramHotspots.map((spot) => (
+          // A labelled marker on the picture, not a control: role="img" makes the aria-label valid (axe
+          // aria-prohibited-attr) and announces each structure's name.
           <div
             key={spot.label}
+            role="img"
             title={spot.label}
             style={{ left: `${spot.x}%`, top: `${spot.y}%` }}
             className="group pointer-events-auto absolute flex size-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white/90 bg-white/45 shadow-[0_0_16px_rgba(255,255,255,0.8)] backdrop-blur-sm transition-transform hover:scale-115"
