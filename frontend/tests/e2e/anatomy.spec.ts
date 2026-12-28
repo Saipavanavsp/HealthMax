@@ -202,7 +202,9 @@ test("reduced motion: hotspots follow the camera jump to the back and never over
   // reachable through the part buttons beside the view.
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "Front", exact: true }).click();
-  await expect.poll(async () => (await centres()).length).toBeGreaterThan(2);
+  // With three parts, heart and lungs sit close enough on a phone that one of their buttons may be hidden (it was
+  // "> 2 of 4" before the brain was removed; "> 2 of 3" would forbid the designed collision handling).
+  await expect.poll(async () => (await centres()).length).toBeGreaterThanOrEqual(2);
   apart(await centres(), "phone");
   const panel = page.getByRole("complementary", { name: "Selected body part" });
   for (const name of PART_LABELS) await expect(panel.getByRole("button", { name, exact: true })).toBeVisible();
