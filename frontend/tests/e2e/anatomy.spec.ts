@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { expect, test, type BrowserContext, type Frame, type Page, type Request } from "@playwright/test";
+import { expect, test, type BrowserContext, type Frame, type Page, type Request } from "./fixtures";
 import { signInSlot } from "./sign-in-budget";
 
 /*

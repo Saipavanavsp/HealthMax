@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./fixtures";
 import { signInSlot } from "./sign-in-budget";
 
 // Phase 7 Stage 10 regression gaps, against the real backend (no mocks): the professional dashboard, the polling

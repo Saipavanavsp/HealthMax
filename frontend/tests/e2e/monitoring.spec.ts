@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./fixtures";
 import { signInSlot } from "./sign-in-budget";
 
 const password = "Correct-Horse-42";
