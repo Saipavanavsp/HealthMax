@@ -58,12 +58,29 @@ async function toApiError(res: Response): Promise<ApiError> {
   );
 }
 
-/** Rotate the refresh cookie. Returns null if there is no valid session. */
+/** Waits before retrying a rate-limited refresh: the server's Retry-After, kept within 1–30 seconds. */
+const REFRESH_RETRIES = 3;
+function retryDelayMs(res: Response): number {
+  const seconds = Number(res.headers.get("Retry-After"));
+  return Math.min(Math.max(Number.isFinite(seconds) && seconds > 0 ? seconds : 1, 1), 30) * 1000;
+}
+
+/**
+ * Rotate the refresh cookie. Returns null if there is no valid session.
+ *
+ * A 429 is not a rejected session: the rate limiter answers before the cookie is checked or rotated, so the session
+ * is still valid. Treating it as signed out sent people to the sign-in page after a few quick reloads (many tabs, or
+ * the e2e suite's 60 refreshes a minute per address). The refresh is retried after Retry-After instead, a few times.
+ */
 export function refreshSession(): Promise<TokenResponse | null> {
   if (!refreshInFlight) {
     refreshInFlight = (async () => {
       try {
-        const res = await fetch(`${API_BASE}/auth/refresh`, { method: "POST", credentials: "same-origin" });
+        let res = await fetch(`${API_BASE}/auth/refresh`, { method: "POST", credentials: "same-origin" });
+        for (let i = 0; res.status === 429 && i < REFRESH_RETRIES; i++) {
+          await new Promise((resolve) => setTimeout(resolve, retryDelayMs(res)));
+          res = await fetch(`${API_BASE}/auth/refresh`, { method: "POST", credentials: "same-origin" });
+        }
         if (!res.ok) {
           setAccessToken(null);
           onSessionChange?.(null);

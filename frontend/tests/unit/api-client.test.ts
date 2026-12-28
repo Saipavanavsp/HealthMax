@@ -68,6 +68,38 @@ describe("api client", () => {
     expect(getAccessToken()).toBeNull();
   });
 
+  it("keeps the session when refresh is rate limited, retrying after Retry-After", async () => {
+    vi.useFakeTimers();
+    try {
+      const limited = () => new Response("{}", { status: 429, headers: { "Retry-After": "2" } });
+      const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(limited()).mockResolvedValueOnce(json(200, tokenBody("after-wait")));
+      const p = refreshSession();
+      await vi.advanceTimersByTimeAsync(1_999);
+      expect(fetchMock).toHaveBeenCalledTimes(1); // still waiting for Retry-After
+      await vi.advanceTimersByTimeAsync(1);
+      await expect(p).resolves.toMatchObject({ access_token: "after-wait" });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(getAccessToken()).toBe("after-wait");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("gives up after a few rate-limited refreshes instead of waiting forever", async () => {
+    vi.useFakeTimers();
+    try {
+      setAccessToken("old");
+      const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response("{}", { status: 429, headers: { "Retry-After": "1" } }));
+      const p = refreshSession();
+      await vi.advanceTimersByTimeAsync(10_000);
+      await expect(p).resolves.toBeNull();
+      expect(fetchMock).toHaveBeenCalledTimes(4); // first try + 3 retries
+      expect(getAccessToken()).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("maps FastAPI validation details to field names", () => {
     const err = new ApiError(422, "validation_error", "bad", [
       { loc: ["body", "patient_profile", "height_cm"], msg: "Input should be greater than or equal to 30" },
