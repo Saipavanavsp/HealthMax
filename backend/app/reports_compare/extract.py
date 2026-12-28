@@ -113,7 +113,10 @@ _RANGE_AT = re.compile(
 
 
 def _excluded(test: ReportTest, text: str, start: int, label: str) -> bool:
-    """Is this mention a different test (e.g. urine glucose, HbA1c, estimated average glucose)?"""
+    """Is this mention a different test (e.g. urine glucose, HbA1c, estimated average glucose), or part of an
+    identifier such as a report number ("DEMO-GLUCOSE-01")?"""
+    if start > 0 and text[start - 1] in "-_/#":
+        return True
     before = text[max(0, start - 30) : start]
     words = re.findall(r"[A-Za-z0-9]+", before)
     # Only the two words right before the test name ("Urine", "Estimated average"), so the previous row of a table
@@ -122,15 +125,36 @@ def _excluded(test: ReportTest, text: str, start: int, label: str) -> bool:
     return any(pat is not None and (pat.search(label) or pat.search(near)) for pat in (test.exclude, _EAG))
 
 
-def _read_test(test: ReportTest, pages: list[tuple[int, str]]) -> ExtractedValue | None:
-    hits: list[tuple[float, str | None, str | None, int]] = []
+Hit = tuple[float, str | None, str | None, int]  # value, unit, printed range, page
+
+# "Blood pressure 128/82 mmHg", "BP: 128 / 82 mm Hg" -> systolic and diastolic
+_BP = re.compile(
+    r"\b(?:blood\s+pressure|b\.?\s?p\.?)\b(?:\s*\([^)]{0,20}\))?\s*[:\-=]?\s*"
+    r"(?P<s>\d{2,3})\s*/\s*(?P<d>\d{2,3})(?![\d/])\s*(?P<u>mm\s*hg)?",
+    re.IGNORECASE,
+)
+
+
+def _blood_pressure_hits(pages: list[tuple[int, str]]) -> dict[str, list[Hit]]:
+    out: dict[str, list[Hit]] = {"systolic_bp": [], "diastolic_bp": []}
+    for page, text in pages:
+        for m in _BP.finditer(text):
+            unit = "mmHg" if m["u"] else None
+            out["systolic_bp"].append((float(m["s"]), unit, None, page))
+            out["diastolic_bp"].append((float(m["d"]), unit, None, page))
+    return out
+
+
+def _read_test(test: ReportTest, pages: list[tuple[int, str]], extra: list[Hit] | None = None) -> ExtractedValue | None:
+    hits: list[Hit] = list(extra or [])
     unclear_page: int | None = None
     for page, text in pages:
         for m in test.label_pattern.finditer(text):
             if _excluded(test, text, m.start(), m.group(0)):
                 continue
             rest = text[m.end() : m.end() + 120]
-            v = re.match(rf"[ \t:|\-–=]*(?P<v>{_NUM})(?![\d/:])", rest)
+            # A dash before the value only as a separator ("Glucose - 110"), never glued to digits ("GLUCOSE-01").
+            v = re.match(rf"[ \t:|=]*(?:[-–][ \t]+)?(?P<v>{_NUM})(?![\d/:])", rest)
             if v is None:
                 unclear_page = unclear_page or page
                 continue
@@ -142,7 +166,7 @@ def _read_test(test: ReportTest, pages: list[tuple[int, str]]) -> ExtractedValue
             rng = _RANGE_AT.match(rest, pos)
             hits.append((_num(v["v"]), unit, rng.group(1).strip() if rng else None, page))
     if not hits:
-        if unclear_page is not None:
+        if unclear_page is not None and test.note_if_unreadable:
             return ExtractedValue(
                 test.key, None, None, None, unclear_page, f"{test.label} is mentioned but its value could not be read."
             )
@@ -166,8 +190,9 @@ def extract(pages: list[tuple[int, str]], tz: ZoneInfo) -> Extraction:
     """``pages``: (page number, extracted text). ``tz``: the patient's time zone."""
     collected_at, raw, note = _collection(pages, tz)
     out = Extraction(collected_at=collected_at, collected_at_text=raw, note=note)
+    bp = _blood_pressure_hits(pages)
     for test in TESTS.values():
-        ev = _read_test(test, pages)
+        ev = _read_test(test, pages, bp.get(test.key))
         if ev is not None:
             out.values.append(ev)
     return out

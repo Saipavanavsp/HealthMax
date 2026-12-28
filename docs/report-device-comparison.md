@@ -44,8 +44,33 @@ These decide only **when a difference is pointed out**. Set them in `.env` (see 
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `REPORT_COMPARE_WINDOW_MINUTES` | 30 | a device reading must be within this many minutes of the sample |
-| `REPORT_COMPARE_GLUCOSE_PERCENT` | 15 | blood glucose: notify at this % difference or more |
+| `REPORT_COMPARE_WINDOW_MINUTES` | 30 | a device reading must be within this many minutes of the measurement |
+| `REPORT_COMPARE_GLUCOSE_PERCENT` | 15 | blood glucose: % difference |
+| `REPORT_COMPARE_HEART_RATE_BPM` | 10 | heart rate: bpm |
+| `REPORT_COMPARE_BLOOD_PRESSURE_MMHG` | 10 | systolic and diastolic: mmHg |
+| `REPORT_COMPARE_SPO2_POINTS` | 3 | SpO₂: percentage points (no relative % is shown for SpO₂) |
+| `REPORT_COMPARE_TEMPERATURE_C` | 0.5 | body temperature: °C (°F reports are converted; shown in °C only) |
+| `REPORT_COMPARE_RESPIRATORY_RATE` | 4 | breaths/min |
+| `REPORT_COMPARE_WEIGHT_PERCENT` | 2 | weight: % difference, matched on the **same local day** instead of the window |
+
+Each value uses the time it was measured: the sample collection time, or a per-value "Measured at" time entered
+during confirmation. Steps, active minutes and sleep are never compared. All differences on one report go into
+**one** notification; a later new difference updates that same notification.
+
+## Tests read from a report
+
+| Compared with device readings | Lab report only ("Lab report only - no device reading to compare") |
+|---|---|
+| Blood glucose, heart rate / pulse, blood pressure (e.g. `128/82 mmHg`), SpO₂, body temperature, respiratory rate, body weight | Haemoglobin, total cholesterol, triglycerides, creatinine, HbA1c, TSH |
+
+Lab-only values are confirmed like the others. The reference range is shown **exactly as printed**; when none is
+printed the panel says "Range not given in this report". Ranges are never filled in from anywhere else.
+
+Short descriptions (in our own words) come from MedlinePlus lab-test pages opened on 2026-12-28 and are stored with
+their link and that date (`backend/app/reports_compare/descriptions.py`): blood glucose, pulse oximetry (SpO₂),
+haemoglobin, cholesterol, triglycerides, creatinine, HbA1c and TSH. MedlinePlus has no lab-test page for heart rate,
+body temperature, respiratory rate or body weight, and the blood-pressure page was not opened, so those tests show
+no description.
 
 ## API
 

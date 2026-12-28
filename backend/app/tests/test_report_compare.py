@@ -148,9 +148,15 @@ def test_extract_ignores_hba1c_urine_glucose_and_estimated_average_glucose() -> 
         "HbA1c (glycated haemoglobin) 5.6 % 4.0 - 5.6 Urine glucose Negative Glucose (urine) 15 mg/dL "
         "Estimated average glucose 114 mg/dL"
     )
-    assert _x(text).values == []
+    assert all(v.test_key != "blood_glucose" for v in _x(text).values)
     r = _x(text + " Urine glucose Negative Fasting plasma glucose 104 mg/dL 70 - 99")
-    assert [(v.value, v.unit, v.reference_range) for v in r.values] == [(104, "mg/dL", "70 - 99")]
+    glucose = [v for v in r.values if v.test_key == "blood_glucose"]
+    assert [(v.value, v.unit, v.reference_range) for v in glucose] == [(104, "mg/dL", "70 - 99")]
+
+
+def test_extract_ignores_test_names_inside_identifiers() -> None:
+    r = _x("Report ID: LAB-GLUCOSE-01 Ref GLUCOSE/7 Fasting glucose - 98 mg/dL")
+    assert [(v.test_key, v.value) for v in r.values] == [("blood_glucose", 98)]
 
 
 def test_extract_reads_mmol_and_leaves_conflicts_and_missing_units_blank() -> None:
@@ -415,7 +421,8 @@ def test_demo_report_and_simulated_readings_give_the_documented_result(
     for at, v in demo.simulated_readings(TZ):
         _reading(client, h, v, at.isoformat(), source="simulated")
     review = client.get(f"{D}/{doc}/lab-review", headers=h).json()
-    assert [x["test_key"] for x in review["values"]] == ["blood_glucose"]  # HbA1c / urine glucose not read
+    glucose = [x for x in review["values"] if x["test_key"] == "blood_glucose"]
+    assert [x["extracted_value"] for x in glucose] == [110]  # HbA1c / urine glucose never read as glucose
     c = _confirm(client, h, doc, demo=True).json()["comparisons"][0]
     assert (c["device_value"], c["difference"], round(c["percent"])) == (132, 22, 20)
     assert len(_notes(db, me["id"])) == 1

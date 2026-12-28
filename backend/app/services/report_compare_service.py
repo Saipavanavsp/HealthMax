@@ -20,7 +20,7 @@ from __future__ import annotations
 import hashlib
 import uuid
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import delete, select
@@ -62,7 +62,17 @@ class Rule:
 
 def rules() -> dict[MetricType, Rule]:
     s = get_settings()
-    return {MetricType.BLOOD_GLUCOSE: Rule("percent", s.report_compare_glucose_percent)}
+    return {
+        MetricType.BLOOD_GLUCOSE: Rule("percent", s.report_compare_glucose_percent),
+        MetricType.HEART_RATE: Rule("absolute", s.report_compare_heart_rate_bpm),
+        MetricType.SYSTOLIC_BP: Rule("absolute", s.report_compare_blood_pressure_mmhg),
+        MetricType.DIASTOLIC_BP: Rule("absolute", s.report_compare_blood_pressure_mmhg),
+        MetricType.SPO2: Rule("absolute", s.report_compare_spo2_points),  # percentage points
+        MetricType.BODY_TEMPERATURE: Rule("absolute", s.report_compare_temperature_c),  # always in °C
+        MetricType.RESPIRATORY_RATE: Rule("absolute", s.report_compare_respiratory_rate),
+        MetricType.WEIGHT: Rule("percent", s.report_compare_weight_percent, same_day=True),
+    }
+    # Steps, active minutes and sleep are never compared.
 
 
 def settings_view() -> dict[str, Any]:
@@ -218,7 +228,8 @@ def compare(db: Session, review: ReportReview, patient: User) -> list[Comparison
     out: list[Comparison] = []
     rule_map = rules()
     values = db.scalars(select(ReportLabValue).where(ReportLabValue.document_id == review.document_id)).all()
-    for v in sorted(values, key=lambda x: x.test_key):
+    order = list(TESTS)
+    for v in sorted(values, key=lambda x: order.index(x.test_key) if x.test_key in TESTS else len(order)):
         test = TESTS.get(v.test_key)
         if test is None or test.metric is None or v.value is None or v.test_key not in _comparable_keys(rule_map):
             continue
@@ -237,7 +248,9 @@ def compare(db: Session, review: ReportReview, patient: User) -> list[Comparison
             c.device_value, c.device_measured_at, c.device_source = m.value, m.measured_at, m.source.value
             c.measurement_id = m.id
             c.difference = round(m.value - canon, 4)  # device - report
-            c.percent = round(abs(m.value - canon) / canon * 100, 4) if canon else None
+            # SpO2 is itself a percentage: its difference is shown in percentage points only, never as a % of a %.
+            relative = bool(canon) and metric is not MetricType.SPO2
+            c.percent = round(abs(m.value - canon) / canon * 100, 4) if relative else None
             c.notify = _exceeds(rule, c.difference, c.percent)
         out.append(c)
     return out
@@ -263,10 +276,18 @@ def describe(c: Comparison, demo: bool) -> str:
     if c.device_value is None or c.difference is None:
         raise ValueError("describe() needs a matched comparison")
     pct = f" ({_pct(c.percent)})" if c.percent is not None else ""
-    return (
-        f"Lab report: {_fmt(c.report_value, d)} {m.unit}. {dev}: {_fmt(c.device_value, d)} {m.unit}. "
-        f"Difference: {_fmt(abs(c.difference), d)} {m.unit}{pct}."
+
+    def u(v: float) -> str:
+        return f"{_fmt(v, d)}%" if m.unit == "%" else f"{_fmt(v, d)} {m.unit}"
+
+    diff = (
+        f"{_fmt(abs(c.difference), d)} percentage point{'' if abs(c.difference) == 1 else 's'}"
+        if c.metric is MetricType.SPO2
+        else u(abs(c.difference))
     )
+    label = TESTS[c.test_key].label
+    prefix = "" if c.metric is MetricType.BLOOD_GLUCOSE else f"{label}. "
+    return f"{prefix}Lab report: {u(c.report_value)}. {dev}: {u(c.device_value)}. Difference: {diff}{pct}."
 
 
 def _signature(items: list[Comparison]) -> str:
@@ -434,6 +455,8 @@ def confirm(
         db.flush()
     if collected_at is not None and collected_at.tzinfo is None:
         collected_at = collected_at.replace(tzinfo=patient_tz(patient))
+    if collected_at is not None:
+        collected_at = collected_at.astimezone(UTC)
     existing = {v.test_key: v for v in db.scalars(select(ReportLabValue).where(ReportLabValue.document_id == doc.id))}
     seen: set[str] = set()
     for item in values:
@@ -448,6 +471,8 @@ def confirm(
         measured_at = item.get("measured_at")
         if measured_at is not None and measured_at.tzinfo is None:
             measured_at = measured_at.replace(tzinfo=patient_tz(patient))
+        if measured_at is not None:
+            measured_at = measured_at.astimezone(UTC)
         unit = _check_value(test, value, unit)
         row = existing.get(key)
         if row is None:

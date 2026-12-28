@@ -10,12 +10,12 @@ import { formatDateTime } from "@/lib/utils";
 import { documentService } from "@/services/documents";
 import type { LabComparison, LabReview, LabTest, LabValue } from "@/types/lab";
 
-interface Draft { test_key: string; value: string; unit: string }
+interface Draft { test_key: string; value: string; unit: string; measured: string }
 
 function initialDrafts(values: LabValue[]): Draft[] {
   return values.map((v) => {
     const value = v.value ?? v.extracted_value;
-    return { test_key: v.test_key, value: value == null ? "" : String(value), unit: v.unit ?? v.extracted_unit ?? "" };
+    return { test_key: v.test_key, value: value == null ? "" : String(value), unit: v.unit ?? v.extracted_unit ?? "", measured: v.measured_local ?? "" };
   });
 }
 
@@ -58,7 +58,12 @@ function LabReviewForm({ documentId, r }: { documentId: string; r: LabReview }) 
       documentService.confirmLabReview(documentId, {
         collected_at: collected || null,
         is_demo: demo,
-        values: drafts.map((d) => ({ test_key: d.test_key, value: d.value.trim() === "" ? null : Number(d.value), unit: d.unit || null })),
+        values: drafts.map((d) => ({
+          test_key: d.test_key,
+          value: d.value.trim() === "" ? null : Number(d.value),
+          unit: d.unit || null,
+          ...(d.measured ? { measured_at: d.measured } : {}),
+        })),
       }),
     onSuccess: (data) => done(data, "Values confirmed"),
     onError: (e: Error) => setError(e.message),
@@ -127,6 +132,12 @@ function LabReviewForm({ documentId, r }: { documentId: string; r: LabReview }) 
                       {units.map((u) => <option key={u} value={u}>{u}</option>)}
                     </Select>
                   </div>
+                  {!lab_only && (
+                    <div className="mt-2 grid gap-1">
+                      <Label htmlFor={`m-${d.test_key}`} className="text-xs font-normal text-muted">Measured at, if different from the sample time (optional)</Label>
+                      <Input id={`m-${d.test_key}`} type="datetime-local" className="h-8" value={d.measured} onChange={(e) => update(i, { measured: e.target.value })} disabled={!r.can_confirm} />
+                    </div>
+                  )}
                   <p className="mt-1.5 text-xs text-muted">
                     {v?.reference_range ? `Reference range printed on the report: ${v.reference_range}` : "Range not given in this report"}
                   </p>
@@ -145,7 +156,7 @@ function LabReviewForm({ documentId, r }: { documentId: string; r: LabReview }) 
           {r.can_confirm && missing.length > 0 && (
             <Select aria-label="Add a value from the report" value="" onChange={(e) => {
               const t = missing.find((x) => x.test_key === e.target.value);
-              if (t) setDrafts((ds) => [...ds, { test_key: t.test_key, value: "", unit: t.units[0] ?? "" }]);
+              if (t) setDrafts((ds) => [...ds, { test_key: t.test_key, value: "", unit: t.units[0] ?? "", measured: "" }]);
             }}>
               <option value="">Add a value that was not read…</option>
               {missing.map((t) => <option key={t.test_key} value={t.test_key}>{t.label}</option>)}
@@ -182,7 +193,9 @@ function Comparisons({ r }: { r: LabReview }) {
               <>
                 <dt className="text-muted">Difference</dt>
                 <dd className="tabular-nums">
-                  {c.difference > 0 ? "+" : ""}{fmt(c.difference, c.unit)}{c.percent != null ? ` (${c.percent.toFixed(1)}%)` : ""}
+                  {c.difference > 0 ? "+" : ""}
+                  {c.unit === "%" ? `${c.difference.toFixed(0)} percentage points` : fmt(c.difference, c.unit)}
+                  {c.percent != null ? ` (${c.percent.toFixed(1)}%)` : ""}
                   {c.at_or_above_setting && <span className="ml-2"><Badge tone="warn">At or above the display setting</Badge></span>}
                 </dd>
               </>

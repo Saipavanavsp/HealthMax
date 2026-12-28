@@ -23,6 +23,7 @@ class LabValueRead(BaseModel):
     value: float | None  # confirmed
     unit: str | None  # confirmed
     measured_at: datetime | None
+    measured_local: str | None = None  # measured_at as "YYYY-MM-DDTHH:MM" in the patient's time zone
     accepted_units: list[str]
     description: str | None = None
     description_source: str | None = None

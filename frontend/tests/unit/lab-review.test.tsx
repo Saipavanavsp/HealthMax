@@ -89,6 +89,18 @@ describe("LabReviewPanel", () => {
     expect(screen.getByText("Device (simulated)")).toBeInTheDocument();
   });
 
+  it("labels lab-only tests and says when no range is printed", async () => {
+    labReview.mockResolvedValueOnce({
+      ...pending,
+      values: [{ ...value, test_key: "tsh", label: "TSH (thyroid-stimulating hormone)", kind: "lab_only", extracted_value: 2.1, extracted_unit: "mIU/L", reference_range: null, accepted_units: ["mIU/L"], description: "Measures thyroid-stimulating hormone.", description_source: "https://medlineplus.gov/lab-tests/tsh-thyroid-stimulating-hormone-test/", description_checked_on: "2026-12-28" }],
+    });
+    wrap(<LabReviewPanel documentId="d1" />);
+    expect(await screen.findByText("Lab report only - no device reading to compare")).toBeInTheDocument();
+    expect(screen.getByText("Range not given in this report")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Source: MedlinePlus" })).toHaveAttribute("href", "https://medlineplus.gov/lab-tests/tsh-thyroid-stimulating-hormone-test/");
+    expect(screen.queryByLabelText(/Measured at/)).not.toBeInTheDocument();
+  });
+
   it("is read-only for someone who cannot confirm", async () => {
     labReview.mockResolvedValueOnce({ ...pending, can_confirm: false });
     wrap(<LabReviewPanel documentId="d1" />);

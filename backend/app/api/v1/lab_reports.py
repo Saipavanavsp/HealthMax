@@ -27,7 +27,13 @@ router = APIRouter(
 )
 
 
-def _value(v: Any) -> LabValueRead:
+def _local(at: Any, tz: str) -> str | None:
+    from zoneinfo import ZoneInfo
+
+    return at.astimezone(ZoneInfo(tz)).strftime("%Y-%m-%dT%H:%M") if at else None
+
+
+def _value(v: Any, tz: str) -> LabValueRead:
     from app.reports_compare.descriptions import DESCRIPTIONS
 
     t = TESTS[v.test_key]
@@ -44,6 +50,7 @@ def _value(v: Any) -> LabValueRead:
         value=v.value,
         unit=v.unit,
         measured_at=v.measured_at,
+        measured_local=_local(v.measured_at, tz),
         accepted_units=list(dict.fromkeys(t.units.values())),
         description=d.text if d else None,
         description_source=d.url if d else None,
@@ -73,21 +80,19 @@ def _comparison(c: svc.Comparison, demo: bool) -> ComparisonRead:
 
 
 def _response(data: dict[str, Any]) -> LabReviewResponse:
-    from zoneinfo import ZoneInfo
-
     review = data.get("review")
     demo = bool(review and review.is_demo)
+    tz = data["timezone"]
     at = (review.collected_at or review.collected_at_extracted) if review else None
-    local = at.astimezone(ZoneInfo(data["timezone"])).strftime("%Y-%m-%dT%H:%M") if at else None
     return LabReviewResponse(
-        timezone=data["timezone"],
-        collected_local=local,
+        timezone=tz,
+        collected_local=_local(at, tz),
         document_id=data["document_id"],
         available=data["available"],
         processing=data["processing"],
         can_confirm=data["can_confirm"],
         review=ReviewRead.model_validate(review) if review else None,
-        values=[_value(v) for v in sorted(data.get("values", []), key=lambda x: list(TESTS).index(x.test_key))],
+        values=[_value(v, tz) for v in sorted(data.get("values", []), key=lambda x: list(TESTS).index(x.test_key))],
         comparisons=[_comparison(c, demo) for c in data.get("comparisons", [])],
         settings=data["settings"],
     )

@@ -12,6 +12,7 @@ export interface LabValue {
   value: number | null;
   unit: string | null;
   measured_at: string | null;
+  measured_local?: string | null;
   accepted_units: string[];
   description: string | null;
   description_source: string | null;
@@ -69,5 +70,5 @@ export interface LabTest {
 export interface LabReviewConfirm {
   collected_at: string | null; // "YYYY-MM-DDTHH:MM" in the patient's time zone
   is_demo: boolean;
-  values: { test_key: string; value: number | null; unit: string | null }[];
+  values: { test_key: string; value: number | null; unit: string | null; measured_at?: string | null }[];
 }
