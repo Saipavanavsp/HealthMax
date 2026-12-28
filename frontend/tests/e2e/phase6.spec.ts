@@ -100,7 +100,9 @@ test("main pages fit a phone screen", async ({ browser }) => {
   if (!reuse) await register(page, "Sam Small", `p6-m-${Date.now()}@example.org`, "Patient");
   for (const path of ["/dashboard", "/assistant", "/monitoring", "/reports", "/notifications", "/agents", "/documents", "/settings"]) {
     await page.goto(path);
-    await expect(page.locator("main h1")).toBeVisible();
+    // Each load restores the session with a refresh that fixtures.ts may hold back until the per-minute budget has
+    // room (up to a minute); the test timeout grows by that wait, so this check may wait as long.
+    await expect(page.locator("main h1")).toBeVisible({ timeout: 65_000 });
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow, `horizontal overflow on ${path}`).toBeLessThanOrEqual(1);
   }
