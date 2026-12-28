@@ -246,6 +246,25 @@ def _demo_glucose(args: argparse.Namespace) -> int:
     return 0
 
 
+def _seed_demo(args: argparse.Namespace) -> int:
+    """LOCAL ONLY: 20 fictional Synthea-based demo patients and a read-only Demo Host. Safe to run again."""
+    from app.core.local_only import NotLocalDatabaseError
+    from app.demo_seed.seed import seed
+
+    with get_sessionmaker()() as db:
+        try:
+            res = seed(db, count=args.count, confirm=not args.leave_unconfirmed)
+        except (NotLocalDatabaseError, RuntimeError) as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+    print(
+        f"Users created: {res.created_users}, reports created: {res.created_reports}, "
+        f"simulated readings created: {res.created_readings} (already present: {res.duplicate_readings}), "
+        f"host links added: {res.linked}. Reading scenarios: {res.scenarios}"
+    )
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="healthmax")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -266,6 +285,10 @@ def main(argv: list[str] | None = None) -> int:
     dg.add_argument("--email", required=True, help="An existing local patient account")
     dg.add_argument("--out", default="fictional-lab-report-glucose.pdf")
     dg.set_defaults(func=_demo_glucose)
+    sd = sub.add_parser("seed-demo", help="LOCAL ONLY: 20 fictional demo patients + read-only Demo Host")
+    sd.add_argument("--count", type=int, default=20, choices=range(1, 21), metavar="1-20")
+    sd.add_argument("--leave-unconfirmed", action="store_true", help="Leave report values for the patient to confirm")
+    sd.set_defaults(func=_seed_demo)
     args = parser.parse_args(argv)
     return int(args.func(args))
 

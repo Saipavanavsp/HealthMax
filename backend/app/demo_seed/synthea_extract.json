@@ -1,0 +1,767 @@
+{
+ "source": "Synthea v4.0.0 (synthea-with-dependencies.jar), Apache License 2.0",
+ "generated_with": "java -jar synthea-with-dependencies.jar -s 20261228 -cs 20261228 -r 20261228 -p 40 -a 30-80 --exporter.csv.export=true Massachusetts",
+ "note": "Synthetic records. Only the encounter time and the numeric values listed are used.",
+ "patients": [
+  {
+   "index": 1,
+   "collected_at_utc": "2026-04-22T03:46:31Z",
+   "values": {
+    "blood_glucose": {
+     "value": 65.1,
+     "unit": "mg/dL"
+    },
+    "creatinine": {
+     "value": 1.5,
+     "unit": "mg/dL"
+    },
+    "diastolic_bp": {
+     "value": 90.0,
+     "unit": "mmHg"
+    },
+    "hba1c": {
+     "value": 6.3,
+     "unit": "%"
+    },
+    "heart_rate": {
+     "value": 67.0,
+     "unit": "bpm"
+    },
+    "respiratory_rate": {
+     "value": 12.0,
+     "unit": "/min"
+    },
+    "systolic_bp": {
+     "value": 141.0,
+     "unit": "mmHg"
+    },
+    "weight": {
+     "value": 83.7,
+     "unit": "kg"
+    }
+   }
+  },
+  {
+   "index": 2,
+   "collected_at_utc": "2026-01-30T08:33:23Z",
+   "values": {
+    "blood_glucose": {
+     "value": 73.9,
+     "unit": "mg/dL"
+    },
+    "creatinine": {
+     "value": 1.1,
+     "unit": "mg/dL"
+    },
+    "diastolic_bp": {
+     "value": 78.0,
+     "unit": "mmHg"
+    },
+    "hba1c": {
+     "value": 6.2,
+     "unit": "%"
+    },
+    "heart_rate": {
+     "value": 71.0,
+     "unit": "bpm"
+    },
+    "respiratory_rate": {
+     "value": 14.0,
+     "unit": "/min"
+    },
+    "systolic_bp": {
+     "value": 92.0,
+     "unit": "mmHg"
+    },
+    "total_cholesterol": {
+     "value": 169.5,
+     "unit": "mg/dL"
+    },
+    "triglycerides": {
+     "value": 115.2,
+     "unit": "mg/dL"
+    },
+    "weight": {
+     "value": 100.1,
+     "unit": "kg"
+    }
+   }
+  },
+  {
+   "index": 3,
+   "collected_at_utc": "2026-07-08T01:52:07Z",
+   "values": {
+    "blood_glucose": {
+     "value": 64.1,
+     "unit": "mg/dL"
+    },
+    "creatinine": {
+     "value": 3.4,
+     "unit": "mg/dL"
+    },
+    "total_cholesterol": {
+     "value": 185.0,
+     "unit": "mg/dL"
+    },
+    "triglycerides": {
+     "value": 177.7,
+     "unit": "mg/dL"
+    }
+   }
+  },
+  {
+   "index": 4,
+   "collected_at_utc": "2026-12-05T13:36:07Z",
+   "values": {
+    "blood_glucose": {
+     "value": 75.4,
+     "unit": "mg/dL"
+    },
+    "creatinine": {
+     "value": 0.9,
+     "unit": "mg/dL"
+    },
+    "diastolic_bp": {
+     "value": 81.0,
+     "unit": "mmHg"
+    },
+    "hba1c": {
+     "value": 6.4,
+     "unit": "%"
+    },
+    "heart_rate": {
+     "value": 81.0,
+     "unit": "bpm"
+    },
+    "respiratory_rate": {
+     "value": 16.0,
+     "unit": "/min"
+    },
+    "systolic_bp": {
+     "value": 102.0,
+     "unit": "mmHg"
+    },
+    "weight": {
+     "value": 85.9,
+     "unit": "kg"
+    }
+   }
+  },
+  {
+   "index": 5,
+   "collected_at_utc": "2026-01-09T18:47:00Z",
+   "values": {
+    "blood_glucose": {
+     "value": 95.6,
+     "unit": "mg/dL"
+    },
+    "creatinine": {
+     "value": 1.0,
+     "unit": "mg/dL"
+    },
+    "diastolic_bp": {
+     "value": 75.0,
+     "unit": "mmHg"
+    },
+    "hba1c": {
+     "value": 5.9,
+     "unit": "%"
+    },
+    "heart_rate": {
+     "value": 75.0,
+     "unit": "bpm"
+    },
+    "respiratory_rate": {
+     "value": 14.0,
+     "unit": "/min"
+    },
+    "systolic_bp": {
+     "value": 110.0,
+     "unit": "mmHg"
+    },
+    "total_cholesterol": {
+     "value": 187.8,
+     "unit": "mg/dL"
+    },
+    "triglycerides": {
+     "value": 131.4,
+     "unit": "mg/dL"
+    },
+    "weight": {
+     "value": 91.5,
+     "unit": "kg"
+    }
+   }
+  },
+  {
+   "index": 6,
+   "collected_at_utc": "2026-11-26T22:49:28Z",
+   "values": {
+    "blood_glucose": {
+     "value": 82.8,
+     "unit": "mg/dL"
+    },
+    "creatinine": {
+     "value": 0.8,
+     "unit": "mg/dL"
+    },
+    "diastolic_bp": {
+     "value": 72.0,
+     "unit": "mmHg"
+    },
+    "hba1c": {
+     "value": 6.1,
+     "unit": "%"
+    },
+    "heart_rate": {
+     "value": 83.0,
+     "unit": "bpm"
+    },
+    "respiratory_rate": {
+     "value": 15.0,
+     "unit": "/min"
+    },
+    "systolic_bp": {
+     "value": 102.0,
+     "unit": "mmHg"
+    },
+    "total_cholesterol": {
+     "value": 186.1,
+     "unit": "mg/dL"
+    },
+    "triglycerides": {
+     "value": 106.0,
+     "unit": "mg/dL"
+    },
+    "weight": {
+     "value": 76.5,
+     "unit": "kg"
+    }
+   }
+  },
+  {
+   "index": 7,
+   "collected_at_utc": "2024-12-06T23:52:00Z",
+   "values": {
+    "blood_glucose": {
+     "value": 66.8,
+     "unit": "mg/dL"
+    },
+    "creatinine": {
+     "value": 1.6,
+     "unit": "mg/dL"
+    },
+    "diastolic_bp": {
+     "value": 81.0,
+     "unit": "mmHg"
+    },
+    "haemoglobin": {
+     "value": 13.1,
+     "unit": "g/dL"
+    },
+    "hba1c": {
+     "value": 6.2,
+     "unit": "%"
+    },
+    "heart_rate": {
+     "value": 65.0,
+     "unit": "bpm"
+    },
+    "respiratory_rate": {
+     "value": 13.0,
+     "unit": "/min"
+    },
+    "systolic_bp": {
+     "value": 92.0,
+     "unit": "mmHg"
+    },
+    "total_cholesterol": {
+     "value": 128.6,
+     "unit": "mg/dL"
+    },
+    "triglycerides": {
+     "value": 117.8,
+     "unit": "mg/dL"
+    },
+    "weight": {
+     "value": 99.6,
+     "unit": "kg"
+    }
+   }
+  },
+  {
+   "index": 8,
+   "collected_at_utc": "2026-02-09T17:22:07Z",
+   "values": {
+    "blood_glucose": {
+     "value": 85.6,
+     "unit": "mg/dL"
+    },
+    "creatinine": {
+     "value": 0.7,
+     "unit": "mg/dL"
+    },
+    "diastolic_bp": {
+     "value": 75.0,
+     "unit": "mmHg"
+    },
+    "haemoglobin": {
+     "value": 12.8,
+     "unit": "g/dL"
+    },
+    "hba1c": {
+     "value": 6.0,
+     "unit": "%"
+    },
+    "heart_rate": {
+     "value": 90.0,
+     "unit": "bpm"
+    },
+    "respiratory_rate": {
+     "value": 13.0,
+     "unit": "/min"
+    },
+    "systolic_bp": {
+     "value": 126.0,
+     "unit": "mmHg"
+    },
+    "weight": {
+     "value": 63.4,
+     "unit": "kg"
+    }
+   }
+  },
+  {
+   "index": 9,
+   "collected_at_utc": "2026-10-21T16:15:33Z",
+   "values": {
+    "blood_glucose": {
+     "value": 72.2,
+     "unit": "mg/dL"
+    },
+    "creatinine": {
+     "value": 3.2,
+     "unit": "mg/dL"
+    },
+    "total_cholesterol": {
+     "value": 153.8,
+     "unit": "mg/dL"
+    },
+    "triglycerides": {
+     "value": 182.3,
+     "unit": "mg/dL"
+    }
+   }
+  },
+  {
+   "index": 10,
+   "collected_at_utc": "2026-01-11T04:30:29Z",
+   "values": {
+    "blood_glucose": {
+     "value": 116.4,
+     "unit": "mg/dL"
+    },
+    "creatinine": {
+     "value": 1.0,
+     "unit": "mg/dL"
+    },
+    "diastolic_bp": {
+     "value": 84.0,
+     "unit": "mmHg"
+    },
+    "haemoglobin": {
+     "value": 17.1,
+     "unit": "g/dL"
+    },
+    "hba1c": {
+     "value": 6.8,
+     "unit": "%"
+    },
+    "heart_rate": {
+     "value": 70.0,
+     "unit": "bpm"
+    },
+    "respiratory_rate": {
+     "value": 14.0,
+     "unit": "/min"
+    },
+    "systolic_bp": {
+     "value": 122.0,
+     "unit": "mmHg"
+    },
+    "total_cholesterol": {
+     "value": 219.0,
+     "unit": "mg/dL"
+    },
+    "triglycerides": {
+     "value": 173.3,
+     "unit": "mg/dL"
+    },
+    "weight": {
+     "value": 70.0,
+     "unit": "kg"
+    }
+   }
+  },
+  {
+   "index": 11,
+   "collected_at_utc": "2026-11-20T22:37:48Z",
+   "values": {
+    "blood_glucose": {
+     "value": 72.2,
+     "unit": "mg/dL"
+    },
+    "creatinine": {
+     "value": 1.2,
+     "unit": "mg/dL"
+    },
+    "diastolic_bp": {
+     "value": 76.0,
+     "unit": "mmHg"
+    },
+    "hba1c": {
+     "value": 6.1,
+     "unit": "%"
+    },
+    "heart_rate": {
+     "value": 99.0,
+     "unit": "bpm"
+    },
+    "respiratory_rate": {
+     "value": 14.0,
+     "unit": "/min"
+    },
+    "systolic_bp": {
+     "value": 114.0,
+     "unit": "mmHg"
+    },
+    "weight": {
+     "value": 72.4,
+     "unit": "kg"
+    }
+   }
+  },
+  {
+   "index": 12,
+   "collected_at_utc": "2026-06-22T08:50:03Z",
+   "values": {
+    "blood_glucose": {
+     "value": 68.3,
+     "unit": "mg/dL"
+    },
+    "creatinine": {
+     "value": 0.9,
+     "unit": "mg/dL"
+    },
+    "diastolic_bp": {
+     "value": 77.0,
+     "unit": "mmHg"
+    },
+    "haemoglobin": {
+     "value": 13.2,
+     "unit": "g/dL"
+    },
+    "hba1c": {
+     "value": 6.0,
+     "unit": "%"
+    },
+    "heart_rate": {
+     "value": 85.0,
+     "unit": "bpm"
+    },
+    "respiratory_rate": {
+     "value": 14.0,
+     "unit": "/min"
+    },
+    "systolic_bp": {
+     "value": 126.0,
+     "unit": "mmHg"
+    },
+    "weight": {
+     "value": 81.9,
+     "unit": "kg"
+    }
+   }
+  },
+  {
+   "index": 13,
+   "collected_at_utc": "2026-04-28T10:53:38Z",
+   "values": {
+    "blood_glucose": {
+     "value": 97.7,
+     "unit": "mg/dL"
+    },
+    "creatinine": {
+     "value": 0.8,
+     "unit": "mg/dL"
+    },
+    "diastolic_bp": {
+     "value": 114.0,
+     "unit": "mmHg"
+    },
+    "haemoglobin": {
+     "value": 16.6,
+     "unit": "g/dL"
+    },
+    "hba1c": {
+     "value": 7.5,
+     "unit": "%"
+    },
+    "heart_rate": {
+     "value": 71.0,
+     "unit": "bpm"
+    },
+    "respiratory_rate": {
+     "value": 13.0,
+     "unit": "/min"
+    },
+    "systolic_bp": {
+     "value": 154.0,
+     "unit": "mmHg"
+    },
+    "total_cholesterol": {
+     "value": 264.3,
+     "unit": "mg/dL"
+    },
+    "triglycerides": {
+     "value": 117.4,
+     "unit": "mg/dL"
+    },
+    "weight": {
+     "value": 78.4,
+     "unit": "kg"
+    }
+   }
+  },
+  {
+   "index": 14,
+   "collected_at_utc": "2026-08-07T07:00:34Z",
+   "values": {
+    "blood_glucose": {
+     "value": 84.5,
+     "unit": "mg/dL"
+    },
+    "creatinine": {
+     "value": 1.7,
+     "unit": "mg/dL"
+    },
+    "diastolic_bp": {
+     "value": 82.0,
+     "unit": "mmHg"
+    },
+    "hba1c": {
+     "value": 6.1,
+     "unit": "%"
+    },
+    "heart_rate": {
+     "value": 62.0,
+     "unit": "bpm"
+    },
+    "respiratory_rate": {
+     "value": 16.0,
+     "unit": "/min"
+    },
+    "systolic_bp": {
+     "value": 117.0,
+     "unit": "mmHg"
+    },
+    "weight": {
+     "value": 91.6,
+     "unit": "kg"
+    }
+   }
+  },
+  {
+   "index": 15,
+   "collected_at_utc": "2025-12-24T10:49:30Z",
+   "values": {
+    "blood_glucose": {
+     "value": 83.5,
+     "unit": "mg/dL"
+    },
+    "creatinine": {
+     "value": 1.1,
+     "unit": "mg/dL"
+    },
+    "diastolic_bp": {
+     "value": 85.0,
+     "unit": "mmHg"
+    },
+    "haemoglobin": {
+     "value": 12.2,
+     "unit": "g/dL"
+    },
+    "hba1c": {
+     "value": 6.2,
+     "unit": "%"
+    },
+    "heart_rate": {
+     "value": 81.0,
+     "unit": "bpm"
+    },
+    "respiratory_rate": {
+     "value": 14.0,
+     "unit": "/min"
+    },
+    "systolic_bp": {
+     "value": 141.0,
+     "unit": "mmHg"
+    },
+    "weight": {
+     "value": 65.3,
+     "unit": "kg"
+    }
+   }
+  },
+  {
+   "index": 16,
+   "collected_at_utc": "2026-07-15T18:39:49Z",
+   "values": {
+    "blood_glucose": {
+     "value": 72.3,
+     "unit": "mg/dL"
+    },
+    "creatinine": {
+     "value": 0.6,
+     "unit": "mg/dL"
+    },
+    "diastolic_bp": {
+     "value": 74.0,
+     "unit": "mmHg"
+    },
+    "hba1c": {
+     "value": 6.2,
+     "unit": "%"
+    },
+    "heart_rate": {
+     "value": 83.0,
+     "unit": "bpm"
+    },
+    "respiratory_rate": {
+     "value": 12.0,
+     "unit": "/min"
+    },
+    "systolic_bp": {
+     "value": 107.0,
+     "unit": "mmHg"
+    },
+    "weight": {
+     "value": 70.4,
+     "unit": "kg"
+    }
+   }
+  },
+  {
+   "index": 17,
+   "collected_at_utc": "2026-11-15T09:32:19Z",
+   "values": {
+    "blood_glucose": {
+     "value": 85.6,
+     "unit": "mg/dL"
+    },
+    "creatinine": {
+     "value": 0.6,
+     "unit": "mg/dL"
+    },
+    "diastolic_bp": {
+     "value": 76.0,
+     "unit": "mmHg"
+    },
+    "hba1c": {
+     "value": 2.4,
+     "unit": "%"
+    },
+    "heart_rate": {
+     "value": 91.0,
+     "unit": "bpm"
+    },
+    "respiratory_rate": {
+     "value": 15.0,
+     "unit": "/min"
+    },
+    "systolic_bp": {
+     "value": 109.0,
+     "unit": "mmHg"
+    },
+    "total_cholesterol": {
+     "value": 137.6,
+     "unit": "mg/dL"
+    },
+    "triglycerides": {
+     "value": 112.3,
+     "unit": "mg/dL"
+    },
+    "weight": {
+     "value": 68.5,
+     "unit": "kg"
+    }
+   }
+  },
+  {
+   "index": 18,
+   "collected_at_utc": "2026-02-13T19:15:28Z",
+   "values": {
+    "blood_glucose": {
+     "value": 70.9,
+     "unit": "mg/dL"
+    },
+    "creatinine": {
+     "value": 3.4,
+     "unit": "mg/dL"
+    },
+    "total_cholesterol": {
+     "value": 161.6,
+     "unit": "mg/dL"
+    },
+    "triglycerides": {
+     "value": 105.8,
+     "unit": "mg/dL"
+    }
+   }
+  },
+  {
+   "index": 19,
+   "collected_at_utc": "2026-05-24T02:36:28Z",
+   "values": {
+    "blood_glucose": {
+     "value": 75.8,
+     "unit": "mg/dL"
+    },
+    "creatinine": {
+     "value": 3.4,
+     "unit": "mg/dL"
+    },
+    "total_cholesterol": {
+     "value": 159.1,
+     "unit": "mg/dL"
+    },
+    "triglycerides": {
+     "value": 127.0,
+     "unit": "mg/dL"
+    }
+   }
+  },
+  {
+   "index": 20,
+   "collected_at_utc": "2026-08-06T23:40:31Z",
+   "values": {
+    "blood_glucose": {
+     "value": 82.3,
+     "unit": "mg/dL"
+    },
+    "creatinine": {
+     "value": 2.8,
+     "unit": "mg/dL"
+    },
+    "total_cholesterol": {
+     "value": 202.8,
+     "unit": "mg/dL"
+    },
+    "triglycerides": {
+     "value": 137.1,
+     "unit": "mg/dL"
+    }
+   }
+  }
+ ]
+}
