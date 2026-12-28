@@ -258,7 +258,7 @@ test("responsive: no horizontal overflow, controls and cards inside the viewport
   test.setTimeout(240_000);
   for (const [width, height] of [[1440, 900], [1024, 768], [768, 1024], [390, 844]] as const) {
     await page.setViewportSize({ width, height });
-    for (const path of ["/dashboard", "/body", "/body/legs"]) {
+    for (const path of ["/dashboard", "/body", ...ORGANS.map((o) => `/body/${o}`)]) {
       await page.goto(path);
       await expect(status()).toHaveAttribute("data-model-status", /ready|missing/, { timeout: 45_000 });
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

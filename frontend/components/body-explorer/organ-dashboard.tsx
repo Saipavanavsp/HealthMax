@@ -107,7 +107,9 @@ function OrganView({ part }: { part: BodyPart }) {
 
       {/* Hero: the organ diagram (or 3D model) on the left, the title and key numbers on the right */}
       <section className="grid items-center gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]" aria-labelledby="organ-title">
-        <div className="relative h-88 sm:h-[29rem]">
+        {/* overflow-x-clip: the rotated halo ring's corners reach ~6 px past a 390 px phone screen (a 25° turn widens
+            its box by a third), which made the whole page scroll sideways. Clip sideways only; no scroll container. */}
+        <div className="relative h-88 overflow-x-clip sm:h-[29rem]">
           {/* A soft glow in the part's colour and a thin halo ring behind the organ. */}
           <div aria-hidden className="pointer-events-none absolute top-1/2 left-1/2 aspect-square h-[78%] -translate-1/2 rounded-full opacity-20 blur-3xl" style={{ background: part.color }} />
           <div
