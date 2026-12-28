@@ -5,6 +5,7 @@ from app.api.v1 import (
     agents,
     auth,
     dashboard,
+    devices,
     documents,
     health,
     lab_reports,
@@ -21,6 +22,7 @@ api_router.include_router(lab_reports.router)
 api_router.include_router(documents.documents)
 api_router.include_router(documents.rag)
 api_router.include_router(health.router)
+api_router.include_router(devices.router)
 api_router.include_router(ml.activity)
 api_router.include_router(ml.falls)
 api_router.include_router(ml.anomaly)

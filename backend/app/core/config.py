@@ -132,6 +132,14 @@ class Settings(BaseSettings):
     report_compare_respiratory_rate: float = Field(default=4.0, ge=0.1, le=50.0)
     report_compare_weight_percent: float = Field(default=2.0, ge=0.1, le=100.0)  # weight matches the same day
 
+    # My Devices file import (CSV or Apple Health export.zip / export.xml). The upload is streamed to a temporary
+    # file (deleted after the request) and never kept. Zip safety: declared and actual uncompressed size, and the
+    # compression ratio of every entry, are checked before and while reading.
+    device_import_max_mb: int = Field(default=250, ge=1, le=2048)
+    device_import_max_uncompressed_mb: int = Field(default=2048, ge=1, le=16384)
+    device_import_max_ratio: int = Field(default=200, ge=2, le=10000)
+    device_import_max_csv_mb: int = Field(default=5, ge=1, le=100)
+
     # LLM provider. "none" = extractive answers only (quoted passages, no generated text).
     llm_provider: Literal["none", "ollama", "anthropic", "openai", "fake"] = "none"
     llm_model: str = "qwen3:8b"

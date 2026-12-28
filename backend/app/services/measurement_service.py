@@ -234,6 +234,21 @@ def create_batch(
     db: Session, actor: User, patient_id: uuid.UUID | None, data: MeasurementBatchCreate, ctx: RequestContext
 ) -> BatchResult:
     patient = resolve_patient(db, actor, patient_id, Access.WRITE)
+    return write_batch(db, patient, actor, data, data.device_id, ctx)
+
+
+def write_batch(
+    db: Session,
+    patient: User,
+    actor: User,
+    data: MeasurementBatchCreate,
+    device_id: str | None,
+    ctx: RequestContext,
+    action: str = "measurement.batch",
+    commit: bool = True,
+) -> BatchResult:
+    """Validate, convert and insert a batch for an already-authorised ``patient`` (duplicates are skipped).
+    Shared by the signed-in batch endpoint and the linked-device key endpoint."""
     source = MeasurementSource.SIMULATED if data.source == "simulated_device" else MeasurementSource.DEVICE
     items: list[dict[str, Any]] = []
     errors: list[dict[str, object]] = []
@@ -250,15 +265,16 @@ def create_batch(
                 "unit": METRICS[item.metric_type].unit,
                 "measured_at": item.measured_at,
                 "source": source,
-                "device_id": data.device_id,
+                "device_id": device_id,
                 "notes": item.notes,
             }
         )
     rows: list[dict[str, Any]] = []
     created, dup = _bulk_insert(db, patient, actor, items, rows)
-    _audit_access(db, actor, patient, "measurement.batch", ctx, created=created, source=source.value)
+    _audit_access(db, actor, patient, action, ctx, created=created, source=source.value)
     _notify_readings(db, patient, rows)
-    db.commit()
+    if commit:
+        db.commit()
     return BatchResult(created=created, duplicates=dup, rejected=len(errors), errors=errors)
 
 
@@ -654,6 +670,9 @@ def purge_patient_data(db: Session, patient_id: uuid.UUID) -> None:
     db.execute(delete(Measurement).where(Measurement.patient_id == patient_id))
     db.execute(delete(MeasurementImport).where(MeasurementImport.patient_id == patient_id))
     db.execute(delete(MetricThreshold).where(MetricThreshold.patient_id == patient_id))
+    from app.models.devices import LinkedDevice
+
+    db.execute(delete(LinkedDevice).where(LinkedDevice.patient_id == patient_id))  # device keys stop working
 
 
 def export_patient_data(db: Session, patient_id: uuid.UUID) -> dict[str, Any]:
@@ -673,6 +692,7 @@ def export_patient_data(db: Session, patient_id: uuid.UUID) -> dict[str, Any]:
         ],
         "thresholds": [t.model_dump(mode="json") for t in get_thresholds(db, patient_id).values() if not t.is_default],
         "lab_report_values": _export_lab(db, patient_id),
+        "linked_devices": _export_devices(db, patient_id),
         **_export_ml(db, patient_id),
     }
 
@@ -681,6 +701,12 @@ def _export_lab(db: Session, patient_id: uuid.UUID) -> list[dict[str, Any]]:
     from app.services import report_compare_service
 
     return report_compare_service.export_patient(db, patient_id)
+
+
+def _export_devices(db: Session, patient_id: uuid.UUID) -> list[dict[str, Any]]:
+    from app.services import device_link_service
+
+    return device_link_service.export_patient(db, patient_id)
 
 
 def _export_ml(db: Session, patient_id: uuid.UUID) -> dict[str, Any]:

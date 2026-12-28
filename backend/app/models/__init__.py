@@ -12,6 +12,7 @@ from app.models.agents import (
 )
 from app.models.audit import AuditLog
 from app.models.auth import AccountToken, AccountTokenPurpose, RefreshToken
+from app.models.devices import LinkedDevice
 from app.models.documents import (
     ChunkEmbedding,
     Document,
@@ -78,6 +79,7 @@ __all__ = [
     "FallEvent",
     "FallEventStatus",
     "InputSource",
+    "LinkedDevice",
     "Measurement",
     "MeasurementImport",
     "MeasurementSource",
