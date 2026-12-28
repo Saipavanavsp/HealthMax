@@ -150,8 +150,8 @@ jobs:
             if psql -qc "$ddl" 2>/dev/null; then echo "runtime role was allowed: $ddl"; exit 1; fi
           done
           echo "runtime role: DML only (DDL, TRUNCATE and migration bookkeeping denied)"
-      # Exception E10 (docs/supply-chain.md): advisories with no fixed release and no reachable code path in the app.
-      # Only these exact IDs are ignored; remove them when orjson/Pillow ship a fix.
+      # Exception E17 (docs/supply-chain.md, docs/residual-risk-register.md): advisories with no fixed release and
+      # no reachable code path in the app. Only these exact IDs are ignored; remove them when orjson/Pillow ship a fix.
       - name: Dependency vulnerability audit
         run: |
           ignore=()
