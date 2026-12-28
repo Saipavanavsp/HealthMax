@@ -13,6 +13,7 @@ import type {
   SourceDetail,
   Visibility,
 } from "@/types/documents";
+import type { LabReview, LabReviewConfirm, LabTest } from "@/types/lab";
 
 export interface UploadInput {
   file: File;
@@ -113,6 +114,10 @@ export const documentService = {
   history: (conversationId?: string | null) =>
     api.get<Page<RagHistoryItem>>("/rag/history", { query: { page_size: conversationId ? 50 : 20, conversation_id: conversationId || undefined } }),
   answer: (id: string) => api.get<RagAnswer>(`/rag/history/${id}`),
+  labReview: (id: string) => api.get<LabReview>(`/documents/${id}/lab-review`),
+  confirmLabReview: (id: string, body: LabReviewConfirm) => api.put<LabReview>(`/documents/${id}/lab-review`, body),
+  extractLabReview: (id: string) => api.post<LabReview>(`/documents/${id}/lab-review/extract`),
+  labTests: () => api.get<LabTest[]>("/documents/lab-review/tests"),
 };
 
 export const ACTIVE: DocumentStatus[] = ["pending", "processing", "deleting"];

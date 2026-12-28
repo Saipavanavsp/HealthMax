@@ -1,10 +1,23 @@
 from fastapi import APIRouter
 
-from app.api.v1 import admin, agents, auth, dashboard, documents, health, ml, notifications, stream, users
+from app.api.v1 import (
+    admin,
+    agents,
+    auth,
+    dashboard,
+    documents,
+    health,
+    lab_reports,
+    ml,
+    notifications,
+    stream,
+    users,
+)
 
 api_router = APIRouter()
 api_router.include_router(agents.router)
 api_router.include_router(agents.admin)
+api_router.include_router(lab_reports.router)
 api_router.include_router(documents.documents)
 api_router.include_router(documents.rag)
 api_router.include_router(health.router)

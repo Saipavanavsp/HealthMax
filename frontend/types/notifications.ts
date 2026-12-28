@@ -2,7 +2,7 @@
 
 export type NotificationKind =
   | "threshold" | "fall_like_event" | "unusual_change" | "approval_requested" | "approval_decided" | "report_shared"
-  | "document_processed" | "system";
+  | "document_processed" | "report_comparison" | "system";
 export type NotificationSeverity = "info" | "attention" | "urgent";
 
 export interface NotificationRead {

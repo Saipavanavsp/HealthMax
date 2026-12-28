@@ -198,6 +198,54 @@ def _prepare_storage(_: argparse.Namespace) -> int:
     return 0
 
 
+def _demo_glucose(args: argparse.Namespace) -> int:
+    """Write the fictional lab report PDF and add matching simulated readings for one local patient."""
+    from pathlib import Path
+
+    from sqlalchemy import select
+
+    from app.core.config import get_settings
+    from app.core.local_only import NotLocalDatabaseError, assert_local_database
+    from app.models.health import MeasurementSource
+    from app.models.user import Role, User
+    from app.reports_compare import demo
+    from app.services import measurement_service as ms
+
+    s = get_settings()
+    try:
+        assert_local_database(s.database_url, s.environment)
+    except NotLocalDatabaseError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    Path(args.out).write_bytes(demo.report_pdf())
+    print(f"Wrote fictional report to {args.out}")
+    with get_sessionmaker()() as db:
+        patient = db.scalar(select(User).where(User.email == args.email.lower(), User.role == Role.PATIENT))
+        if patient is None:
+            print("error: no local patient account with that email", file=sys.stderr)
+            return 1
+        tz = ms.patient_tz(patient).key
+        items = [
+            {
+                "metric_type": "blood_glucose",
+                "value": v,
+                "unit": "mg/dL",
+                "measured_at": at,
+                "source": MeasurementSource.SIMULATED,
+                "device_id": "demo-simulated-meter",
+                "notes": "Simulated demonstration reading",
+            }
+            for at, v in demo.simulated_readings(tz)
+        ]
+        rows: list[dict[str, object]] = []
+        created, dup = ms._bulk_insert(db, patient, patient, items, rows)  # de-duplicated insert
+        ms._notify_readings(db, patient, rows)  # threshold alerts + lab report re-check, as for any new reading
+        db.commit()
+    print(f"Added {created} simulated readings ({dup} already present) in time zone {tz}.")
+    print("Upload the PDF as a private 'medical report', tick 'This is a demo report', then confirm the values.")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="healthmax")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -214,6 +262,10 @@ def main(argv: list[str] | None = None) -> int:
         "prepare-storage", help="Create the document bucket (admin identity) and verify least privilege"
     )
     ps.set_defaults(func=_prepare_storage)
+    dg = sub.add_parser("demo-glucose", help="LOCAL ONLY: fictional lab report PDF + matching simulated readings")
+    dg.add_argument("--email", required=True, help="An existing local patient account")
+    dg.add_argument("--out", default="fictional-lab-report-glucose.pdf")
+    dg.set_defaults(func=_demo_glucose)
     args = parser.parse_args(argv)
     return int(args.func(args))
 

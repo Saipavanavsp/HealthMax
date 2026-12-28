@@ -24,6 +24,7 @@ from app.models.documents import (
     Visibility,
 )
 from app.models.health import Measurement, MeasurementImport, MeasurementSource, MetricThreshold
+from app.models.lab import ReportLabValue, ReportReview, ReviewStatus
 from app.models.ml import (
     ActivityPrediction,
     AnomalyFinding,
@@ -91,6 +92,9 @@ __all__ = [
     "RefreshToken",
     "RelationshipStatus",
     "RelationshipType",
+    "ReportLabValue",
+    "ReportReview",
+    "ReviewStatus",
     "Role",
     "User",
     "VerificationStatus",

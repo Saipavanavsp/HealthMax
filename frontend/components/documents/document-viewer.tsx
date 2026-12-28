@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, ScanText, ShieldAlert } from "lucide-react";
 import Link from "next/link";
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { LabReviewPanel } from "@/components/documents/lab-review-panel";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { FormError, Input } from "@/components/ui/form";
@@ -79,7 +80,10 @@ export function DocumentViewer() {
                   style={{ left: `${b.x0 * 100}%`, top: `${b.top * 100}%`, width: `${(b.x1 - b.x0) * 100}%`, height: `${(b.bottom - b.top) * 100}%` }} />
           ))}
         </div>
-        {page.data ? <PageText p={page.data} source={source} onSelect={(sid) => go(pageNum, sid)} /> : <Skeleton className="h-96" />}
+        <div className="grid content-start gap-4">
+          {doc.data?.category === "medical_report" && doc.data.visibility === "private" && <LabReviewPanel documentId={id} />}
+          {page.data ? <PageText p={page.data} source={source} onSelect={(sid) => go(pageNum, sid)} /> : <Skeleton className="h-96" />}
+        </div>
       </div>
     </>
   );

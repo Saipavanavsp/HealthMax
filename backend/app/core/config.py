@@ -121,6 +121,17 @@ class Settings(BaseSettings):
     ocr_dpi: int = Field(default=300, ge=72, le=600)
     ocr_page_timeout_seconds: int = Field(default=60, ge=5, le=600)
 
+    # Lab report vs device comparison. These are DISPLAY SETTINGS that decide when a difference is pointed out
+    # to the user - they are not medical limits and say nothing about whether a value is healthy.
+    report_compare_window_minutes: int = Field(default=30, ge=1, le=720)  # device reading must be this close
+    report_compare_glucose_percent: float = Field(default=15.0, ge=0.1, le=100.0)  # notify at this % difference
+    report_compare_heart_rate_bpm: float = Field(default=10.0, ge=0.1, le=100.0)
+    report_compare_blood_pressure_mmhg: float = Field(default=10.0, ge=0.1, le=100.0)
+    report_compare_spo2_points: float = Field(default=3.0, ge=0.1, le=50.0)
+    report_compare_temperature_c: float = Field(default=0.5, ge=0.05, le=10.0)
+    report_compare_respiratory_rate: float = Field(default=4.0, ge=0.1, le=50.0)
+    report_compare_weight_percent: float = Field(default=2.0, ge=0.1, le=100.0)  # weight matches the same day
+
     # LLM provider. "none" = extractive answers only (quoted passages, no generated text).
     llm_provider: Literal["none", "ollama", "anthropic", "openai", "fake"] = "none"
     llm_model: str = "qwen3:8b"

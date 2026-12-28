@@ -26,6 +26,7 @@ class NotificationKind(enum.StrEnum):
     APPROVAL_DECIDED = "approval_decided"  # your request was approved, rejected or expired
     REPORT_SHARED = "report_shared"  # a report was shared with you
     DOCUMENT_PROCESSED = "document_processed"  # your document is ready or failed
+    REPORT_COMPARISON = "report_comparison"  # a confirmed lab report differs from a nearby device reading
     SYSTEM = "system"
 
 

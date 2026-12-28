@@ -178,6 +178,9 @@ def _notify_readings(db: Session, patient: User, rows: list[dict[str, Any]], add
     notification_service.on_new_readings(
         db, patient, [(r["metric_type"], r["value"], r["measured_at"], r["source"]) for r in rows], additive=additive
     )
+    from app.services import report_compare_service
+
+    report_compare_service.on_new_readings(db, patient, rows)  # late device readings near a confirmed lab report
 
 
 # ---------------------------------------------------------------- writes
@@ -669,8 +672,15 @@ def export_patient_data(db: Session, patient_id: uuid.UUID) -> dict[str, Any]:
             for r in rows
         ],
         "thresholds": [t.model_dump(mode="json") for t in get_thresholds(db, patient_id).values() if not t.is_default],
+        "lab_report_values": _export_lab(db, patient_id),
         **_export_ml(db, patient_id),
     }
+
+
+def _export_lab(db: Session, patient_id: uuid.UUID) -> list[dict[str, Any]]:
+    from app.services import report_compare_service
+
+    return report_compare_service.export_patient(db, patient_id)
 
 
 def _export_ml(db: Session, patient_id: uuid.UUID) -> dict[str, Any]:

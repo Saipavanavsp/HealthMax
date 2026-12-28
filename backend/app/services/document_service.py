@@ -393,6 +393,9 @@ def _process_once(document_id: uuid.UUID) -> None:
         doc.embedding_model, doc.embedding_dim = model, dim
         doc.pdf_metadata = ext.metadata or None
         doc.indexed_at = doc.processed_at = now
+        from app.services import report_compare_service
+
+        report_compare_service.on_document_completed(db, doc)  # lab values for review (medical reports only)
         _notify_processed(db, doc)
         db.commit()
         ensure_vector_index(db, model, dim)
@@ -501,6 +504,9 @@ def finish_deletion(document_id: uuid.UUID) -> None:
         db.execute(delete(ChunkEmbedding).where(ChunkEmbedding.document_id == doc.id))
         db.execute(delete(DocumentChunk).where(DocumentChunk.document_id == doc.id))
         db.execute(delete(DocumentPage).where(DocumentPage.document_id == doc.id))
+        from app.services import report_compare_service
+
+        report_compare_service.purge_document(db, doc.id)  # values read from the report and their review
         doc.status, doc.processing_stage, doc.deleted_at = DocumentStatus.DELETED, None, utcnow()
         doc.storage_key = None
         doc.chunk_count = doc.flagged_chunk_count = None
@@ -524,7 +530,10 @@ def download(db: Session, actor: User, document_id: uuid.UUID, ctx: RequestConte
 def purge_patient_documents(db: Session, patient_id: uuid.UUID) -> None:
     """Account erasure: remove the patient's private documents outright (files, pages, chunks, vectors). Caller
     commits."""
+    from app.services import report_compare_service
+
     storage = get_storage()
+    report_compare_service.purge_patient(db, patient_id)
     for doc in db.scalars(select(Document).where(Document.patient_id == patient_id)):
         if doc.storage_key:
             storage.delete(doc.storage_key)

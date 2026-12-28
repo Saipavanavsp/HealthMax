@@ -23,6 +23,7 @@ export const KIND_LABEL: Record<NotificationKind, string> = {
   approval_decided: "Decisions on your requests",
   report_shared: "Reports shared with you",
   document_processed: "Document processing",
+  report_comparison: "Lab report and device differences",
   system: "System messages",
 };
 
