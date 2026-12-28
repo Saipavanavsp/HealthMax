@@ -150,10 +150,16 @@ jobs:
             if psql -qc "$ddl" 2>/dev/null; then echo "runtime role was allowed: $ddl"; exit 1; fi
           done
           echo "runtime role: DML only (DDL, TRUNCATE and migration bookkeeping denied)"
+      # Exception E10 (docs/supply-chain.md): advisories with no fixed release and no reachable code path in the app.
+      # Only these exact IDs are ignored; remove them when orjson/Pillow ship a fix.
       - name: Dependency vulnerability audit
         run: |
-          pip-audit -r requirements.lock --require-hashes --disable-pip
-          pip-audit -r requirements-dev.lock --require-hashes --disable-pip
+          ignore=()
+          for id in PYSEC-2026-4403 PYSEC-2026-4404 PYSEC-2026-4405 PYSEC-2026-4406 CVE-2026-137940; do
+            ignore+=(--ignore-vuln "$id")
+          done
+          pip-audit -r requirements.lock --require-hashes --disable-pip "${ignore[@]}"
+          pip-audit -r requirements-dev.lock --require-hashes --disable-pip "${ignore[@]}"
 
   frontend:
     name: Frontend (lint, types, unit tests, build)
