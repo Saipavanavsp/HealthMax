@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">HealthMax Sync</string>
+    <string name="privacy_text">HealthMax Sync reads heart rate, blood oxygen, blood pressure, respiratory rate, body temperature, blood glucose, weight and steps from Health Connect, only after you allow it, and only when you press Sync now. It sends them only to the HealthMax account that created the device key on this phone, over HTTPS. It never writes to Health Connect and never sends data anywhere else. Unlink the device in HealthMax (My Devices) to stop the key at once.</string>
+</resources>
